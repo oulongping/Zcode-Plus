@@ -24,6 +24,8 @@ coverage/
 .env.local
 .env.*.local
 .env
+# 开发用本地账号服务的自签名证书与私钥，不得入库。
+.local-account/
 .VSCodeCounter
 .idea/
 .zed/

@@ -18,6 +18,11 @@
     "dev:desktop:test": "node scripts/dev-desktop-env.mjs test",
     "dev:desktop:prod": "node scripts/dev-desktop-env.mjs production",
     "dev:desktop:bytecode": "node scripts/dev-desktop-env.mjs production --agent-bytecode",
+    "dev:local-account": "node scripts/dev-local-account-service.mjs",
+    "dev:desktop:test:local-account": "node scripts/dev-local-account-app.mjs desktop",
+    "dev:web:local-account": "node scripts/dev-local-account-app.mjs web",
+    "dev:local-account:db:init": "node scripts/local-account-service/db-cli.mjs init",
+    "dev:local-account:user": "node scripts/local-account-service/accounts-cli.mjs",
     "dev:e2e-report": "pnpm --filter @zcode/e2e-report dev",
     "dev:desktop:remote-prod": "node scripts/dev-desktop-remote-prod.mjs",
     "dev:web-remote-control": "node scripts/build-desktop-agent-cli.mjs && concurrently -k -n web,desktop -c green,magenta \"pnpm --filter @zcode/web exec vite dev --strictPort\" \"node scripts/dev-web-remote-control-desktop.mjs\"",
@@ -89,7 +94,7 @@
     "test:git-invocation": "node --import tsx --test scripts/test/git-product-invocation.test.ts",
     "test:engineering": "vitest run --project engineering",
     "test:engineering:affected": "node scripts/run-affected-engineering-tests.mjs",
-    "test:engineering-tools": "node --test scripts/test/affected-engineering-test-cli.test.mjs scripts/test/pre-push-worktree.test.mjs scripts/test/retired-app-unit-evidence.test.mjs scripts/test/e2e-remote-targets-check.test.mjs",
+    "test:engineering-tools": "node --test scripts/test/affected-engineering-test-cli.test.mjs scripts/test/pre-push-worktree.test.mjs scripts/test/retired-app-unit-evidence.test.mjs scripts/test/e2e-remote-targets-check.test.mjs scripts/test/dev-local-account-service.test.mjs scripts/test/local-account-service-postgres.test.mjs",
     "check:e2e-remote-targets": "node scripts/check-e2e-remote-targets.mjs"
   },
   "dependencies": {
@@ -114,6 +119,7 @@
     "knip": "^6.0.6",
     "oxfmt": "^0.41.0",
     "oxlint": "^1.57.0",
+    "pg": "^8.23.1",
     "postject": "1.0.0-alpha.6",
     "release-it": "^19.2.4",
     "tar-stream": "3.1.8",
