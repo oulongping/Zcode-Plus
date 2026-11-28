@@ -15,6 +15,8 @@ import type {
   UsageEntitlementSnapshot,
   UsageStatsRequest,
   UsageStatsSnapshot,
+  LocalAccountQuotaSnapshot,
+  LocalAccountShareInfo,
 } from "@zcode/shared";
 import { isCodingPlanModelProviderId } from "@zcode/shared";
 import type { OAuthAccountMaterial } from "#src/oauth/repo/oauthCredentialRepo.js";
@@ -41,6 +43,14 @@ interface UsageStatsServiceDependencies {
   env?: NodeJS.ProcessEnv;
   /** App Usage 经 ZCode Protocol 读取 agent 数据库真实统计。 */
   zcodeAgentService: Pick<IZCodeAgentService, "getAppUsageStats">;
+  /** 本地账号服务的额度快照；缺省时 UI 不显示本地额度卡。 */
+  localAccountQuota?: {
+    getSnapshot(): Promise<LocalAccountQuotaSnapshot>;
+  };
+  /** 本地账号服务的部署地址与注册开关；缺省时分享面板不展示邀请区块。 */
+  localAccountShare?: {
+    getInfo(): Promise<LocalAccountShareInfo>;
+  };
   /**
    * 官方 Server MCP 额度的凭证来源（与 server MCP 调用同一套 5 个身份头）。
    * 缺省时 entitlement 快照不含 MCP 额度。
@@ -88,6 +98,33 @@ export function createUsageStatsService(
         range: request.range,
         timeZone: request.timeZone,
       });
+    },
+    async getLocalAccountQuota(): Promise<LocalAccountQuotaSnapshot> {
+      if (!dependencies.localAccountQuota) {
+        return {
+          available: false,
+          generatedAt: Date.now(),
+          reason: "not-local-account",
+          effective: null,
+          personal: null,
+          organization: null,
+          usage: null,
+        };
+      }
+      return dependencies.localAccountQuota.getSnapshot();
+    },
+    async getLocalAccountShareInfo(): Promise<LocalAccountShareInfo> {
+      if (!dependencies.localAccountShare) {
+        return {
+          available: false,
+          generatedAt: Date.now(),
+          reason: "not-local-account",
+          origin: null,
+          registrationEnabled: false,
+          registrationUrl: null,
+        };
+      }
+      return dependencies.localAccountShare.getInfo();
     },
     async getCodingPlanUsageSnapshot(
       request: CodingPlanUsageRequest,

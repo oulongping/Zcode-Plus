@@ -278,6 +278,96 @@ describe("queryAppUsage", () => {
   });
 });
 
+describe("queryModelUsageEvents", () => {
+  it("pages only finalized model_usage rows by ms cursor and reports hasMore", async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), "zcode-model-usage-events-"));
+    const dbPath = join(tempRoot, "session.sqlite");
+    const store = await createSqliteSessionStore({ dbPath });
+    const sessionID = createSessionId("usage-events");
+    const turnID = createTurnId("usage-events-turn");
+    const base = 1_900_000_000_000;
+    try {
+      await store.createSession({
+        id: sessionID,
+        projectID: createProjectId("usage-events"),
+        slug: "usage-events",
+        directory: tempRoot,
+        title: "usage-events",
+        version: "0.1.0",
+      });
+      const record = (id: string, status: "completed" | "running", offset: number) =>
+        store.recordModelUsage({
+          id,
+          logicalRequestId: id,
+          sessionID,
+          turnID,
+          querySource: "main_turn",
+          providerId: "provider-a",
+          modelId: "model-a",
+          status,
+          startedAt: base + offset - 10,
+          completedAt: status === "completed" ? base + offset : undefined,
+          toolCallCount: 1,
+          inputTokens: 10,
+          outputTokens: 5,
+          computedTotalTokens: 15,
+        });
+      // running 行刻意落在两条已完成行之间，必须被排除。
+      await record("evt-1", "completed", 100);
+      await record("evt-running", "running", 400);
+      await record("evt-2", "completed", 700);
+      await record("evt-3", "completed", 1000);
+
+      const firstPage = await store.queryModelUsageEvents({ sinceMs: 0, sinceId: "", limit: 2 });
+      expect(firstPage.events.map((event) => event.id)).toEqual(["evt-1", "evt-2"]);
+      expect(firstPage.events[0]).toMatchObject({
+        sessionId: sessionID,
+        providerId: "provider-a",
+        modelId: "model-a",
+        inputTokens: 10,
+        outputTokens: 5,
+        toolCalls: 1,
+        startedAt: new Date(base + 90).toISOString(),
+        endedAt: new Date(base + 100).toISOString(),
+      });
+      expect(firstPage.hasMore).toBe(true);
+      expect(firstPage.nextSinceMs).toBe(base + 700);
+      expect(firstPage.nextSinceId).toBe("evt-2");
+
+      const secondPage = await store.queryModelUsageEvents({
+        sinceMs: firstPage.nextSinceMs,
+        sinceId: firstPage.nextSinceId,
+        limit: 2,
+      });
+      expect(secondPage.events.map((event) => event.id)).toEqual(["evt-3"]);
+      expect(secondPage.hasMore).toBe(false);
+      expect(secondPage.nextSinceMs).toBe(base + 1000);
+      expect(secondPage.nextSinceId).toBe("evt-3");
+
+      // limit=1 时逐页推进，running 行始终不出现。
+      const single = await store.queryModelUsageEvents({ sinceMs: 0, sinceId: "", limit: 1 });
+      expect(single.events.map((event) => event.id)).toEqual(["evt-1"]);
+      expect(single.hasMore).toBe(true);
+      expect(single.nextSinceMs).toBe(base + 100);
+      expect(single.nextSinceId).toBe("evt-1");
+
+      const empty = await store.queryModelUsageEvents({
+        sinceMs: secondPage.nextSinceMs,
+        sinceId: secondPage.nextSinceId,
+        limit: 2,
+      });
+      expect(empty.events).toEqual([]);
+      expect(empty.hasMore).toBe(false);
+      // 空页保持入参水位。
+      expect(empty.nextSinceMs).toBe(secondPage.nextSinceMs);
+      expect(empty.nextSinceId).toBe(secondPage.nextSinceId);
+    } finally {
+      store.close();
+      await rm(tempRoot, { force: true, recursive: true });
+    }
+  });
+});
+
 describe("queryTaskUsage", () => {
   it("aggregates model usage by session id", async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), "zcode-task-usage-query-"));

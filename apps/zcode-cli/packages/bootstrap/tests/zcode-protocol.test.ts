@@ -48,6 +48,7 @@ import {
   v4ConversationSubscribeResultSchema,
   v4ConversationResyncResultSchema,
   v4UsageStatsResultSchema,
+  v4ModelUsageEventsResultSchema,
   workspaceConfigTopic,
 } from "@zcode/shared/zcode-protocol-v4";
 import {
@@ -1299,6 +1300,28 @@ describe("ZCodeProtocolAgentServer", () => {
     expect(result.timeZone).toBe("UTC");
     expect(result.source).toBe("agent-db");
     expect(result.models).toEqual([]);
+  });
+
+  it("serves v4/usage/modelEvents with an empty page fallback", async () => {
+    const server = new ZCodeProtocolAgentServer({
+      createZCodeApp: (options) => createFakeApp(options),
+      cwd: workspace.workspacePath,
+      version: "test-version",
+    });
+
+    const result = v4ModelUsageEventsResultSchema.parse(
+      await requestResult(server, {
+        id: 1,
+        method: V4_METHODS.usageModelEvents,
+        params: {},
+      }),
+    );
+
+    // 无 usage store 的兜底：空页 + 原水位，调用方下一轮可用同一游标重试。
+    expect(result.events).toEqual([]);
+    expect(result.nextSinceMs).toBe(0);
+    expect(result.nextSinceId).toBe("");
+    expect(result.hasMore).toBe(false);
   });
 
   it("serves v4/conversation/usage keyed by sessionId", async () => {

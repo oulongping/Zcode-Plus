@@ -5020,6 +5020,15 @@ function createRecordingSessionStore(): RecordingSessionStore {
         ...buildUsageTotals(records),
       };
     },
+    async queryModelUsageEvents(input) {
+      // 该 fake 不参与逐条事件查询；返回原水位空页即可满足契约。
+      return {
+        events: [],
+        nextSinceMs: input.sinceMs,
+        nextSinceId: input.sinceId,
+        hasMore: false,
+      };
+    },
   };
 }
 

@@ -408,6 +408,7 @@ import {
   v4ConversationResyncResultSchema,
   v4ConversationSubscribeResultSchema,
   v4ConversationUsageResultSchema,
+  v4ModelUsageEventsResultSchema,
   v4SessionsIndexSubscribeResultSchema,
   v4UsageStatsResultSchema,
   v4SessionDataMeasureResultSchema,
@@ -5004,6 +5005,30 @@ export function createZCodeAgentService(
         V4_METHODS.usageStats,
         { range: params.range, timeZone: params.timeZone },
         v4UsageStatsResultSchema,
+      );
+    },
+
+    async getModelUsageEvents(params) {
+      const active = activeClientsByWorkspaceKey.values().next().value;
+      if (!active) {
+        // 后台用量上报在应用刚启动、还没有任何 workspace 连接时会走到这里。
+        // 返回空页而不是抛错：调用方按 parked 处理，等会话终态或下一轮定时器再拉取，
+        // 避免每 5 分钟往生产日志写一条可恢复告警。
+        return {
+          events: [],
+          nextSinceMs: params.sinceMs,
+          nextSinceId: params.sinceId ?? "",
+          hasMore: false,
+        };
+      }
+      return active.client.request(
+        V4_METHODS.usageModelEvents,
+        {
+          sinceMs: params.sinceMs,
+          sinceId: params.sinceId ?? "",
+          limit: params.limit ?? 200,
+        },
+        v4ModelUsageEventsResultSchema,
       );
     },
 

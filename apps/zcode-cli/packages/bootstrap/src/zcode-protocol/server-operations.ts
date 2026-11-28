@@ -87,6 +87,7 @@ import {
   zcodeSessionSubagentsParamsSchema,
   zcodeTaskTokenUsageParamsSchema,
   zcodeUsageStatsParamsSchema,
+  modelUsageEventsQuerySchema,
   zcodeWorkspaceGenerateTextParamsSchema,
   getConversationMessageProjectionPolicy,
   isRemoteWorkspaceIdentity,
@@ -2098,6 +2099,28 @@ export async function getUsageStats(context: ZCodeProtocolAgentServerContext, ra
 
   const result = await usageStore.queryAppUsage({ since, until, tzOffsetMs });
   return buildAppUsageSnapshot(result, buildOptions);
+}
+
+/**
+ * 逐条已完成 model_usage 事件（Host 侧 usage 上传器增量拉取）。
+ * 与 getUsageStats 同一运行时收窄方式：SessionStorePort 与 UsageStorePort 分离但同一 store 实现。
+ */
+export async function getModelUsageEvents(
+  context: ZCodeProtocolAgentServerContext,
+  rawParams: unknown,
+) {
+  const params = parseParams(modelUsageEventsQuerySchema, rawParams ?? {});
+  const usageStore = context.deps.sessionStore as Partial<UsageStorePort> | undefined;
+  if (!usageStore?.queryModelUsageEvents) {
+    // 无 usage store（不应发生）：空页 + 原水位，调用方下一轮重试而不是报错。
+    return {
+      events: [],
+      nextSinceMs: params.sinceMs,
+      nextSinceId: params.sinceId,
+      hasMore: false,
+    };
+  }
+  return await usageStore.queryModelUsageEvents(params);
 }
 
 export async function readSession(context: ZCodeProtocolAgentServerContext, rawParams: unknown) {

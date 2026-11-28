@@ -1162,6 +1162,33 @@ export interface TaskUsageQueryInput {
   sessionID: SessionId;
 }
 
+/** 逐条 usage 事件的 ms 游标查询入参：sinceMs/sinceId 为上一页返回的水位。 */
+export interface ModelUsageEventsQueryInput {
+  sinceMs: number;
+  sinceId: string;
+  limit: number;
+}
+
+/** 已终态的 model_usage 行（不含 running）；时间为 ISO 字符串。 */
+export interface ModelUsageEventRow {
+  id: string;
+  sessionId: string;
+  providerId: string;
+  modelId: string;
+  inputTokens: number;
+  outputTokens: number;
+  toolCalls: number;
+  startedAt: string;
+  endedAt: string;
+}
+
+export interface ModelUsageEventsQueryResult {
+  events: ModelUsageEventRow[];
+  nextSinceMs: number;
+  nextSinceId: string;
+  hasMore: boolean;
+}
+
 export interface TaskUsageQueryResult {
   sessionID: SessionId;
   totalTokens: number;
@@ -1181,6 +1208,7 @@ export interface UsageStorePort {
   upsertToolUsage(input: ToolUsageRecord): Promise<void>;
   queryAppUsage(input: AppUsageQueryInput): Promise<AppUsageQueryResult>;
   queryTaskUsage(input: TaskUsageQueryInput): Promise<TaskUsageQueryResult>;
+  queryModelUsageEvents(input: ModelUsageEventsQueryInput): Promise<ModelUsageEventsQueryResult>;
 }
 
 export interface LocalSettingStorePort {

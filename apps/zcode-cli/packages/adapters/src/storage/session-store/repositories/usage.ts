@@ -9,6 +9,8 @@ import type {
   TaskUsageQueryInput,
   TaskUsageQueryResult,
   ModelUsageRecord,
+  ModelUsageEventsQueryInput,
+  ModelUsageEventsQueryResult,
   ToolUsageRecord,
   TurnUsageRecord,
 } from "@zcode/contracts";
@@ -720,4 +722,66 @@ function boolean(value: boolean | undefined): number {
 
 function nullableBoolean(value: boolean | undefined): number | null {
   return value === undefined ? null : boolean(value);
+}
+
+// 逐条已完成 usage 事件（Host 侧上传器的增量读法）。
+// 游标 = (endedAt, id)：endedAt 取 coalesce(completed_at, started_at)，同一毫秒内再按 id 升序，
+// 复用一个 ms 水位即可保证不重不漏；running 行尚未定稿，上传器必须等终态才取，故过滤掉。
+export async function queryModelUsageEvents(
+  db: DatabaseSync,
+  input: ModelUsageEventsQueryInput,
+): Promise<ModelUsageEventsQueryResult> {
+  // 多取一条用于判定 hasMore，返回前裁掉。
+  const rows = db
+    .prepare(
+      `select
+         id,
+         session_id as sessionId,
+         provider_id as providerId,
+         model_id as modelId,
+         input_tokens as inputTokens,
+         output_tokens as outputTokens,
+         tool_call_count as toolCalls,
+         started_at as startedAt,
+         coalesce(completed_at, started_at) as endedAt
+       from model_usage
+       where status <> 'running'
+         and coalesce(completed_at, started_at) >= ?
+         and (coalesce(completed_at, started_at) > ? or id > ?)
+       order by coalesce(completed_at, started_at) asc, id asc
+       limit ?`,
+    )
+    .all(input.sinceMs, input.sinceMs, input.sinceId, input.limit + 1) as Array<{
+    id: string;
+    sessionId: string;
+    providerId: string;
+    modelId: string;
+    inputTokens: number;
+    outputTokens: number;
+    toolCalls: number;
+    startedAt: number;
+    endedAt: number;
+  }>;
+
+  const hasMore = rows.length > input.limit;
+  const page = hasMore ? rows.slice(0, input.limit) : rows;
+  const events = page.map((row) => ({
+    id: row.id,
+    sessionId: row.sessionId,
+    providerId: row.providerId,
+    modelId: row.modelId,
+    inputTokens: Number(row.inputTokens ?? 0),
+    outputTokens: Number(row.outputTokens ?? 0),
+    toolCalls: Number(row.toolCalls ?? 0),
+    startedAt: new Date(Number(row.startedAt)).toISOString(),
+    endedAt: new Date(Number(row.endedAt)).toISOString(),
+  }));
+  const lastRow = page.at(-1);
+  return {
+    events,
+    // 空页保持入参水位，调用方下一轮仍可从同一位置重试。
+    nextSinceMs: lastRow ? Number(lastRow.endedAt) : input.sinceMs,
+    nextSinceId: lastRow ? lastRow.id : input.sinceId,
+    hasMore,
+  };
 }

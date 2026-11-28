@@ -57,6 +57,8 @@ import type {
   SharedContextImportTransition,
   TaskUsageQueryInput,
   TaskUsageQueryResult,
+  ModelUsageEventsQueryInput,
+  ModelUsageEventsQueryResult,
   TodoItem,
   ToolUsageRecord,
   TurnUsageRecord,
@@ -1005,6 +1007,12 @@ export class SqliteSessionStore
 
   async queryTaskUsage(input: TaskUsageQueryInput): Promise<TaskUsageQueryResult> {
     return usageRepository.queryTaskUsage(this.db, input);
+  }
+
+  async queryModelUsageEvents(
+    input: ModelUsageEventsQueryInput,
+  ): Promise<ModelUsageEventsQueryResult> {
+    return usageRepository.queryModelUsageEvents(this.db, input);
   }
 
   async recordInputHistory(input: {

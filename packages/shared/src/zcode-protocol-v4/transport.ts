@@ -4,6 +4,7 @@ import { localTtftFactsSchema } from "../local-ttft/contract.js";
 // 阶段为类型占位（后半接通道层时启用），数据形状已按规范定稿。
 import { z } from "zod";
 import { APP_USAGE_RANGES, appUsageSnapshotSchema } from "../usage-stats.js";
+import { modelUsageEventsResultSchema } from "../usage-events/index.js";
 import { zcodeWorkspaceRefSchema } from "../zcode-protocol-legacy-types.js";
 import {
   PROTOCOL_V4_LIMITS,
@@ -384,6 +385,8 @@ export const V4_METHODS = {
   // usage 事实源在 CLI 的 session 库（model_usage/turn_usage 聚合），host 侧无副本，
   // 故收敛为 v4 query 而非 host 直连；旧词 usage/stats、session/usage 就此消费清零。
   usageStats: "v4/usage/stats",
+  // 逐条已完成 model_usage 事件：只读、无状态、超时重发安全，供 Host 侧 usage 上传器游标拉取。
+  usageModelEvents: "v4/usage/modelEvents",
   conversationUsage: "v4/conversation/usage",
   // context 组成（context-composition/contract.ts）：只读、existing-only；
   // 旧 CLI 返回 method-not-found，App 当作 null。
@@ -850,6 +853,10 @@ export const v4UsageStatsParamsSchema = z
 export type V4UsageStatsParams = z.infer<typeof v4UsageStatsParamsSchema>;
 export const v4UsageStatsResultSchema = appUsageSnapshotSchema;
 export type V4UsageStatsResult = z.infer<typeof v4UsageStatsResultSchema>;
+
+// 逐条 usage 事件结果：形状归属中性模块 usage-events.ts，这里仅按 v4 命名空间重导出。
+export const v4ModelUsageEventsResultSchema = modelUsageEventsResultSchema;
+export type V4ModelUsageEventsResult = z.infer<typeof v4ModelUsageEventsResultSchema>;
 
 // 会话级 token 用量（旧 session/usage 的 v4 名字空间落位：会话是协议一等概念，
 // task 是 UI 投影概念不进协议词表）。字段与旧 result 同形，旧 schema 随词一起死。
