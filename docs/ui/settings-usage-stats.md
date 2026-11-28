@@ -2,6 +2,13 @@
 
 设置页新增 `Usage` 分区，用来展示本地 session 快照聚合出来的粗略使用统计。
 
+## 本地账号额度卡
+
+- 仅当 Host 能从本地账号服务 `GET /api/v1/me/quota` 拿到可用快照时，在「应用」子页顶部渲染；官方 Z.ai/BigModel 环境不显示。
+- 只读展示每分钟请求、每日 Token、周期 Token、周期积分与组织池用量；进度条按「已用 / 上限」计算，`null` 显示「不限」。
+- 数据经 `IUsageStatsService.getLocalAccountQuota`（可选方法）取得，Host 侧 30 秒缓存；刷新按钮只重新拉取额度，不刷新 App Usage 统计。
+- 额度是否超限由网关在请求时判定，卡片不参与鉴权；读取失败时保留上次快照并提示，不阻塞其他统计模块。
+
 ## 数据来源
 
 - host 侧新增 `usage-stats` RPC 服务，统一扫描 `~/.zcode/v2/sessions/**` 下的 task 快照

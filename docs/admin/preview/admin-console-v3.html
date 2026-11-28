@@ -1,0 +1,1715 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Zcode-Plus 管理控制台 · 设计预览 v3</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%234f5ed9'/%3E%3Ctext x='32' y='45' font-family='-apple-system,sans-serif' font-size='38' font-weight='700' fill='%23fff' text-anchor='middle'%3EZ%3C/text%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   Zcode-Plus Admin Console · Design Preview v3
+   Master–detail workspace：左列表 · 右详情 · 就地编辑
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  font-size:13px;line-height:1.55;color:var(--text);background:var(--canvas);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  font-feature-settings:"tnum" 1;
+}
+h1,h2,h3,h4,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit;text-decoration:none}
+table{border-collapse:separate;border-spacing:0;width:100%}
+::selection{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:4px}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mono{font-family:var(--font-mono);font-size:12px;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.muted{color:var(--text-2)}.subtle{color:var(--text-3)}
+.spacer{flex:1 1 auto}.nowrap{white-space:nowrap}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0}
+
+/* ---------- tokens ---------- */
+:root{
+  --canvas:#f5f5f3;
+  --surface:#ffffff;
+  --surface-2:#f7f7f5;
+  --surface-3:#efefec;
+  --border:rgba(22,22,28,.09);
+  --border-2:rgba(22,22,28,.16);
+  --text:#17171b;
+  --text-2:#5d5d66;
+  --text-3:#8f8f98;
+  --accent:#4c5bd7;
+  --accent-hover:#3f4dc4;
+  --accent-soft:rgba(76,91,215,.09);
+  --accent-soft-2:rgba(76,91,215,.16);
+  --success:#178a50;--success-soft:#e6f6ec;--success-fg:#0e6c3b;
+  --warning:#b2620b;--warning-soft:#fcf1e0;--warning-fg:#8a4a05;
+  --danger:#d92d20;--danger-soft:#fdecea;--danger-fg:#a81c13;
+  --info:#2563eb;--info-soft:#edf3ff;
+  --chart-1:#4c5bd7;--chart-2:#1ba35f;--chart-3:#8b5cf6;--chart-4:#f0a020;
+  --overlay:rgba(15,15,20,.45);
+  --shadow-sm:0 1px 2px rgba(18,18,24,.05);
+  --shadow-md:0 8px 28px -10px rgba(18,18,24,.18);
+  --shadow-lg:0 30px 70px -20px rgba(18,18,24,.35);
+  --radius:14px;--radius-sm:10px;--ctl:8px;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sb-bg:#fbfbfa;--sb-bg-2:#f1f1ee;
+  --sb-text:#52525c;--sb-strong:#17171a;--sb-muted:#8a8a93;
+  --sb-border:rgba(20,20,24,.09);--sb-border-strong:rgba(20,20,24,.18);--sb-hover:rgba(20,20,24,.05);--sb-active:rgba(20,20,24,.07);
+  --sb-count-bg:rgba(20,20,24,.06);--sb-count-active-bg:var(--accent-soft-2);--sb-count-active-text:var(--accent);
+  --topbar-h:50px;
+  --ring:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --canvas:#0f0f12;--surface:#17171b;--surface-2:#1c1c21;--surface-3:#232329;
+  --border:rgba(255,255,255,.08);--border-2:rgba(255,255,255,.15);
+  --text:#ececf0;--text-2:#a4a4ae;--text-3:#71717b;
+  --accent:#6b78ea;--accent-hover:#7d89ee;--accent-soft:rgba(107,120,234,.14);--accent-soft-2:rgba(107,120,234,.22);
+  --success:#3ecf8a;--success-soft:rgba(62,207,138,.13);
+  --warning:#e8a33d;--warning-soft:rgba(232,163,61,.13);
+  --danger:#f0655a;--danger-soft:rgba(240,101,90,.13);
+  --info:#6ea1ff;--info-soft:rgba(110,161,255,.13);
+  --chart-1:#6b78ea;--chart-2:#2ec27d;--chart-3:#9d74f8;--chart-4:#f2b04a;
+  --overlay:rgba(0,0,0,.55);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow-md:0 8px 28px -10px rgba(0,0,0,.5);
+  --shadow-lg:0 30px 70px -20px rgba(0,0,0,.65);
+  --sb-bg:#17171d;--sb-bg-2:#101015;
+  --sb-text:#a6a6b0;--sb-strong:#f2f2f5;--sb-muted:#77777f;
+  --sb-border:rgba(255,255,255,.07);--sb-border-strong:rgba(255,255,255,.14);--sb-hover:rgba(255,255,255,.06);--sb-active:rgba(255,255,255,.1);
+  --sb-count-bg:rgba(255,255,255,.07);--sb-count-active-bg:rgba(107,120,234,.25);--sb-count-active-text:#c3c9f7;
+  color-scheme:dark;
+}
+
+/* ---------- app layout ---------- */
+.app{display:flex;height:100vh;overflow:hidden}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{flex:1;min-height:0;position:relative}
+.view{display:none;height:100%;overflow-y:auto}
+.view.active{display:block}
+.view.split-view{overflow:hidden}
+
+/* ---------- sidebar ---------- */
+.sidebar{width:236px;flex:none;background:var(--sb-bg);display:flex;flex-direction:column;border-right:1px solid var(--sb-border);z-index:50}
+.sb-head{display:flex;align-items:center;gap:10px;padding:14px 14px 10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.brand-mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(160deg,#5d6ae4,#3d49b8);color:#fff;font-weight:700;font-size:15px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 2px 8px rgba(40,50,140,.4)}
+.brand-copy{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.brand-name{color:var(--sb-strong);font-weight:650;font-size:13.5px;letter-spacing:-.01em}
+.brand-sub{color:var(--sb-muted);font-size:10px}
+.env-card{margin:4px 12px 8px;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:var(--sb-bg-2);border:1px solid var(--sb-border);width:calc(100% - 24px);text-align:left}
+.env-card:hover{border-color:var(--sb-border-strong)}
+.env-status{width:7px;height:7px;border-radius:50%;background:#3ecf8a;box-shadow:0 0 0 3px rgba(62,207,138,.18);flex:none}
+.env-copy{display:flex;flex-direction:column;min-width:0;flex:1}
+.env-name{color:var(--sb-strong);font-size:12px;font-weight:550}
+.env-meta{color:var(--sb-muted);font-size:10px}
+.env-card .i{color:var(--sb-muted);width:13px;height:13px}
+.nav{flex:1;overflow-y:auto;padding:4px 12px 12px}
+.nav-label{font-size:10px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--sb-muted);padding:14px 8px 5px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:8px;color:var(--sb-text);font-size:12.5px;margin-bottom:1px;position:relative}
+.nav-item .i{width:15px;height:15px;color:var(--sb-muted);transition:color .15s}
+.nav-item:hover{background:var(--sb-hover);color:var(--sb-strong)}
+.nav-item:hover .i{color:var(--sb-text)}
+.nav-item.active{background:var(--sb-active);color:var(--sb-strong);font-weight:550}
+.nav-item.active .i{color:var(--accent)}
+.nav-item.active::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--accent)}
+.nav-count{margin-left:auto;font-size:10px;color:var(--sb-muted);background:var(--sb-count-bg);border-radius:99px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.nav-item.active .nav-count{background:var(--sb-count-active-bg);color:var(--sb-count-active-text)}
+.sb-foot{padding:10px 12px 12px;border-top:1px solid var(--sb-border)}
+.service-chip{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--sb-muted);padding:0 6px 9px}
+.service-chip .dot{width:6px;height:6px;border-radius:50%;background:#3ecf8a}
+.profile{display:flex;align-items:center;gap:9px;width:100%;padding:8px;border-radius:9px;text-align:left}
+.profile:hover{background:var(--sb-hover)}
+.avatar{display:grid;place-items:center;border-radius:50%;font-weight:600;flex:none;user-select:none}
+.profile-meta{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.3}
+.profile-name{color:var(--sb-strong);font-size:12px;font-weight:550}
+.profile-role{color:var(--sb-muted);font-size:10px}
+.profile .i{color:var(--sb-muted);width:14px;height:14px}
+.sidebar-backdrop{position:fixed;inset:0;background:var(--overlay);z-index:45;opacity:0;pointer-events:none;transition:opacity .2s}
+.app[data-drawer="open"] .sidebar-backdrop,.app[data-detail="open"] .sidebar-backdrop{opacity:1;pointer-events:auto}
+
+/* ---------- topbar ---------- */
+.topbar{height:var(--topbar-h);flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;background:color-mix(in srgb,var(--surface) 72%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);z-index:40}
+.crumb{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-3);min-width:0}
+.crumb .i{width:12px;height:12px}
+.crumb strong{color:var(--text);font-weight:600}
+.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.app-badge{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:99px;padding:3px 10px}
+.pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 40%,transparent)}50%{box-shadow:0 0 0 4px transparent}}
+.topbar-search{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-3);font-size:12px;min-width:180px}
+.topbar-search:hover{border-color:var(--border-2);color:var(--text-2)}
+.topbar-search kbd{margin-left:auto;font-family:inherit;font-size:10px;color:var(--text-3);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 5px}
+.menu-btn{display:none}
+.topbar-divider{width:1px;height:18px;background:var(--border)}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px;border-radius:var(--ctl);font-size:12.5px;font-weight:520;background:var(--surface);border:1px solid var(--border-2);color:var(--text);box-shadow:var(--shadow-sm);white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.ghost{background:none;border-color:transparent;box-shadow:none;color:var(--text-2)}
+.btn.ghost:hover{background:var(--surface-2);color:var(--text)}
+.btn.danger{color:var(--danger-fg);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
+.btn.danger:hover{background:var(--danger-soft)}
+.btn.danger-solid{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.sm{height:27px;padding:0 10px;font-size:12px;border-radius:7px}
+.btn .i{width:14px;height:14px}
+.icon-btn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;color:var(--text-2)}
+.icon-btn:hover{background:var(--surface-3);color:var(--text)}
+.icon-btn.danger:hover{background:var(--danger-soft);color:var(--danger-fg)}
+.icon-btn .i{width:15px;height:15px}
+
+/* ---------- inputs ---------- */
+.input{height:32px;width:100%;padding:0 10px;border-radius:var(--ctl);border:1px solid var(--border-2);background:var(--surface);font-size:12.5px;outline:none;transition:border-color .15s,box-shadow .15s}
+.input:focus{border-color:var(--accent);box-shadow:var(--ring)}
+.input.mono{font-family:var(--font-mono);font-size:12px}
+textarea.input{height:auto;min-height:220px;padding:10px;line-height:1.6;resize:vertical}
+.select-wrap{position:relative;display:inline-flex;align-items:center}
+.select{height:32px;padding:0 28px 0 10px;border-radius:var(--ctl);border:1px solid var(--border-2);background:var(--surface);font-size:12.5px;outline:none;appearance:none}
+.select:focus{border-color:var(--accent);box-shadow:var(--ring)}
+.select-wrap>.i{position:absolute;right:8px;width:13px;height:13px;color:var(--text-3);pointer-events:none}
+.search-box{position:relative;display:flex;align-items:center;width:100%}
+.search-box>.i{position:absolute;left:9px;width:13px;height:13px;color:var(--text-3);pointer-events:none}
+.search-box .input{padding-left:30px;background:var(--surface-2);border-color:transparent;height:30px}
+.search-box .input:focus{background:var(--surface);border-color:var(--accent)}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:2px;gap:2px}
+.seg button{padding:4px 11px;border-radius:6px;font-size:12px;color:var(--text-2)}
+.seg button.active{background:var(--surface);color:var(--text);font-weight:550;box-shadow:var(--shadow-sm)}
+.switch{position:relative;display:inline-flex;align-items:center;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.switch .track{width:30px;height:18px;border-radius:99px;background:var(--surface-3);border:1px solid var(--border-2);transition:background .15s}
+.switch .thumb{position:absolute;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.switch input:checked~.track{background:var(--accent);border-color:var(--accent)}
+.switch input:checked~.thumb{transform:translateX(12px)}
+
+/* ---------- badges & chips ---------- */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:550;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--text-2);border:1px solid transparent;white-space:nowrap}
+.badge .dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.badge.success{background:var(--success-soft);color:var(--success-fg)}
+.badge.warning{background:var(--warning-soft);color:var(--warning-fg)}
+.badge.danger{background:var(--danger-soft);color:var(--danger-fg)}
+.badge.info{background:var(--info-soft);color:var(--info-fg)}
+.badge.outline{background:transparent;border-color:var(--border-2)}
+:root[data-theme="dark"] .badge.success{color:var(--success)}
+:root[data-theme="dark"] .badge.warning{color:var(--warning)}
+:root[data-theme="dark"] .badge.danger{color:var(--danger)}
+:root[data-theme="dark"] .badge.info{color:var(--info)}
+.chip{display:inline-flex;align-items:center;font-size:10.5px;font-weight:550;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.chip.plain{background:var(--surface-2);color:var(--text-2);border:1px solid var(--border)}
+
+/* ---------- cards & generic page ---------- */
+.page-head{display:flex;align-items:flex-start;gap:16px;padding:22px 24px 4px;flex-wrap:wrap}
+.page-head h1{font-size:19px;font-weight:650;letter-spacing:-.02em}
+.page-desc{font-size:12.5px;color:var(--text-2);margin-top:3px}
+.page-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm)}
+.card-head{display:flex;align-items:flex-start;gap:12px;padding:14px 16px 0}
+.card-title{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.card-desc{font-size:11.5px;color:var(--text-3);margin-top:1px}
+.card-body{padding:12px 16px 16px}
+
+/* ---------- dashboard ---------- */
+.status-strip{display:flex;align-items:center;gap:0;margin:14px 24px 0;padding:12px 16px;flex-wrap:wrap}
+.status-item{display:flex;align-items:center;gap:10px;padding:2px 16px;min-width:0}
+.status-item:first-child{padding-left:0}
+.status-item .ico{width:32px;height:32px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.status-item .ico .i{width:15px;height:15px}
+.status-item .label{font-size:10.5px;color:var(--text-3)}
+.status-item .value{font-size:12.5px;font-weight:550;display:flex;align-items:center;gap:6px}
+.status-item.grow{flex:1}
+.copy-btn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;color:var(--text-3)}
+.copy-btn:hover{background:var(--surface-3);color:var(--text)}
+.copy-btn .i{width:12px;height:12px}
+.status-divider{width:1px;height:26px;background:var(--border);flex:none}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--success);flex:none}
+.status-dot.danger{background:var(--danger)}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:12px 24px 0}
+.kpi{padding:14px 16px 12px;position:relative;overflow:hidden}
+.kpi-top{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-2);font-weight:550}
+.kpi-top .i{width:14px;height:14px;color:var(--text-3)}
+.kpi-value{font-size:24px;font-weight:650;letter-spacing:-.03em;margin-top:8px;font-variant-numeric:tabular-nums}
+.kpi-value .unit{font-size:12px;font-weight:500;color:var(--text-3);margin-left:3px}
+.kpi-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:8px}
+.delta{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:550;color:var(--success-fg)}
+.delta .i{width:11px;height:11px}
+.delta.down{color:var(--danger-fg)}
+.delta.flat{color:var(--text-3)}
+.kpi-hint{font-size:10.5px;color:var(--text-3)}
+.dash-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;padding:12px 24px 0}
+.dash-lower{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;padding:12px 24px 24px}
+.chart-wrap{position:relative}
+.chart-wrap svg{display:block;width:100%}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--text-2);margin-top:8px;flex-wrap:wrap}
+.legend .swatch{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.bar-tip{position:absolute;pointer-events:none;background:var(--text);color:var(--surface);font-size:11px;padding:5px 9px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .1s;z-index:5;box-shadow:var(--shadow-md)}
+.alert{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid var(--border)}
+.alert:last-child{border-bottom:0}
+.alert-ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none}
+.alert-ico .i{width:14px;height:14px}
+.alert-ico.warn{background:var(--warning-soft);color:var(--warning-fg)}
+.alert-ico.info{background:var(--info-soft);color:var(--info-fg)}
+.alert-ico.ok{background:var(--success-soft);color:var(--success-fg)}
+.alert-title{font-size:12.5px;font-weight:550}
+.alert-desc{font-size:11.5px;color:var(--text-2);margin-top:1px}
+.alert-link{display:inline-flex;align-items:center;gap:2px;font-size:11.5px;color:var(--accent);font-weight:550;margin-top:5px}
+.alert-link .i{width:11px;height:11px}
+.activity{padding:6px 0}
+.act-row{display:flex;align-items:flex-start;gap:11px;padding:9px 0;border-bottom:1px solid var(--border)}
+.act-row:last-child{border-bottom:0}
+.act-ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--surface-2);color:var(--text-2);flex:none}
+.act-ico .i{width:13px;height:13px}
+.act-ico.success{background:var(--success-soft);color:var(--success-fg)}
+.act-ico.info{background:var(--info-soft);color:var(--info-fg)}
+.act-ico.warning{background:var(--warning-soft);color:var(--warning-fg)}
+.act-ico.danger{background:var(--danger-soft);color:var(--danger-fg)}
+.act-text{font-size:12.5px;color:var(--text-2);min-width:0}
+.act-text b{color:var(--text);font-weight:600}
+.act-time{margin-left:auto;font-size:10.5px;color:var(--text-3);white-space:nowrap;padding-top:2px}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0 2px}
+.quick-item{display:flex;flex-direction:column;gap:2px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}
+.quick-item:hover{border-color:var(--accent);background:var(--accent-soft)}
+.quick-item b{font-size:12.5px;font-weight:600}
+.quick-item span{font-size:10.5px;color:var(--text-3)}
+</style>
+<style>
+/* ---------- split view（左列表 · 右详情） ---------- */
+.split-view .split{display:flex;flex-direction:column;height:100%}
+.pane{display:flex;flex-direction:column;min-height:0;min-width:0}
+.list-pane{background:color-mix(in srgb,var(--surface-2) 55%,transparent)}
+.pane-head{display:flex;align-items:center;gap:10px;padding:16px 16px 8px}
+.pane-head h1{font-size:16px;font-weight:650;letter-spacing:-.02em}
+.pane-count{font-size:11px;color:var(--text-3);background:var(--surface-3);border-radius:99px;padding:1px 8px;font-variant-numeric:tabular-nums}
+.pane-toolbar{padding:4px 12px 8px;display:flex;gap:6px;align-items:center}
+.pane-toolbar .search-box{flex:1;min-width:0}
+.list-scroll{flex:1;overflow-y:auto;padding:0 16px 8px}
+.row-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;position:relative;border:1px solid transparent;margin-bottom:2px}
+.row-item:hover{background:var(--surface)}
+.row-item.selected{background:var(--surface);border-color:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:var(--shadow-sm),inset 3px 0 0 var(--accent)}
+.row-avatar{width:32px;height:32px;font-size:11px;flex:none}
+.row-icon{width:32px;height:32px;border-radius:9px;background:var(--surface-3);color:var(--text-2);display:grid;place-items:center;flex:none}
+.row-icon .i{width:15px;height:15px}
+.row-main{min-width:0;flex:1}
+.row-title{font-size:12.5px;font-weight:550;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+.row-title .t-text{overflow:hidden;text-overflow:ellipsis}
+.row-sub{font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.row-side{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.row-meta{font-size:11px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.row-flag{width:7px;height:7px;border-radius:50%;flex:none}
+.row-flag.ok{background:var(--success)}
+.row-flag.off{background:var(--text-3);opacity:.5}
+.row-flag.bad{background:var(--danger)}
+.pane-foot{padding:8px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--text-3);display:flex;align-items:center;gap:8px}
+.indent-1{padding-left:18px}
+.pane-empty{padding:40px 20px;text-align:center;color:var(--text-3);font-size:12px}
+/* ---------- 迷你统计条 ---------- */
+.mini-stats{display:flex;margin:0 16px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow:hidden;box-shadow:var(--shadow-sm)}
+.ms{flex:1;display:flex;align-items:center;gap:10px;padding:10px 14px;border-left:1px solid var(--border);min-width:0}
+.ms:first-child{border-left:0}
+.ms-ico{width:30px;height:30px;border-radius:8px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.ms-ico .i{width:15px;height:15px}
+.ms.ok .ms-ico{background:var(--success-soft);color:var(--success-fg)}
+.ms.warn .ms-ico{background:var(--warning-soft);color:var(--warning-fg)}
+.ms.bad .ms-ico{background:var(--danger-soft);color:var(--danger-fg)}
+.ms-v{font-size:15px;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
+.ms-k{font-size:10.5px;color:var(--text-3);white-space:nowrap}
+/* ---------- 列表密表 ---------- */
+.ltable{border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow-x:auto;box-shadow:var(--shadow-sm)}
+.lt-head,.lt-row{display:grid;align-items:center;gap:12px;padding:0 14px;min-width:680px}
+.lt-head{height:38px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);background:var(--surface-2);border-bottom:1px solid var(--border)}
+.lt-head span{white-space:nowrap}
+.lt-row{min-height:54px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+.lt-row:hover{background:var(--surface-2)}
+.lt-row.selected{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.lt-row:last-child{border-bottom:0}
+.lt-main{display:flex;align-items:center;gap:10px;min-width:0}
+.lt-sub{font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lt-num{text-align:right;font-variant-numeric:tabular-nums;min-width:60px}
+.lt-users{grid-template-columns:minmax(180px,1.6fr) minmax(130px,1fr) minmax(90px,.8fr) 96px 110px 130px}
+.lt-roles{grid-template-columns:minmax(200px,1.8fr) 90px 80px minmax(100px,.9fr) minmax(160px,1.3fr)}
+.lt-orgs{grid-template-columns:minmax(200px,1.8fr) minmax(120px,1fr) 80px 90px minmax(130px,1fr)}
+.lt-clients{grid-template-columns:minmax(190px,1.6fr) minmax(110px,.9fr) minmax(130px,1fr) 90px 110px 110px}
+.lt-configs{grid-template-columns:minmax(170px,1.5fr) 90px 120px minmax(150px,1.3fr) 120px 100px}
+@media (max-width:920px){.lt-head,.lt-row{min-width:560px}}
+
+/* ---------- detail pane ---------- */
+.detail-pane{position:fixed;top:var(--topbar-h);right:0;bottom:0;width:min(520px,100vw);background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--shadow-lg);z-index:60;transform:translateX(102%);transition:transform .22s ease-out}
+.app[data-detail="open"] .detail-pane{transform:none}
+.detail-full{display:flex;flex-direction:column;height:100%;overflow:auto}
+.detail-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--text-3)}
+.detail-empty .de-ico{width:56px;height:56px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;color:var(--text-3)}
+.detail-empty .de-ico .i{width:24px;height:24px}
+.detail-empty p{font-size:12.5px}
+.detail-empty .de-hint{font-size:11px;color:var(--text-3);opacity:.8}
+.detail-head{display:flex;align-items:center;gap:12px;padding:16px 20px 12px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.detail-head .avatar{width:40px;height:40px;font-size:14px}
+.detail-icon{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--accent)}
+.detail-icon .i{width:19px;height:19px}
+.detail-id{min-width:0;flex:1}
+.detail-name{font-size:16px;font-weight:650;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.detail-sub{font-size:12px;color:var(--text-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.detail-back{display:inline-grid}
+.detail-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.detail-tabs{display:flex;gap:2px;padding:0 20px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:5}
+.detail-tabs .tab{padding:10px 13px;font-size:12.5px;font-weight:520;color:var(--text-2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.detail-tabs .tab:hover{color:var(--text)}
+.detail-tabs .tab.active{color:var(--accent);border-color:var(--accent);font-weight:600}
+.tab-panel{padding:18px 20px 22px}
+.section{margin-bottom:22px}
+.section:last-child{margin-bottom:4px}
+.section-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.section-head h3{font-size:13px;font-weight:600;letter-spacing:-.01em}
+.section-head p{font-size:11.5px;color:var(--text-3);margin-top:2px}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden}
+.kv>div{background:var(--surface);padding:9px 12px;min-width:0}
+.kv .k{font-size:10.5px;color:var(--text-3)}
+.kv .v{font-size:12.5px;margin-top:2px;word-break:break-all;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kv-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* 编辑态表单 */
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field.full{grid-column:1/-1}
+.field>label{font-size:11px;font-weight:550;color:var(--text-2)}
+.field .hint{font-size:10.5px;color:var(--text-3)}
+.edit-bar{position:sticky;bottom:0;margin-top:auto;display:flex;align-items:center;gap:8px;padding:12px 20px;background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--border);z-index:6}
+.edit-bar .note{font-size:11px;color:var(--text-3)}
+/* 成员 / 列表行（详情内） */
+.member-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px}
+.member-row:hover{background:var(--surface-2)}
+.member-row .avatar{width:28px;height:28px;font-size:10px}
+.member-main{min-width:0;flex:1}
+.member-name{font-size:12.5px;font-weight:550}
+.member-sub{font-size:11px;color:var(--text-3)}
+/* 权限矩阵 */
+.perm-group{border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden}
+.perm-group+.perm-group{margin-top:10px}
+.perm-group-title{padding:9px 13px;font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--text-3);background:var(--surface-2);border-bottom:1px solid var(--border)}
+.perm-row{display:flex;align-items:center;gap:10px;padding:9px 13px;border-bottom:1px solid var(--border)}
+.perm-row:last-child{border-bottom:0}
+.perm-name{font-size:12.5px;font-weight:550}
+.perm-desc{font-size:11px;color:var(--text-3);margin-top:1px}
+.perm-row .switch{margin-left:auto}
+/* 进度条 */
+.bar{height:6px;border-radius:99px;background:var(--surface-3);overflow:hidden;flex:1}
+.bar>span{display:block;height:100%;border-radius:99px}
+.bar-row{display:flex;align-items:center;gap:10px}
+.bar-row .bar-num{font-size:11.5px;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 危险区 */
+.danger-zone{border:1px solid color-mix(in srgb,var(--danger) 30%,transparent);border-radius:var(--radius-sm);padding:13px 15px;background:color-mix(in srgb,var(--danger) 4%,transparent)}
+.danger-zone h4{font-size:12.5px;font-weight:600;color:var(--danger-fg)}
+.danger-zone p{font-size:11.5px;color:var(--text-2);margin:3px 0 10px}
+/* 详情内小表格 */
+.mini-table{border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden}
+.mini-table table{font-size:12px}
+.mini-table th{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-3);text-align:left;padding:8px 12px;background:var(--surface-2);border-bottom:1px solid var(--border);white-space:nowrap}
+.mini-table td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+.mini-table tr:last-child td{border-bottom:0}
+.mini-table tr:hover td{background:var(--surface-2)}
+.cap{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;font-size:9.5px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);margin-right:3px}
+.provider-card{border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden}
+.provider-card+.provider-card{margin-top:12px}
+.provider-head{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);background:var(--surface-2)}
+.provider-logo{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;flex:none}
+.provider-meta{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.provider-meta b{font-size:12.5px}
+.provider-meta span{font-size:10.5px;color:var(--text-3)}
+.provider-body{padding:12px 14px}
+.add-row{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:9px;border:1px dashed var(--border-2);border-radius:var(--radius-sm);color:var(--text-2);font-size:12px;margin-top:10px;background:none}
+.add-row:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.add-row .i{width:13px;height:13px}
+.json-editor{width:100%;min-height:260px;font-family:var(--font-mono);font-size:11.5px;line-height:1.6;padding:12px;border-radius:var(--radius-sm);border:1px solid var(--border-2);background:var(--surface-2);resize:vertical;outline:none;white-space:pre}
+.json-editor:focus{border-color:var(--accent);box-shadow:var(--ring)}
+.json-result{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-3);margin-top:8px}
+.json-result.ok{color:var(--success-fg)}
+.json-result.err{color:var(--danger-fg)}
+.json-result .i{width:13px;height:13px}
+
+/* ---------- 全宽页（用量 / 审计 / 设置） ---------- */
+.flow{padding-bottom:24px}
+.flow .card{margin:12px 24px 0}
+.flow .card:first-of-type{margin-top:14px}
+.filter-row{display:flex;align-items:center;gap:8px;padding:12px 16px;flex-wrap:wrap}
+.filter-row .search-box{width:240px;flex:none}
+.audit-table th{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-3);text-align:left;padding:9px 16px;background:var(--surface-2);border-bottom:1px solid var(--border);white-space:nowrap}
+.audit-table td{padding:10px 16px;border-bottom:1px solid var(--border);font-size:12.5px;vertical-align:middle}
+.audit-table tbody tr:hover td{background:var(--surface-2)}
+.audit-table tr:last-child td{border-bottom:0}
+.op-cell{display:flex;align-items:center;gap:9px;min-width:0}
+.op-ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;flex:none;background:var(--surface-2);color:var(--text-2)}
+.op-ico .i{width:13px;height:13px}
+.op-ico.success{background:var(--success-soft);color:var(--success-fg)}
+.op-ico.warning{background:var(--warning-soft);color:var(--warning-fg)}
+.op-ico.danger{background:var(--danger-soft);color:var(--danger-fg)}
+.op-ico.info{background:var(--info-soft);color:var(--info-fg)}
+.settings-section{padding:16px}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.settings-actions{display:flex;justify-content:flex-end;gap:8px;padding:0 16px 16px}
+.toggle-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.toggle-row:last-child{border-bottom:0}
+.toggle-main{min-width:0;flex:1}
+.toggle-name{font-size:12.5px;font-weight:550}
+.toggle-desc{font-size:11px;color:var(--text-3);margin-top:1px}
+.top-row{display:flex;align-items:center;gap:10px;padding:8px 0}
+.top-rank{width:20px;height:20px;border-radius:6px;background:var(--surface-2);color:var(--text-3);font-size:10.5px;font-weight:600;display:grid;place-items:center;flex:none}
+.top-main{min-width:0;flex:1}
+.top-name{font-size:12.5px;font-weight:550;display:flex;justify-content:space-between;gap:8px}
+.top-name .num{font-variant-numeric:tabular-nums;color:var(--text-2);font-weight:500}
+.top-bar{margin-top:4px}
+
+/* ---------- toast ---------- */
+.toast-wrap{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:200;pointer-events:none}
+.toast{display:flex;align-items:center;gap:8px;background:var(--text);color:var(--surface);font-size:12.5px;padding:9px 16px;border-radius:10px;box-shadow:var(--shadow-lg);animation:toast-in .18s ease-out;max-width:80vw}
+.toast .i{width:14px;height:14px;color:#4ade80}
+.toast.err .i{color:#f87171}
+@keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- scrollbar ---------- */
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:99px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--text-3);background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- responsive ---------- */
+@media (max-width:1180px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.dash-grid,.dash-lower{grid-template-columns:1fr}}
+@media (max-width:920px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .2s}
+  .app[data-drawer="open"] .sidebar{transform:none}
+  .menu-btn{display:inline-grid}
+  .topbar-search{min-width:0}
+  .search-text,.topbar-search kbd,.app-badge{display:none}
+  .kv,.kv-3,.form-grid,.settings-grid{grid-template-columns:1fr}
+  .quick-grid{grid-template-columns:1fr 1fr}
+  .status-strip{gap:8px}
+  .status-divider{display:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 5.6"/><path d="M17.8 15.4c2 .7 3.2 2.2 3.7 4.6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 2.8v5.4c0 4.6-3 8-7.5 9.8-4.5-1.8-7.5-5.2-7.5-9.8V5.8L12 3z"/><path d="M9 12l2.2 2.2L15.5 9.8"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="3" width="12" height="18" rx="2"/><path d="M16 8h3a1 1 0 0 1 1 1v12"/><path d="M8 7.5h4M8 11.5h4M8 15.5h4M16 21H4"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2.4"/><circle cx="9" cy="16" r="2.4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8.5 16v-5M12.5 16V8M16.5 16v-3"/></symbol>
+    <symbol id="i-audit" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.14-1.4l2-1.55-2-3.46-2.35.94A7 7 0 0 0 14.7 5l-.35-2.5h-4L10 5a7 7 0 0 0-1.8 1.03l-2.36-.94-2 3.46 2 1.55A7 7 0 0 0 5 12c0 .48.05.94.14 1.4l-2 1.55 2 3.46 2.35-.94c.55.44 1.15.8 1.81 1.03l.35 2.5h4l.35-2.5a7 7 0 0 0 1.8-1.03l2.36.94 2-3.46-2-1.55c.09-.46.14-.92.14-1.4z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 13.5A8 8 0 0 1 10.5 4 8 8 0 1 0 20 13.5z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.8-5.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5L2.5 20h19L12 3.5z"/><path d="M12 10v4.5M12 17.6v.1"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11 12L20 3M16 7l2.5 2.5M13.5 9.5L16 12"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.2 3.4-5 6.5-5 1.4 0 2.7.35 3.8 1"/><path d="M18.5 14v6M15.5 17h6"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2.5L4.5 13.5H11l-1 8L18.5 10.5H12l1-8z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+    <symbol id="i-trend-up" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 4.5 14 2.5-7H21"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12.5 15H17"/></symbol>
+    <symbol id="i-log-out" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h9"/></symbol>
+    <symbol id="i-panel-left" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9.5 4v16"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.6 3.6 2.8 8 2.8s8-1.2 8-2.8v-13"/><path d="M4 12c0 1.6 3.6 2.8 8 2.8s8-1.2 8-2.8"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5v.1M7 16.5v.1"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.4 4 5.5 4 9s-1.4 6.6-4 9c-2.6-2.4-4-5.5-4-9s1.4-6.6 4-9z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app" data-drawer="closed" data-detail="closed">
+  <!-- ============ sidebar ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <a class="brand" href="#/dashboard">
+        <span class="brand-mark">Z</span>
+        <span class="brand-copy"><span class="brand-name">Zcode-Plus</span><span class="brand-sub">Admin Console</span></span>
+      </a>
+    </div>
+    <button class="env-card" type="button" data-toast="环境固定为「本地账号服务」（设计预览）">
+      <span class="env-status"></span>
+      <span class="env-copy"><span class="env-name">本地账号服务</span><span class="env-meta">127.0.0.1 · PostgreSQL</span></span>
+      <svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+    </button>
+    <nav class="nav" aria-label="管理导航">
+      <div class="nav-label">工作台</div>
+      <a class="nav-item" href="#/dashboard" data-route="dashboard"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg><span>概览</span></a>
+      <div class="nav-label">访问控制</div>
+      <a class="nav-item" href="#/users" data-route="users"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>用户</span><span class="nav-count">5</span></a>
+      <a class="nav-item" href="#/roles" data-route="roles"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span>角色与权限</span><span class="nav-count">4</span></a>
+      <a class="nav-item" href="#/organizations" data-route="organizations"><svg class="i" aria-hidden="true"><use href="#i-building"/></svg><span>组织</span><span class="nav-count">5</span></a>
+      <a class="nav-item" href="#/clients" data-route="clients"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>客户端</span><span class="nav-count">5</span></a>
+      <div class="nav-label">模型服务</div>
+      <a class="nav-item" href="#/configs" data-route="configs"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg><span>模型配置</span><span class="nav-count">3</span></a>
+      <a class="nav-item" href="#/usage" data-route="usage"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span>使用详情</span></a>
+      <div class="nav-label">系统</div>
+      <a class="nav-item" href="#/audit" data-route="audit"><svg class="i" aria-hidden="true"><use href="#i-audit"/></svg><span>审计日志</span></a>
+      <a class="nav-item" href="#/settings" data-route="settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>设置</span></a>
+    </nav>
+    <div class="sb-foot">
+      <div class="service-chip"><span class="dot"></span><span>服务运行正常</span><span class="spacer"></span><span class="mono">34s</span></div>
+      <button class="profile" type="button" data-toast="演示：打开账号菜单">
+        <span class="avatar" style="width:28px;height:28px;background:#4c5bd7;color:#fff;font-size:11px">管</span>
+        <span class="profile-meta"><span class="profile-name">Admin</span><span class="profile-role">超级管理员</span></span>
+        <svg class="i" aria-hidden="true"><use href="#i-more"/></svg>
+      </button>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" data-drawer-close></div>
+
+  <!-- ============ main ============ -->
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" type="button" data-drawer-open aria-label="打开导航"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <div class="crumb"><span>工作台</span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg><strong id="crumb-current">概览</strong></div>
+      <div class="topbar-actions">
+        <span class="app-badge"><span class="pulse-dot"></span>设计预览 v3</span>
+        <button class="topbar-search" type="button" data-toast="搜索功能在正式版中提供（⌘K）">
+          <svg class="i" style="width:13px;height:13px" aria-hidden="true"><use href="#i-search"/></svg>
+          <span class="search-text">搜索页面或操作…</span><kbd>⌘K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="切换主题" title="切换浅色 / 深色">
+          <svg class="i theme-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="i theme-moon" aria-hidden="true" hidden><use href="#i-moon"/></svg>
+        </button>
+        <span class="topbar-divider"></span>
+        <button class="icon-btn" type="button" data-toast="演示：打开账号菜单" aria-label="账号菜单">
+          <span class="avatar" style="width:26px;height:26px;background:linear-gradient(135deg,#4c5bd7,#333f9e);color:#fff;font-size:10px">AD</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+      <!-- ============ dashboard ============ -->
+      <section class="view" data-view="dashboard" id="view-dashboard">
+        <div class="page-head">
+          <div>
+            <h1>概览</h1>
+            <p class="page-desc">本地账号服务的运行状态、用量趋势与需要关注的事项。</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn" type="button" data-toast="已刷新概览数据"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>刷新</button>
+            <a class="btn primary" href="#/configs"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>新建模型配置</a>
+          </div>
+        </div>
+        <section class="card status-strip">
+          <div class="status-item">
+            <span class="ico"><svg class="i" aria-hidden="true"><use href="#i-activity"/></svg></span>
+            <div><div class="label">服务状态</div><div class="value"><span class="status-dot"></span>运行正常 · PostgreSQL 已连接</div></div>
+          </div>
+          <div class="status-divider"></div>
+          <div class="status-item grow">
+            <span class="ico"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg></span>
+            <div style="min-width:0"><div class="label">网关地址</div><div class="value mono">http://127.0.0.1:4780/gateway/v1</div></div>
+            <button class="copy-btn" type="button" data-copy="http://127.0.0.1:4780/gateway/v1" title="复制网关地址"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button>
+          </div>
+          <div class="status-divider"></div>
+          <div class="status-item">
+            <span class="ico"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg></span>
+            <div><div class="label">数据更新</div><div class="value">34 秒前</div></div>
+          </div>
+        </section>
+        <div class="kpi-grid">
+          <section class="card kpi">
+            <div class="kpi-top"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>账号总数</div>
+            <div class="kpi-value">5<span class="unit">个</span></div>
+            <div class="kpi-foot"><span class="delta"><svg class="i" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>+2 本周</span><span class="kpi-hint">1 个已禁用</span></div>
+          </section>
+          <section class="card kpi">
+            <div class="kpi-top"><svg class="i" aria-hidden="true"><use href="#i-activity"/></svg>今日请求</div>
+            <div class="kpi-value">1,284<span class="unit">次</span></div>
+            <div class="kpi-foot"><span class="delta"><svg class="i" aria-hidden="true"><use href="#i-trend-up"/></svg>+12.4% 较昨日</span><span class="kpi-hint">网关 842 · 客户端 442</span></div>
+          </section>
+          <section class="card kpi">
+            <div class="kpi-top"><svg class="i" aria-hidden="true"><use href="#i-zap"/></svg>今日 Token</div>
+            <div class="kpi-value">486.2K</div>
+            <div class="kpi-foot"><span class="delta"><svg class="i" aria-hidden="true"><use href="#i-trend-up"/></svg>+8.2% 较昨日</span><span class="kpi-hint">网关 312.4K · 客户端 173.8K</span></div>
+          </section>
+          <section class="card kpi">
+            <div class="kpi-top"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>生效推送</div>
+            <div class="kpi-value">3<span class="unit">条</span></div>
+            <div class="kpi-foot"><span class="kpi-hint">覆盖 12 个用户</span><span class="kpi-hint">2 个配置已发布</span></div>
+          </section>
+        </div>
+        <div class="dash-grid">
+          <section class="card">
+            <div class="card-head">
+              <div><h2 class="card-title">近 7 天用量</h2><p class="card-desc">网关与客户端上报合计，按 UTC 日期聚合。</p></div>
+              <div class="seg" id="dash-metric-seg">
+                <button class="active" type="button" data-metric="tokens">Token</button>
+                <button type="button" data-metric="requests">请求</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrap" id="dash-chart"></div>
+              <div class="legend">
+                <span><span class="swatch" style="background:var(--chart-1)"></span>输入 / 网关</span>
+                <span><span class="swatch" style="background:var(--chart-2)"></span>输出 / 客户端</span>
+                <span class="spacer"></span><span class="subtle" id="dash-chart-note">单位：万 token</span>
+              </div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2 class="card-title">需要关注</h2><p class="card-desc">按影响程度排序</p></div><span class="badge warning"><span class="dot"></span>2 项</span></div>
+            <div class="card-body" style="padding-top:6px">
+              <div class="alert">
+                <span class="alert-ico warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg></span>
+                <div><div class="alert-title">「开发者」角色今日配额已用 92%</div><div class="alert-desc">接近每日 500K token 上限，超限后请求将被拒绝。</div><a class="alert-link" href="#/roles">调整配额<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></div>
+              </div>
+              <div class="alert">
+                <span class="alert-ico info"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg></span>
+                <div><div class="alert-title">「内测模型」草稿尚未发布</div><div class="alert-desc">已编辑 2 天，客户端仍在使用上一生效配置。</div><a class="alert-link" href="#/configs">去发布<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></div>
+              </div>
+              <div class="alert">
+                <span class="alert-ico ok"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg></span>
+                <div><div class="alert-title">服务与网关运行正常</div><div class="alert-desc">PostgreSQL 连接正常，最近一次用量上报于 34 秒前。</div></div>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="dash-lower">
+          <section class="card">
+            <div class="card-head"><div><h2 class="card-title">最近活动</h2><p class="card-desc">最近 5 条审计记录</p></div><a class="btn ghost sm" href="#/audit">查看全部<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></div>
+            <div class="card-body activity" id="dash-activity"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2 class="card-title">快速操作</h2><p class="card-desc">最常用的入口</p></div></div>
+            <div class="card-body quick-grid">
+              <a class="quick-item" href="#/users"><b>新建用户</b><span>创建本地账号并分配角色</span></a>
+              <a class="quick-item" href="#/configs"><b>编辑模型配置</b><span>供应商、模型与推送目标</span></a>
+              <a class="quick-item" href="#/usage"><b>导出用量</b><span>按时间与用户筛选 CSV</span></a>
+              <a class="quick-item" href="#/audit"><b>查看审计</b><span>管理操作与登录记录</span></a>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ============ split views（结构由 JS 渲染） ============ -->
+      <section class="view split-view" data-view="users" id="view-users"></section>
+      <section class="view split-view" data-view="roles" id="view-roles"></section>
+      <section class="view split-view" data-view="organizations" id="view-organizations"></section>
+      <section class="view split-view" data-view="clients" id="view-clients"></section>
+      <section class="view split-view" data-view="configs" id="view-configs"></section>
+
+      <!-- ============ usage ============ -->
+      <section class="view" data-view="usage" id="view-usage">
+        <div class="page-head">
+          <div><h1>使用详情</h1><p class="page-desc">网关与客户端上报的用量、Top 用户和模型分布，按 UTC 日期聚合。</p></div>
+          <div class="page-actions">
+            <button class="btn" type="button" data-toast="已导出近 7 天用量 CSV"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>导出 CSV</button>
+            <button class="btn" type="button" data-toast="已刷新用量数据"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>刷新</button>
+          </div>
+        </div>
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+          <section class="card kpi"><div class="kpi-top"><svg class="i" aria-hidden="true"><use href="#i-zap"/></svg>7 天 Token 总计</div><div class="kpi-value">2.41M</div><div class="kpi-foot"><span class="delta"><svg class="i" aria-hidden="true"><use href="#i-trend-up"/></svg>+18.6% 较上周</span></div></section>
+          <section class="card kpi"><div class="kpi-top"><svg class="i" aria-hidden="true"><use href="#i-activity"/></svg>7 天请求总数</div><div class="kpi-value">7,913<span class="unit">次</span></div><div class="kpi-foot"><span class="delta"><svg class="i" aria-hidden="true"><use href="#i-trend-up"/></svg>+9.1% 较上周</span></div></section>
+          <section class="card kpi"><div class="kpi-top"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>活跃账号</div><div class="kpi-value">4<span class="unit">/ 5</span></div><div class="kpi-foot"><span class="kpi-hint">最近 7 天有用量上报</span></div></section>
+          <section class="card kpi"><div class="kpi-top"><svg class="i" aria-hidden="true"><use href="#i-database"/></svg>平均每请求</div><div class="kpi-value">305</div><div class="kpi-foot"><span class="kpi-hint">token / 请求，近 7 天</span></div></section>
+        </div>
+        <div class="dash-grid" style="padding-top:12px">
+          <section class="card">
+            <div class="card-head"><div><h2 class="card-title">用量趋势</h2><p class="card-desc">输入与输出 Token 堆叠展示，按 UTC 日期。</p></div><span class="badge outline mono">UTC</span></div>
+            <div class="card-body">
+              <div class="chart-wrap" id="usage-chart"></div>
+              <div class="legend"><span><span class="swatch" style="background:var(--chart-1)"></span>输入 Token</span><span><span class="swatch" style="background:var(--chart-3)"></span>输出 Token</span><span class="spacer"></span><span class="subtle">单位：万</span></div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2 class="card-title">来源构成</h2><p class="card-desc">近 7 天 token 合计</p></div></div>
+            <div class="card-body">
+              <div style="padding:6px 0 14px">
+                <div class="bar-row"><span class="row-meta" style="width:52px">网关</span><div class="bar"><span style="width:64.2%;background:var(--chart-1)"></span></div><span class="bar-num">1.55M · 64%</span></div>
+                <div class="bar-row" style="margin-top:10px"><span class="row-meta" style="width:52px">客户端</span><div class="bar"><span style="width:35.8%;background:var(--chart-2)"></span></div><span class="bar-num">864K · 36%</span></div>
+              </div>
+              <div class="section-head" style="margin-top:6px"><h3>Top 模型</h3></div>
+              <div id="usage-top-models"></div>
+              <div class="section-head" style="margin-top:14px"><h3>Top 用户</h3></div>
+              <div id="usage-top-users"></div>
+            </div>
+          </section>
+        </div>
+        <section class="card" style="margin:12px 24px 24px">
+          <div class="card-head"><div><h2 class="card-title">角色配额</h2><p class="card-desc">今日 token / 每日上限</p></div></div>
+          <div class="card-body" id="usage-quotas"></div>
+        </section>
+      </section>
+
+      <!-- ============ audit ============ -->
+      <section class="view" data-view="audit" id="view-audit">
+        <div class="page-head">
+          <div><h1>审计日志</h1><p class="page-desc">管理操作与账号登录记录，保留最近 90 天。</p></div>
+          <div class="page-actions"><button class="btn" type="button" data-toast="已导出审计日志 CSV"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>导出</button></div>
+        </div>
+        <section class="card" style="margin:14px 24px 24px">
+          <div class="filter-row">
+            <div class="search-box"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="搜索操作、对象或操作者" id="audit-search"></div>
+            <div class="select-wrap"><select class="select" id="audit-type"><option value="">全部类型</option><option value="user">用户管理</option><option value="config">模型配置</option><option value="role">角色与权限</option><option value="auth">登录</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div>
+            <span class="spacer"></span>
+            <span class="filter-result subtle" style="font-size:11.5px">共 <b id="audit-count">10</b> 条记录</span>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="audit-table">
+              <thead><tr><th style="width:150px">时间</th><th>操作</th><th>操作者</th><th>对象</th><th style="width:90px">结果</th></tr></thead>
+              <tbody id="audit-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============ settings ============ -->
+      <section class="view" data-view="settings" id="view-settings">
+        <div class="page-head">
+          <div><h1>设置</h1><p class="page-desc">本地账号服务的运行参数。修改后需重启服务生效。</p></div>
+        </div>
+        <section class="card flow" style="margin:14px 24px 24px">
+          <div class="card-head"><div><h2 class="card-title">服务信息</h2><p class="card-desc">服务监听与存储</p></div></div>
+          <div class="settings-section">
+            <div class="settings-grid">
+              <div class="field"><label>服务名称</label><input class="input" value="Zcode-Plus 本地账号服务"></div>
+              <div class="field"><label>监听端口</label><input class="input mono" value="4780"></div>
+              <div class="field full"><label>网关地址</label><input class="input mono" value="http://127.0.0.1:4780/gateway/v1"></div>
+              <div class="field full"><label>数据库</label><input class="input mono" value="postgresql://localhost:5432/zcode_admin"></div>
+            </div>
+          </div>
+          <div class="card-head" style="padding-top:6px"><div><h2 class="card-title">安全</h2><p class="card-desc">会话与登录策略</p></div></div>
+          <div class="settings-section">
+            <div class="settings-grid">
+              <div class="field"><label>会话有效期（小时）</label><input class="input mono" value="24"></div>
+              <div class="field"><label>登录失败锁定阈值（次）</label><input class="input mono" value="5"></div>
+            </div>
+            <div style="margin-top:10px">
+              <div class="toggle-row"><div class="toggle-main"><div class="toggle-name">密码登录</div><div class="toggle-desc">允许使用本地密码登录管理控制台与客户端</div></div><label class="switch"><input type="checkbox" checked><span class="track"></span><span class="thumb"></span></label></div>
+              <div class="toggle-row"><div class="toggle-main"><div class="toggle-name">审计日志落盘</div><div class="toggle-desc">将管理操作与登录记录写入审计表，保留 90 天</div></div><label class="switch"><input type="checkbox" checked><span class="track"></span><span class="thumb"></span></label></div>
+            </div>
+          </div>
+          <div class="settings-actions">
+            <button class="btn" type="button" data-toast="已放弃修改（演示）">放弃</button>
+            <button class="btn primary" type="button" data-toast="设置已保存，重启服务后生效（演示）">保存设置</button>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+<script>
+"use strict";
+/* ================= 工具 ================= */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg,err){
+  const w=$("#toast-wrap");
+  const t=document.createElement("div");
+  t.className="toast"+(err?" err":"");
+  t.innerHTML=`<svg class="i" aria-hidden="true"><use href="#i-${err?"alert":"check-circle"}"/></svg><span>${esc(msg)}</span>`;
+  w.appendChild(t);
+  setTimeout(()=>{t.style.transition="opacity .25s,transform .25s";t.style.opacity="0";t.style.transform="translateY(6px)";setTimeout(()=>t.remove(),260)},2400);
+}
+async function copyText(text){
+  try{await navigator.clipboard.writeText(text);toast("已复制："+text)}
+  catch{toast("复制失败，请手动复制",true)}
+}
+
+/* ================= 数据 ================= */
+const USERS=[
+  {id:"alice",name:"Alice",username:"alice",email:"alice@zcode.local",roles:["开发者"],org:"平台研发",status:"active",lastLogin:"2 小时前",token7d:"1.24M",tokenNum:1240000,reqToday:512,joined:"2026-11-12",ini:"AL",color:"#e4ecff:#245fd6",sessions:2,logins:[["今天 10:58","macOS · Zcode-Plus Desktop","192.168.1.23","成功"],["昨天 21:34","iOS · Zcode-Plus Mobile","10.8.4.11","成功"]]},
+  {id:"admin",name:"Admin",username:"admin",email:"admin@zcode.local",roles:["管理员"],org:"平台研发",status:"active",lastLogin:"今天 10:58",token7d:"92.3K",tokenNum:92300,reqToday:76,joined:"2026-10-28",ini:"AD",color:"#ece9ff:#5b46c9",sessions:1,logins:[["今天 10:58","macOS · Zcode-Plus Desktop","192.168.1.5","成功"],["昨天 09:12","macOS · Zcode-Plus Desktop","192.168.1.5","成功"]]},
+  {id:"linxiao",name:"林晓",username:"linxiao",email:"linxiao@zcode.local",roles:["开发者"],org:"数据平台",status:"active",lastLogin:"5 小时前",token7d:"220.4K",tokenNum:220400,reqToday:198,joined:"2026-11-20",ini:"林晓",color:"#e2f6ec:#15744a",sessions:1,logins:[["今天 08:12","macOS · Zcode-Plus Desktop","192.168.1.31","成功"]]},
+  {id:"bob",name:"Bob",username:"bob",email:"bob@zcode.local",roles:["开发者","审计员"],org:"数据平台",status:"disabled",lastLogin:"3 天前",token7d:"18.4K",tokenNum:18400,reqToday:0,joined:"2026-11-02",ini:"BO",color:"#fdeceb:#a81d14",sessions:0,logins:[["11-25 14:02","Windows · Zcode-Plus Desktop","192.168.1.44","成功"],["11-25 13:58","Windows · Zcode-Plus Desktop","192.168.1.44","密码错误"]]},
+  {id:"chensiyuan",name:"陈思远",username:"chensiyuan",email:"chensiyuan@zcode.local",roles:["访客"],org:"外部协作",status:"active",lastLogin:"昨天",token7d:"0",tokenNum:0,reqToday:0,joined:"2026-11-25",ini:"思远",color:"#fdf2e3:#8a4905",sessions:1,logins:[["昨天 16:40","macOS · Web","172.16.2.9","成功"]]}
+];
+const ROLES=[
+  {id:"admin",name:"管理员",system:true,desc:"拥有全部管理权限，不可删除",members:["admin"],quota:0,used:92300,perms:{}},
+  {id:"developer",name:"开发者",system:false,desc:"面向研发团队的日常使用角色",members:["alice","linxiao"],quota:500000,used:460000,perms:{}},
+  {id:"auditor",name:"审计员",system:true,desc:"只读查看审计日志与用量",members:["bob"],quota:100000,used:18400,perms:{}},
+  {id:"guest",name:"访客",system:false,desc:"外部协作人员，受限访问",members:["chensiyuan"],quota:50000,used:0,perms:{}}
+];
+const PERM_GROUPS=[
+  {title:"用户管理",items:[["users.view","查看用户","查看用户列表与详情"],["users.manage","管理用户","创建、编辑、禁用与删除用户"]]},
+  {title:"角色与组织",items:[["roles.manage","管理角色与权限","编辑角色、权限矩阵与配额"],["orgs.manage","管理组织","创建组织、调整成员关系"]]},
+  {title:"模型服务",items:[["configs.view","查看模型配置","查看供应商、模型与推送"],["configs.manage","管理模型配置","编辑配置、管理上游 Key、发布与推送"]]},
+  {title:"用量与审计",items:[["usage.view","查看用量","查看使用详情与导出 CSV"],["audit.view","查看审计日志","查看管理操作与登录记录"]]},
+  {title:"系统",items:[["settings.manage","系统设置","修改服务监听、安全策略等运行参数"]]}
+];
+const DEFAULT_PERMS={
+  admin:["users.view","users.manage","roles.manage","orgs.manage","configs.view","configs.manage","usage.view","audit.view","settings.manage"],
+  developer:["usage.view"],
+  auditor:["users.view","usage.view","audit.view"],
+  guest:[]
+};
+ROLES.forEach(r=>{r.perms=Object.fromEntries(PERM_GROUPS.flatMap(g=>g.items.map(([k])=>[k,r.id==="developer"&&k==="users.manage"?false:DEFAULT_PERMS[r.id].includes(k)])))});
+const ORGS=[
+  {id:"p",name:"平台研发",desc:"网关、客户端与账号服务的研发团队",parent:null,members:["admin","alice"],children:["客户端组","服务端组"],pushed:"生产模型"},
+  {id:"p-cli",name:"客户端组",desc:"Desktop 与移动端客户端",parent:"平台研发",members:["alice"],children:[],pushed:"生产模型"},
+  {id:"p-srv",name:"服务端组",desc:"网关与账号服务",parent:"平台研发",members:["admin"],children:[],pushed:"生产模型"},
+  {id:"d",name:"数据平台",desc:"数据与基础设施团队",parent:null,members:["linxiao","bob"],children:[],pushed:"生产模型"},
+  {id:"e",name:"外部协作",desc:"外包与访客协作空间",parent:null,members:["chensiyuan"],children:[],pushed:null}
+];
+const CLIENTS=[
+  {id:"c1",device:"Alice 的 MacBook Pro",user:"Alice",platform:"macOS 15.2",version:"1.4.2",status:"online",lastAuth:"今天 10:58",ip:"192.168.1.23",token7d:"1.24M"},
+  {id:"c2",device:"Alice 的 iPhone",user:"Alice",platform:"iOS 19.1",version:"1.4.0",status:"idle",lastAuth:"26 分钟前",ip:"10.8.4.11",token7d:"96.2K"},
+  {id:"c3",device:"Admin 的工作站",user:"Admin",platform:"macOS 15.2",version:"1.4.2",status:"online",lastAuth:"今天 10:58",ip:"192.168.1.5",token7d:"92.3K"},
+  {id:"c4",device:"林晓的 MacBook Air",user:"林晓",platform:"macOS 15.1",version:"1.4.2",status:"idle",lastAuth:"5 小时前",ip:"192.168.1.31",token7d:"220.4K"},
+  {id:"c5",device:"Bob 的台式机",user:"Bob",platform:"Windows 11",version:"1.3.9",status:"offline",lastAuth:"3 天前",ip:"192.168.1.44",token7d:"18.4K"}
+];
+const CONFIGS=[
+  {id:"prod",name:"生产模型",status:"published",revision:3,edited:"10 分钟前",desc:"面向全部内部团队的默认模型配置",providers:[
+    {id:"deepseek",name:"DeepSeek",proto:"openai-compatible",base:"https://api.deepseek.com/v1",key:"sk-••••••••••••b0f9",keyState:"ok",enabled:true,models:[
+      {name:"DeepSeek V3.2",id:"deepseek-v3.2",proto:"Chat",ctx:"128K",caps:["文","图"],maxOut:"8K",reason:"中",on:true},
+      {name:"DeepSeek R1",id:"deepseek-r1",proto:"Responses",ctx:"64K",caps:["文"],maxOut:"16K",reason:"高",on:true}]},
+    {id:"anthropic",name:"Anthropic",proto:"anthropic",base:"https://api.anthropic.com/v1",key:null,keyState:"none",enabled:false,models:[
+      {name:"Claude Sonnet 4.5",id:"claude-sonnet-4-5",proto:"Messages",ctx:"200K",caps:["文","图","PDF"],maxOut:"32K",reason:"中",on:true}]}],
+    pushes:[["角色 · 开发者",10,"生效",null],["组织 · 数据平台",5,"生效",null],["用户 · Bob",0,"已撤销","11-25 09:12"]]},
+  {id:"beta",name:"内测模型",status:"draft",revision:2,edited:"2 天前",desc:"灰度测试中的实验配置",providers:[
+    {id:"deepseek-beta",name:"DeepSeek",proto:"openai-compatible",base:"https://api.deepseek.com/beta",key:"sk-••••••••••••7c21",keyState:"ok",enabled:true,models:[
+      {name:"DeepSeek Chat Preview",id:"deepseek-chat-preview",proto:"Chat",ctx:"128K",caps:["文"],maxOut:"8K",reason:"低",on:true}]}],
+    pushes:[]},
+  {id:"minimal",name:"最小配置",status:"published",revision:1,edited:"11-20 18:42",desc:"仅含单一供应商的精简配置",providers:[
+    {id:"deepseek-min",name:"DeepSeek",proto:"openai-compatible",base:"https://api.deepseek.com/v1",key:"sk-••••••••••••b0f9",keyState:"ok",enabled:true,models:[
+      {name:"DeepSeek V3.2",id:"deepseek-v3.2",proto:"Chat",ctx:"128K",caps:["文","图"],maxOut:"8K",reason:"中",on:true}]}],
+    pushes:[["全部用户（global）",0,"生效",null]]}
+];
+const AUDIT=[
+  ["今天 11:06","user","发布模型配置 · revision 3","Admin","模型配置「生产模型」","成功","config"],
+  ["今天 10:58","auth","账号登录","Admin","macOS · Zcode-Plus Desktop","成功","auth"],
+  ["今天 10:22","user","创建用户并分配角色「开发者」","Admin","用户 linxiao","成功","user"],
+  ["今天 09:41","config","更新上游 API Key","Admin","供应商 DeepSeek","成功","config"],
+  ["昨天 18:42","config","推送到组织「平台研发」","Admin","模型配置「生产模型」","成功","config"],
+  ["昨天 15:03","user","禁用账号并撤销 1 个活跃会话","Admin","用户 Bob","成功","user"],
+  ["11-26 14:11","auth","账号登录（密码错误 1 次）","Bob","Windows · Zcode-Plus Desktop","失败","auth"],
+  ["11-26 10:05","role","调整角色每日配额至 500K","Admin","角色「开发者」","成功","role"],
+  ["11-25 16:20","config","创建模型配置","Admin","模型配置「内测模型」","成功","config"],
+  ["11-25 09:12","config","撤销推送到用户 Bob","Admin","模型配置「生产模型」","成功","config"]
+];
+const USAGE_DAYS=[
+  {label:"11-22",a:21.4,b:8.6,req:820},{label:"11-23",a:24.8,b:9.4,req:910},{label:"11-24",a:28.2,b:11.1,req:1024},
+  {label:"11-25",a:31.5,b:13.2,req:1180},{label:"11-26",a:27.6,b:10.8,req:1075},{label:"11-27",a:31.2,b:12.4,req:1140},{label:"11-28",a:31.3,b:17.3,req:1284}
+];
+const TOP_MODELS=[["deepseek-v3.2",512400],["deepseek-r1",186200],["claude-sonnet-4-5",75200]];
+const TOP_USERS=[["Alice",1240000],["林晓",220400],["Admin",92300],["Bob",18400]];
+
+/* ================= 全局状态 ================= */
+const state={sel:{},edit:{},filters:{},detailOpen:false};
+let route="dashboard";
+
+/* ================= 图表（div 堆叠柱状图） ================= */
+function renderChart(el,days,mode,noteEl){
+  const key=mode==="requests"?"req":"tokens";
+  const sum=d=>mode==="requests"?d.req:(d.a+d.b);
+  const max=Math.max(...days.map(sum));
+  el.innerHTML=`<div class="chart-cols" style="display:flex;align-items:stretch;gap:10px;height:216px"></div>`;
+  const wrap=$(".chart-cols",el);
+  days.forEach(d=>{
+    const total=sum(d);
+    const segs=mode==="requests"
+      ?`<div style="height:${total/max*100}%;background:var(--chart-1);border-radius:6px 6px 3px 3px" title="${d.label} · ${total} 次"></div>`
+      :`<div style="height:${d.a/max*100}%;background:var(--chart-1);border-radius:6px 6px 0 0" title="${d.label} 输入 ${d.a} 万"></div><div style="height:${d.b/max*100}%;background:var(--chart-3);border-radius:0 0 3px 3px" title="${d.label} 输出 ${d.b} 万"></div>`;
+    const col=document.createElement("div");
+    col.style.cssText="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;min-width:0";
+    col.innerHTML=`<div style="display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:${(total/max*82).toFixed(1)}%">${segs}</div><div class="subtle" style="font-size:10px;text-align:center;white-space:nowrap">${d.label}</div><div class="muted" style="font-size:10.5px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums">${mode==="requests"?total:(d.a+d.b).toFixed(1)}${mode==="requests"?"":"万"}</div>`;
+    wrap.appendChild(col);
+  });
+  if(noteEl)noteEl.textContent=mode==="requests"?"单位：次 / 天":"单位：万 token / 天";
+}
+function topList(el,rows,total){
+  el.innerHTML=rows.map(([name,v],i)=>`
+    <div class="top-row">
+      <span class="top-rank">${i+1}</span>
+      <div class="top-main">
+        <div class="top-name mono" style="font-size:11.5px"><span>${esc(name)}</span><span class="num">${fmtNum(v)}</span></div>
+        <div class="bar top-bar"><span style="width:${(v/rows[0][1]*100).toFixed(1)}%;background:var(--chart-${[1,3,4,2][i%4]})"></span></div>
+      </div>
+    </div>`).join("");
+}
+function fmtNum(n){
+  if(n>=1e6)return(n/1e6).toFixed(2)+"M";
+  if(n>=1e3)return(n/1e3).toFixed(1)+"K";
+  return String(n);
+}
+
+/* ================= 分栏视图脚手架 ================= */
+function splitScaffold(title,newLabel,toolbarHTML){
+  return `<div class="split">
+    <aside class="pane list-pane">
+      <div class="pane-head"><h1>${title}</h1><span class="pane-count" data-count>0</span><span class="spacer"></span><button class="btn primary sm" data-new><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>${newLabel}</button></div>
+      <div class="pane-toolbar">${toolbarHTML}</div>
+      <div data-stats></div>
+      <div class="list-scroll" data-list></div>
+      <div class="pane-foot"><span>共 <b data-count2>0</b> 项</span><span class="spacer"></span><span class="subtle">点击行或 ↑↓ 查看详情</span></div>
+    </aside>
+    <section class="pane detail-pane">
+      <div class="detail-empty" data-empty>
+        <span class="de-ico"><svg class="i" aria-hidden="true"><use href="#i-panel-left"/></svg></span>
+        <p>在列表中选择一项查看详情</p>
+        <span class="de-hint">详情与编辑都在右侧抽屉中完成</span>
+      </div>
+      <div class="detail-full" data-detail hidden></div>
+    </section>
+  </div>`;
+}
+function initView(viewId,title,newLabel,toolbarHTML,renderList,renderDetail,defaults,statsFn){
+  const view=$("#view-"+viewId);
+  view.innerHTML=splitScaffold(title,newLabel,toolbarHTML);
+  const listEl=$("[data-list]",view);
+  state.filters[viewId]=defaults||{};
+  function refresh(){
+    renderList(view,listEl);
+    const n=$$(".lt-row",listEl).length;
+    $("[data-count]",view).textContent=n;
+    $("[data-count2]",view).textContent=n;
+    $("[data-stats]",view).innerHTML=statsFn?statsHTML(statsFn()):"";
+    if(state.sel[viewId])showDetail(viewId,view,renderDetail);
+    else{state.edit[viewId]=false;$("[data-empty]",view).hidden=false;$("[data-detail]",view).hidden=true;}
+  }
+  view._refresh=refresh;
+  view._renderDetail=renderDetail;
+  listEl.addEventListener("click",e=>{
+    const row=e.target.closest("[data-id]");
+    if(row){state.sel[viewId]=row.dataset.id;state.edit[viewId]=false;
+      $$("[data-id]",listEl).forEach(r=>r.classList.toggle("selected",r.dataset.id===state.sel[viewId]));
+      showDetail(viewId,view,renderDetail);}
+  });
+  $("[data-new]",view).addEventListener("click",()=>toast(`演示：打开「${newLabel}」表单`));
+  refresh();
+}
+function showDetail(viewId,view,renderDetail){
+  state.edit[viewId]=false;
+  const item=currentItem(viewId);
+  const detail=$("[data-detail]",view);
+  $("[data-empty]",view).hidden=true;
+  detail.hidden=false;
+  detail.innerHTML=renderDetail(item,false,viewId);
+  detail.scrollTop=0;
+  bindDetail(viewId,view,detail,item);
+  $("#app").dataset.detail="open";state.detailOpen=true;
+}
+function currentItem(viewId){
+  const pool={users:USERS,roles:ROLES,organizations:ORGS,clients:CLIENTS,configs:CONFIGS}[viewId];
+  return pool.find(x=>x.id===state.sel[viewId])||pool[0];
+}
+function rerenderDetail(viewId){
+  const view=$("#view-"+viewId);
+  const item=currentItem(viewId);
+  const detail=$("[data-detail]",view);
+  detail.innerHTML=view._renderDetail(item,state.edit[viewId],viewId);
+  bindDetail(viewId,view,detail,item);
+}
+function bindDetail(viewId,view,detail,item){
+  // Tab 切换
+  $$("[data-tab]",detail).forEach(btn=>btn.addEventListener("click",()=>{
+    $$("[data-tab]",detail).forEach(b=>b.classList.toggle("active",b===btn));
+    $$("[data-panel]",detail).forEach(p=>p.hidden=p.dataset.panel!==btn.dataset.tab);
+  }));
+  // 编辑 / 取消 / 保存
+  const editBtn=$("[data-edit]",detail);
+  if(editBtn)editBtn.addEventListener("click",()=>{state.edit[viewId]=true;rerenderDetail(viewId)});
+  const cancelBtn=$("[data-cancel]",detail);
+  if(cancelBtn)cancelBtn.addEventListener("click",()=>{state.edit[viewId]=false;rerenderDetail(viewId)});
+  const saveBtn=$("[data-save]",detail);
+  if(saveBtn)saveBtn.addEventListener("click",()=>saveEntity(viewId,item,detail));
+  // 复制
+  $$("[data-copy]",detail).forEach(b=>b.addEventListener("click",()=>copyText(b.dataset.copy)));
+  // 演示操作
+  $$("[data-toast]",detail).forEach(b=>{if(!b._bound){b._bound=true;b.addEventListener("click",()=>toast(b.dataset.toast))}});
+  // 权限开关（角色）
+  $$("[data-perm]",detail).forEach(sw=>sw.addEventListener("change",()=>{
+    item.perms[sw.dataset.perm]=sw.checked;
+    toast(`权限「${sw.dataset.permName}」已${sw.checked?"开启":"关闭"}`);
+  }));
+  // 视图专属绑定
+  if(viewId==="configs")bindConfigDetail(detail,item);
+}
+function saveEntity(viewId,item,detail){
+  const get=n=>$(`[data-field="${n}"]`,detail)?.value.trim();
+  if(viewId==="users"){
+    item.name=get("name");item.email=get("email");item.org=get("org");
+    item.roles=get("roles")?get("roles").split(/[·,，]/).map(s=>s.trim()).filter(Boolean):[];
+    item.status=get("status")==="disabled"?"disabled":"active";
+    toast(`用户「${item.name}」已保存`);
+  }else if(viewId==="roles"){
+    item.name=get("name");item.desc=get("desc");
+    const q=parseInt(get("quota"),10);
+    if(!Number.isNaN(q))item.quota=q;
+    toast(`角色「${item.name}」已保存`);
+  }else if(viewId==="organizations"){
+    item.name=get("name");item.desc=get("desc");
+    toast(`组织「${item.name}」已保存`);
+  }else if(viewId==="configs"){
+    item.name=get("name");item.desc=get("desc");
+    toast(`配置「${item.name}」已保存为草稿`);
+  }
+  state.edit[viewId]=false;
+  $("#view-"+viewId)._refresh();
+  rerenderDetail(viewId);
+}
+
+/* ================= 公共片段 ================= */
+function ltTable(entity,cols,rowsHTML){
+  return `<div class="ltable"><div class="lt-head lt-${entity}">${cols.map(c=>`<span>${c}</span>`).join("")}</div>${rowsHTML||`<div class="pane-empty">没有匹配的项目</div>`}</div>`;
+}
+function statsHTML(items){
+  return `<div class="mini-stats">${items.map(it=>`<div class="ms${it.tone?" "+it.tone:""}"><span class="ms-ico"><svg class="i" aria-hidden="true"><use href="#i-${it.ico}"/></svg></span><div style="min-width:0"><div class="ms-v">${it.value}</div><div class="ms-k">${esc(it.label)}</div></div></div>`).join("")}</div>`;
+}
+function statusBadge(status){return status==="active"||status==="online"?'<span class="badge success"><span class="dot"></span>正常</span>':status==="disabled"?'<span class="badge danger"><span class="dot"></span>已禁用</span>':status==="idle"?'<span class="badge outline"><span class="dot"></span>空闲</span>':'<span class="badge outline"><span class="dot"></span>离线</span>'}
+function configStatus(s){return s==="published"?'<span class="badge success"><span class="dot"></span>已发布</span>':'<span class="badge warning"><span class="dot"></span>草稿</span>'}
+function avatarHTML(u,size){const[c,fg]=(u.color||"#eee:#333").split(":");return `<span class="avatar" style="width:${size}px;height:${size}px;background:${c};color:${fg};font-size:${Math.round(size*.36)}px">${esc(u.ini)}</span>`}
+function detailHead({icon,iconBg,avatar,title,badges,sub,actions}){
+  return `<div class="detail-head">
+    ${avatar?avatar:`<span class="detail-icon" style="${iconBg?`background:${iconBg}`:""}"><svg class="i" aria-hidden="true"><use href="#i-${icon}"/></svg></span>`}
+    <div class="detail-id"><div class="detail-name">${esc(title)}${badges}</div><div class="detail-sub">${sub}</div></div>
+    <div class="detail-actions"><button class="icon-btn detail-back" type="button" data-detail-back aria-label="返回列表"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>${actions}</div>
+  </div>`;
+}
+function tabsHTML(def,active){
+  return `<div class="detail-tabs">${def.map(([k,label])=>`<button class="tab${k===active?" active":""}" type="button" data-tab="${k}">${label}</button>`).join("")}</div>`;
+}
+function editBar(note){
+  return `<div class="edit-bar"><span class="note">${note}</span><span class="spacer"></span><button class="btn" type="button" data-cancel>取消</button><button class="btn primary" type="button" data-save><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>保存</button></div>`;
+}
+
+/* ================= 用户 ================= */
+function userRows(list,selId){
+  const max=Math.max(1,...list.map(u=>u.tokenNum));
+  return list.map(u=>`
+    <div class="lt-row lt-users${u.id===selId?" selected":""}" data-id="${u.id}">
+      <div class="lt-main">${avatarHTML(u,32)}
+        <div style="min-width:0">
+          <div class="row-title"><span class="t-text">${esc(u.name)}</span>${u.status==="disabled"?'<span class="badge danger" style="font-size:9.5px;padding:1px 6px">禁用</span>':""}</div>
+          <div class="lt-sub mono">${esc(u.username)}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden">${u.roles.map(r=>`<span class="chip">${esc(r)}</span>`).join("")}</div>
+      <div class="muted nowrap">${esc(u.org)}</div>
+      <div>${statusBadge(u.status)}</div>
+      <div class="muted nowrap">${esc(u.lastLogin)}</div>
+      <div class="lt-num"><div style="font-weight:600">${u.token7d}</div><div class="bar" style="height:4px;margin-top:4px"><span style="width:${Math.round(u.tokenNum/max*100)}%;background:var(--chart-1)"></span></div></div>
+    </div>`).join("");
+}
+function usersStats(){
+  const active=USERS.filter(u=>u.status==="active").length;
+  return [
+    {ico:"users",value:USERS.length,label:"账号总数"},
+    {ico:"check-circle",tone:"ok",value:active,label:"正常"},
+    {ico:"lock",tone:"bad",value:USERS.length-active,label:"已禁用"},
+    {ico:"activity",value:USERS.reduce((n,u)=>n+u.reqToday,0).toLocaleString(),label:"今日请求"},
+    {ico:"zap",value:"486.2K",label:"今日 Token"}
+  ];
+}
+function userDetail(u,editing,viewId){
+  const head=detailHead({
+    avatar:avatarHTML(u,40),title:u.name,
+    badges:u.roles.map(r=>`<span class="chip">${esc(r)}</span>`).join(""),
+    sub:`${u.username} · ${u.email}`,
+    actions:editing?"":`<button class="btn sm" type="button" data-edit><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg>编辑</button>
+      <button class="btn sm ${u.status==="active"?"danger":""}" type="button" data-toast="${u.status==="active"?"演示：禁用账号并撤销会话":"演示：启用账号"}">${u.status==="active"?"禁用账号":"启用账号"}</button>`
+  });
+  if(editing){
+    return head+tabsHTML([["edit","编辑资料"]],"edit")+`<div class="tab-panel">
+      <div class="section"><div class="section-head"><div><h3>基本信息</h3><p>用户名与创建时间不可修改。</p></div></div>
+      <div class="form-grid">
+        <div class="field"><label>显示名</label><input class="input" data-field="name" value="${esc(u.name)}"></div>
+        <div class="field"><label>用户名</label><input class="input mono" value="${esc(u.username)}" disabled style="opacity:.55"></div>
+        <div class="field full"><label>邮箱</label><input class="input" data-field="email" value="${esc(u.email)}"></div>
+        <div class="field"><label>组织</label><div class="select-wrap" style="width:100%"><select class="select" data-field="org">${["平台研发","数据平台","外部协作"].map(o=>`<option${o===u.org?" selected":""}>${o}</option>`).join("")}</select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+        <div class="field"><label>状态</label><div class="select-wrap" style="width:100%"><select class="select" data-field="status"><option value="active"${u.status==="active"?" selected":""}>正常</option><option value="disabled"${u.status==="disabled"?" selected":""}>已禁用</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+        <div class="field full"><label>角色</label><input class="input" data-field="roles" value="${esc(u.roles.join(" · "))}"><span class="hint">多个角色用「 · 」分隔，如：开发者 · 审计员</span></div>
+      </div></div></div>`+editBar("保存后将写入审计日志");
+  }
+  const quota=500000,usagePct=Math.min(100,Math.round(u.tokenNum/quota*100));
+  return head+tabsHTML([["profile","基本信息"],["usage","用量"],["security","安全"]],"profile")+`<div class="detail-scroll-inner">
+    <div class="tab-panel" data-panel="profile">
+      <div class="section"><div class="section-head"><div><h3>账号信息</h3></div></div>
+        <div class="kv">
+          <div><div class="k">显示名</div><div class="v">${esc(u.name)}</div></div>
+          <div><div class="k">用户名</div><div class="v mono">${esc(u.username)}</div></div>
+          <div><div class="k">邮箱</div><div class="v">${esc(u.email)}</div></div>
+          <div><div class="k">组织</div><div class="v">${esc(u.org)}</div></div>
+          <div><div class="k">角色</div><div class="v">${u.roles.map(r=>`<span class="chip">${esc(r)}</span>`).join("")}</div></div>
+          <div><div class="k">状态</div><div class="v">${statusBadge(u.status)}</div></div>
+          <div><div class="k">创建时间</div><div class="v">${u.joined}</div></div>
+          <div><div class="k">最近登录</div><div class="v">${esc(u.lastLogin)}</div></div>
+        </div></div>
+      <div class="section"><div class="section-head"><div><h3>今日配额</h3><p>按角色每日上限计算</p></div></div>
+        <div class="bar-row"><div class="bar"><span style="width:${usagePct}%;background:${usagePct>85?"var(--danger)":"var(--accent)"}"></span></div><span class="bar-num">${u.token7d===undefined?"":fmtNum(u.tokenNum)} / 500K</span></div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="usage" hidden>
+      <div class="section"><div class="section-head"><div><h3>近 7 天用量</h3></div></div>
+        <div class="kv kv-3">
+          <div><div class="k">Token 合计</div><div class="v">${u.token7d}</div></div>
+          <div><div class="k">今日请求</div><div class="v">${u.reqToday} 次</div></div>
+          <div><div class="k">活跃天数</div><div class="v">${u.tokenNum>0?"6 / 7":"0 / 7"}</div></div>
+        </div></div>
+      <div class="section"><div class="section-head"><div><h3>常用模型</h3></div></div>
+        <div class="mini-table"><table><thead><tr><th>模型</th><th>7 天 token</th><th>占比</th></tr></thead><tbody>
+          ${u.tokenNum>0?`<tr><td class="mono">deepseek-v3.2</td><td class="mono">${fmtNum(Math.round(u.tokenNum*.72))}</td><td><div class="bar-row"><div class="bar" style="max-width:140px"><span style="width:72%;background:var(--chart-1)"></span></div><span class="bar-num">72%</span></div></td></tr>
+          <tr><td class="mono">deepseek-r1</td><td class="mono">${fmtNum(Math.round(u.tokenNum*.22))}</td><td><div class="bar-row"><div class="bar" style="max-width:140px"><span style="width:22%;background:var(--chart-3)"></span></div><span class="bar-num">22%</span></div></td></tr>`
+          :`<tr><td colspan="3" class="subtle">最近 7 天没有用量上报</td></tr>`}
+        </tbody></table></div>
+    </div>
+    <div class="tab-panel" data-panel="security" hidden>
+      <div class="section"><div class="section-head"><div><h3>最近登录</h3></div><button class="btn sm" type="button" data-toast="演示：撤销该用户全部活跃会话"><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg>撤销全部会话</button></div>
+        <div class="mini-table"><table><thead><tr><th>时间</th><th>客户端</th><th>IP</th><th>结果</th></tr></thead><tbody>
+          ${u.logins.map(([t,c,ip,r])=>`<tr><td>${t}</td><td>${esc(c)}</td><td class="mono">${ip}</td><td>${r==="成功"?'<span class="badge success">成功</span>':'<span class="badge danger">失败</span>'}</td></tr>`).join("")}
+        </tbody></table></div>
+      </div>
+      <div class="section"><div class="section-head"><div><h3>会话</h3></div></div>
+        <div class="kv kv-3"><div><div class="k">活跃会话</div><div class="v">${u.sessions} 个</div></div><div><div class="k">已注册客户端</div><div class="v">${CLIENTS.filter(c=>c.user===u.name).length} 台</div></div><div><div class="k">密码</div><div class="v">本地密码</div></div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ================= 角色 ================= */
+function roleRows(list,selId){
+  return list.map(r=>{
+    const pct=r.quota?Math.min(100,Math.round(r.used/r.quota*100)):0;
+    return `<div class="lt-row lt-roles${r.id===selId?" selected":""}" data-id="${r.id}">
+      <div class="lt-main"><span class="row-icon"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></span>
+        <div style="min-width:0">
+          <div class="row-title"><span class="t-text">${esc(r.name)}</span>${r.system?'<span class="badge outline" style="font-size:9.5px;padding:1px 6px">系统</span>':""}</div>
+          <div class="lt-sub">${esc(r.desc)}</div>
+        </div>
+      </div>
+      <div>${r.system?'<span class="badge outline">系统</span>':'<span class="badge info">自定义</span>'}</div>
+      <div class="muted">${r.members.length}</div>
+      <div class="mono nowrap">${r.quota?fmtNum(r.quota):"不限"}</div>
+      <div class="bar-row"><div class="bar"><span style="width:${pct}%;background:${pct>85?"var(--danger)":pct>60?"var(--warning)":"var(--success)"}"></span></div><span class="bar-num">${pct}%</span></div>
+    </div>`;}).join("");
+}
+function rolesStats(){
+  const dev=ROLES.find(r=>r.id==="developer");
+  return [
+    {ico:"shield",value:ROLES.length,label:"角色"},
+    {ico:"lock",value:ROLES.filter(r=>r.system).length,label:"系统角色"},
+    {ico:"users",value:ROLES.reduce((n,r)=>n+r.members.length,0),label:"成员分配"},
+    {ico:"key",value:PERM_GROUPS.reduce((n,g)=>n+g.items.length,0),label:"权限项"},
+    {ico:"zap",tone:"warn",value:dev?Math.round(dev.used/dev.quota*100)+"%":"—",label:"开发者配额用量"}
+  ];
+}
+function roleDetail(r,editing,viewId){
+  const quotaLabel=r.quota?fmtNum(r.quota):"不限";
+  const head=detailHead({
+    icon:"shield",title:r.name,
+    badges:(r.system?'<span class="badge outline">系统角色</span>':"")+`<span class="badge info">${r.members.length} 名成员</span>`,
+    sub:r.desc,
+    actions:editing?"":`<button class="btn sm" type="button" data-edit><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg>编辑</button>`
+  });
+  if(editing){
+    return head+tabsHTML([["edit","编辑角色"]],"edit")+`<div class="tab-panel">
+      <div class="form-grid">
+        <div class="field"><label>角色名</label><input class="input" data-field="name" value="${esc(r.name)}"></div>
+        <div class="field"><label>每日 token 配额</label><input class="input mono" data-field="quota" value="${r.quota||""}" placeholder="留空表示不限"><span class="hint">0 或留空 = 不限制</span></div>
+        <div class="field full"><label>描述</label><input class="input" data-field="desc" value="${esc(r.desc)}"></div>
+      </div></div>`+editBar("权限开关在「权限」页即时生效，不走此表单");
+  }
+  const usedPct=r.quota?Math.min(100,Math.round(r.used/r.quota*100)):0;
+  return head+tabsHTML([["perms","权限"],["quota","配额与成员"],["settings","其他"]],"perms")+`
+    <div class="tab-panel" data-panel="perms">
+      <div class="section-head"><div><h3>权限矩阵</h3><p>开关即时生效，并写入审计日志。</p></div></div>
+      ${PERM_GROUPS.map(g=>`<div class="perm-group"><div class="perm-group-title">${g.title}</div>
+        ${g.items.map(([k,name,desc])=>`<div class="perm-row"><div><div class="perm-name">${name}</div><div class="perm-desc">${desc}</div></div><label class="switch" title="${name}"><input type="checkbox" data-perm="${k}" data-perm-name="${name}"${r.perms[k]?" checked":""}${r.system?" disabled":""}><span class="track"></span><span class="thumb"></span></label></div>`).join("")}
+      </div>`).join("")}
+      ${r.system?'<p class="hint" style="font-size:11px;color:var(--text-3);margin-top:8px">系统角色的权限不可修改。</p>':""}
+    </div>
+    <div class="tab-panel" data-panel="quota" hidden>
+      <div class="section"><div class="section-head"><div><h3>今日用量</h3><p>每日 token 上限：${quotaLabel}</p></div></div>
+        ${r.quota?`<div class="bar-row"><div class="bar"><span style="width:${usedPct}%;background:${usedPct>85?"var(--danger)":usedPct>60?"var(--warning)":"var(--success)"}"></span></div><span class="bar-num">${fmtNum(r.used)} / ${quotaLabel}（${usedPct}%）</span></div>`:'<p class="subtle" style="font-size:12px">该角色未设置配额上限。</p>'}
+      </div>
+      <div class="section"><div class="section-head"><div><h3>成员（${r.members.length}）</h3><p>在用户页为用户分配角色。</p></div><button class="btn sm" type="button" data-toast="演示：跳转到用户页分配角色"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>添加成员</button></div>
+        ${r.members.map(un=>{const u=USERS.find(x=>x.username===un);return u?`<div class="member-row">${avatarHTML(u,28)}<div class="member-main"><div class="member-name">${esc(u.name)}</div><div class="member-sub mono">${esc(u.username)}</div></div><span class="badge outline">${esc(u.org)}</span><button class="icon-btn danger" type="button" data-toast="演示：移出成员 ${esc(u.name)}" aria-label="移出成员"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>`:""}).join("")||'<p class="subtle" style="font-size:12px">暂无成员。</p>'}
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="settings" hidden>
+      <div class="section"><div class="section-head"><div><h3>角色信息</h3></div></div>
+        <div class="kv"><div><div class="k">角色 ID</div><div class="v mono">${r.id}</div></div><div><div class="k">类型</div><div class="v">${r.system?"系统内置":"自定义"}</div></div><div><div class="k">创建时间</div><div class="v">${r.system?"随服务初始化":"2026-11-05"}</div></div><div><div class="k">权限项</div><div class="v">${Object.values(r.perms).filter(Boolean).length} / ${PERM_GROUPS.reduce((n,g)=>n+g.items.length,0)} 项</div></div></div>
+      </div>
+      ${!r.system?`<div class="danger-zone"><h4>删除角色</h4><p>删除前需先移出全部成员。删除操作会写入审计日志。</p><button class="btn sm danger" type="button" data-toast="演示：删除角色（需先移出成员）"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>删除角色</button></div>`:""}
+    </div>`;
+}
+
+/* ================= 组织 ================= */
+function orgRows(list,selId){
+  return list.map(o=>`
+    <div class="lt-row lt-orgs${o.id===selId?" selected":""}" data-id="${o.id}">
+      <div class="lt-main"><span class="row-icon" style="${o.parent?"width:26px;height:26px;border-radius:7px":""}"><svg class="i" style="${o.parent?"width:12px;height:12px":""}" aria-hidden="true"><use href="#i-building"/></svg></span>
+        <div style="min-width:0">
+          <div class="row-title"><span class="t-text"${o.parent?' style="padding-left:0"':""}>${esc(o.name)}</span>${o.pushed?'<span class="badge success" style="font-size:9.5px;padding:1px 6px">已推送</span>':""}</div>
+          <div class="lt-sub">${esc(o.desc)}</div>
+        </div>
+      </div>
+      <div class="muted nowrap">${esc(o.parent||"—")}</div>
+      <div class="muted">${o.members.length}</div>
+      <div class="muted">${o.children.length||"—"}</div>
+      <div>${o.pushed?`<span class="badge success"><span class="dot"></span>${esc(o.pushed)}</span>`:'<span class="badge outline">未推送</span>'}</div>
+    </div>`).join("");
+}
+function orgsStats(){
+  const members=new Set(ORGS.flatMap(o=>o.members));
+  return [
+    {ico:"building",value:ORGS.length,label:"组织"},
+    {ico:"layers",value:ORGS.filter(o=>!o.parent).length,label:"顶级组织"},
+    {ico:"users",value:members.size,label:"覆盖成员"},
+    {ico:"user-plus",value:ORGS.filter(o=>o.children.length).length,label:"含子组织"},
+    {ico:"zap",tone:"ok",value:ORGS.filter(o=>o.pushed).length,label:"已推送配置"}
+  ];
+}
+function orgDetail(o,editing,viewId){
+  const head=detailHead({
+    icon:"building",title:o.name,
+    badges:`<span class="badge info">${o.members.length} 名成员</span>${o.children.length?`<span class="badge outline">${o.children.length} 个子组织</span>`:""}${o.pushed?`<span class="badge success"><span class="dot"></span>已推送 ${esc(o.pushed)}</span>`:'<span class="badge outline">未推送</span>'}`,
+    sub:o.parent?`上级组织 · ${o.parent}`:"顶级组织",
+    actions:editing?"":`<button class="btn sm" type="button" data-edit><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg>编辑</button>`
+  });
+  if(editing){
+    return head+tabsHTML([["edit","编辑组织"]],"edit")+`<div class="tab-panel">
+      <div class="form-grid">
+        <div class="field"><label>组织名</label><input class="input" data-field="name" value="${esc(o.name)}"></div>
+        <div class="field"><label>上级组织</label><input class="input" value="${esc(o.parent||"（顶级组织）")}" disabled style="opacity:.55"></div>
+        <div class="field full"><label>描述</label><input class="input" data-field="desc" value="${esc(o.desc)}"></div>
+      </div></div>`+editBar("成员关系在成员页签中调整");
+  }
+  return head+tabsHTML([["info","概览"],["members","成员"],["danger","更多"]],"info")+`
+    <div class="tab-panel" data-panel="info">
+      <div class="section"><div class="section-head"><div><h3>组织信息</h3></div></div>
+        <div class="kv">
+          <div><div class="k">组织名</div><div class="v">${esc(o.name)}</div></div>
+          <div><div class="k">上级组织</div><div class="v">${esc(o.parent||"—")}</div></div>
+          <div><div class="k">描述</div><div class="v">${esc(o.desc)}</div></div>
+          <div><div class="k">生效推送</div><div class="v">${o.pushed?`<span class="badge success"><span class="dot"></span>${esc(o.pushed)}</span>`:'<span class="badge outline">未推送</span>'}</div></div>
+        </div></div>
+      ${o.children.length?`<div class="section"><div class="section-head"><div><h3>子组织（${o.children.length}）</h3></div></div>
+        <div class="mini-table"><table><thead><tr><th>名称</th><th>成员</th></tr></thead><tbody>
+        ${o.children.map(c=>{const co=ORGS.find(x=>x.name===c);return `<tr style="cursor:pointer" data-goto-org="${co?co.id:""}"><td>${esc(c)}</td><td>${co?co.members.length+" 人":"—"}</td></tr>`}).join("")}
+        </tbody></table></div></div>`:""}
+      <div class="section"><div class="section-head"><div><h3>模型配置推送</h3><p>推送到组织会对全部成员生效，重新推送会自动撤销旧推送。</p></div></div>
+        <div class="mini-table"><table><thead><tr><th>配置</th><th>状态</th><th></th></tr></thead><tbody>
+          <tr><td>${esc(o.pushed||"未推送")}</td><td>${o.pushed?'<span class="badge success">生效中</span>':'<span class="badge outline">—</span>'}</td>
+          <td style="text-align:right"><button class="btn sm" type="button" data-toast="演示：打开推送配置选择器"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>${o.pushed?"重新推送":"推送配置"}</button></td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="members" hidden>
+      <div class="section"><div class="section-head"><div><h3>成员（${o.members.length}）</h3><p>一个用户可以属于多个组织。</p></div><button class="btn sm" type="button" data-toast="演示：打开添加成员对话框"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>添加成员</button></div>
+        ${o.members.map(un=>{const u=USERS.find(x=>x.username===un);return u?`<div class="member-row">${avatarHTML(u,28)}<div class="member-main"><div class="member-name">${esc(u.name)}</div><div class="member-sub mono">${esc(u.username)} · ${u.roles.join(" · ")}</div></div><span class="badge outline">主组织</span><button class="icon-btn danger" type="button" data-toast="演示：移出成员 ${esc(u.name)}" aria-label="移出成员"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>`:""}).join("")}
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="danger" hidden>
+      <div class="danger-zone"><h4>删除组织</h4><p>删除「${esc(o.name)}」会移除成员关系，并撤销推送到该组织的模型配置。此操作需要二次确认。</p>
+      <button class="btn sm danger" type="button" data-toast="演示：删除组织（需二次确认）"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>删除组织</button></div>
+    </div>`;
+}
+
+/* ================= 客户端 ================= */
+function clientRows(list,selId){
+  return list.map(c=>`
+    <div class="lt-row lt-clients${c.id===selId?" selected":""}" data-id="${c.id}">
+      <div class="lt-main"><span class="row-icon"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></span>
+        <div style="min-width:0">
+          <div class="row-title"><span class="t-text">${esc(c.device)}</span></div>
+          <div class="lt-sub mono">${c.ip}</div>
+        </div>
+      </div>
+      <div class="muted nowrap">${esc(c.user)}</div>
+      <div class="muted nowrap">${esc(c.platform)} · v${c.version}</div>
+      <div>${statusBadge(c.status)}</div>
+      <div class="muted nowrap">${esc(c.lastAuth)}</div>
+      <div class="lt-num"><div style="font-weight:600">${c.token7d}</div></div>
+    </div>`).join("");
+}
+function clientsStats(){
+  const n=s=>CLIENTS.filter(c=>c.status===s).length;
+  return [
+    {ico:"monitor",value:CLIENTS.length,label:"客户端"},
+    {ico:"activity",tone:"ok",value:n("online"),label:"在线"},
+    {ico:"clock",value:n("idle"),label:"空闲"},
+    {ico:"lock",tone:"bad",value:n("offline"),label:"离线"},
+    {ico:"key",value:new Set(CLIENTS.map(c=>c.user)).size,label:"关联用户"}
+  ];
+}
+function clientDetail(c){
+  const head=detailHead({
+    icon:"monitor",title:c.device,
+    badges:statusBadge(c.status)+`<span class="badge outline mono">v${c.version}</span>`,
+    sub:`${esc(c.platform)} · ${esc(c.user)}`,
+    actions:`<button class="btn sm danger" type="button" data-toast="演示：吊销该客户端凭证"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>吊销凭证</button>`
+  });
+  return head+tabsHTML([["info","概览"],["usage","用量"],["auth","认证记录"]],"info")+`
+    <div class="tab-panel" data-panel="info">
+      <div class="section"><div class="section-head"><div><h3>设备信息</h3><p>在线状态按最近一次认证请求计算：5 分钟内活跃，30 分钟内空闲。</p></div></div>
+        <div class="kv">
+          <div><div class="k">设备</div><div class="v">${esc(c.device)}</div></div>
+          <div><div class="k">所属用户</div><div class="v">${esc(c.user)}</div></div>
+          <div><div class="k">平台</div><div class="v">${esc(c.platform)}</div></div>
+          <div><div class="k">客户端版本</div><div class="v mono">v${c.version}</div></div>
+          <div><div class="k">最近认证</div><div class="v">${esc(c.lastAuth)}</div></div>
+          <div><div class="k">最近 IP</div><div class="v mono">${c.ip}</div></div>
+        </div></div>
+    </div>
+    <div class="tab-panel" data-panel="usage" hidden>
+      <div class="section"><div class="section-head"><div><h3>近 7 天用量</h3></div></div>
+        <div class="kv kv-3"><div><div class="k">Token 合计</div><div class="v">${c.token7d}</div></div><div><div class="k">请求次数</div><div class="v">${Math.max(1,Math.round(parseInt(c.token7d)/300))} 次</div></div><div><div class="k">状态</div><div class="v">${statusBadge(c.status)}</div></div></div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="auth" hidden>
+      <div class="section"><div class="section-head"><div><h3>认证记录</h3></div></div>
+        <div class="mini-table"><table><thead><tr><th>时间</th><th>类型</th><th>IP</th><th>结果</th></tr></thead><tbody>
+          <tr><td>${esc(c.lastAuth)}</td><td>令牌刷新</td><td class="mono">${c.ip}</td><td><span class="badge success">成功</span></td></tr>
+          <tr><td>${esc(c.lastAuth)}</td><td>设备注册</td><td class="mono">${c.ip}</td><td><span class="badge success">成功</span></td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="danger-zone"><h4>吊销凭证</h4><p>吊销后该客户端需要重新登录才能继续使用网关。</p>
+      <button class="btn sm danger" type="button" data-toast="演示：吊销该客户端凭证"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>吊销凭证</button></div>
+    </div>`;
+}
+
+/* ================= 模型配置 ================= */
+function configRows(list,selId){
+  return list.map(c=>{
+    const activePush=c.pushes.filter(p=>p[2]==="生效").length;
+    return `<div class="lt-row lt-configs${c.id===selId?" selected":""}" data-id="${c.id}">
+      <div class="lt-main"><span class="row-icon"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg></span>
+        <div style="min-width:0">
+          <div class="row-title"><span class="t-text">${esc(c.name)}</span></div>
+          <div class="lt-sub">${esc(c.desc)}</div>
+        </div>
+      </div>
+      <div>${configStatus(c.status)}</div>
+      <div class="mono muted">r${c.revision}</div>
+      <div class="muted nowrap">${c.providers.length} 供应商 · ${c.providers.reduce((n,p)=>n+p.models.length,0)} 模型</div>
+      <div class="muted nowrap">${esc(c.edited)}</div>
+      <div class="lt-num"><div style="font-weight:600">${activePush?activePush+" 条生效":"—"}</div></div>
+    </div>`;}).join("");
+}
+function configsStats(){
+  const activePush=CONFIGS.reduce((n,c)=>n+c.pushes.filter(p=>p[2]==="生效").length,0);
+  return [
+    {ico:"sliders",value:CONFIGS.length,label:"配置"},
+    {ico:"check-circle",tone:"ok",value:CONFIGS.filter(c=>c.status==="published").length,label:"已发布"},
+    {ico:"edit",tone:"warn",value:CONFIGS.filter(c=>c.status==="draft").length,label:"草稿"},
+    {ico:"layers",value:CONFIGS.reduce((n,c)=>n+c.providers.reduce((m,p)=>m+p.models.length,0),0),label:"模型总数"},
+    {ico:"zap",value:activePush,label:"生效推送"}
+  ];
+}
+function providerCard(p,editable){
+  return `<div class="provider-card">
+    <div class="provider-head">
+      <span class="provider-logo" style="background:${p.id.startsWith("deepseek")?"linear-gradient(135deg,#4c5bd7,#333f9e)":"linear-gradient(135deg,#d97757,#b3401e)"}">${esc(p.name[0])}</span>
+      <span class="provider-meta"><b>${esc(p.name)}</b><span>${esc(p.proto)}</span></span>
+      ${p.keyState==="ok"?'<span class="badge success"><span class="dot"></span>Key 已配置</span>':'<span class="badge warning"><span class="dot"></span>Key 未配置</span>'}
+      <span class="spacer"></span>
+      <label class="switch" title="启用供应商"><input type="checkbox"${p.enabled?" checked":""}${editable?"":" disabled"}><span class="track"></span><span class="thumb"></span></label>
+    </div>
+    <div class="provider-body">
+      <div class="form-grid" style="margin-bottom:12px">
+        <div class="field"><label>上游协议</label>${editable?`<div class="select-wrap" style="width:100%"><select class="select"><option${p.proto==="openai-compatible"?" selected":""}>openai-compatible</option><option${p.proto==="anthropic"?" selected":""}>anthropic</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div>`:`<div class="v mono" style="padding:6px 0">${esc(p.proto)}</div>`}</div>
+        <div class="field"><label>上游 Base URL</label>${editable?`<input class="input mono" value="${esc(p.base)}">`:`<div class="v mono" style="padding:6px 0">${esc(p.base)}</div>`}</div>
+        <div class="field full"><label>上游 API Key</label><div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)">
+          <svg class="i" style="width:13px;height:13px;color:var(--text-3)" aria-hidden="true"><use href="#i-key"/></svg>
+          <span class="mono">${p.key?esc(p.key):"尚未配置"}</span>
+          ${p.keyState==="ok"?'<span class="badge success" style="margin-left:auto"><span class="dot"></span>加密存储</span>':'<span class="badge warning" style="margin-left:auto"><span class="dot"></span>未配置</span>'}
+          <button class="btn sm" type="button" data-toast="演示：打开更新 Key 对话框">${p.key?"更新":"设置"}</button></div>
+        </div>
+      </div>
+      <div class="mini-table"><table><thead><tr><th>模型</th><th>协议</th><th>上下文</th><th>输入</th><th>最大输出</th><th>思考</th><th>启用</th>${editable?"<th></th>":""}</tr></thead><tbody>
+        ${p.models.map(m=>`<tr>
+          <td><div><div style="font-weight:600;font-size:12px">${esc(m.name)}</div><div class="mono subtle" style="font-size:10.5px">${esc(m.id)}</div></div></td>
+          <td><span class="chip plain">${esc(m.proto)}</span></td>
+          <td class="mono">${m.ctx}</td>
+          <td>${m.caps.map(c=>`<span class="cap">${c}</span>`).join("")}</td>
+          <td class="mono">${m.maxOut}</td>
+          <td><span class="badge outline">${m.reason}</span></td>
+          <td><label class="switch"><input type="checkbox"${m.on?" checked":""}${editable?"":" disabled"}><span class="track"></span><span class="thumb"></span></label></td>
+          ${editable?`<td><div style="display:flex;gap:2px"><button class="icon-btn" type="button" data-toast="演示：编辑模型" aria-label="编辑模型"><svg class="i" style="width:13px;height:13px" aria-hidden="true"><use href="#i-edit"/></svg></button><button class="icon-btn danger" type="button" data-toast="演示：删除模型" aria-label="删除模型"><svg class="i" style="width:13px;height:13px" aria-hidden="true"><use href="#i-trash"/></svg></button></div></td>`:""}
+        </tr>`).join("")}
+      </tbody></table></div>
+      ${editable?`<button class="add-row" type="button" data-toast="演示：打开添加模型对话框"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>添加模型</button>`:""}
+    </div>
+  </div>`;
+}
+function configDetail(c,editing,viewId){
+  const head=detailHead({
+    icon:"sliders",title:c.name,
+    badges:configStatus(c.status)+`<span class="badge outline mono">revision ${c.revision}</span>`,
+    sub:`${esc(c.desc)} · 最近编辑 ${esc(c.edited)}`,
+    actions:editing
+      ?`<button class="btn sm primary" type="button" data-toast="演示：发布配置（生成新 revision）"><svg class="i" aria-hidden="true"><use href="#i-zap"/></svg>发布</button>`
+      :`<button class="btn sm" type="button" data-edit><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg>编辑</button>
+        <button class="btn sm primary" type="button" data-toast="${c.status==="published"?"演示：已是最新发布版本":"演示：发布配置（生成新 revision）"}"><svg class="i" aria-hidden="true"><use href="#i-zap"/></svg>${c.status==="published"?"当前已发布":"发布"}</button>`
+  });
+  if(editing){
+    return head+tabsHTML([["edit","基本信息"]],"edit")+`<div class="tab-panel">
+      <div class="form-grid">
+        <div class="field"><label>配置名</label><input class="input" data-field="name" value="${esc(c.name)}"></div>
+        <div class="field"><label>状态</label><div class="select-wrap" style="width:100%"><select class="select"><option${c.status==="draft"?" selected":""}>草稿</option><option${c.status==="published"?" selected":""}>已发布</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div><span class="hint">供应商与模型在详情页内直接编辑</span></div>
+        <div class="field full"><label>描述</label><input class="input" data-field="desc" value="${esc(c.desc)}"></div>
+      </div>
+      <div class="section" style="margin-top:18px"><div class="section-head"><div><h3>供应商与模型</h3><p>下表可直接编辑，保存后写入草稿。</p></div></div>
+      ${c.providers.map(p=>providerCard(p,true)).join("")}
+      <button class="add-row" type="button" data-toast="演示：打开添加供应商对话框"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>添加供应商</button></div>
+    </div>`+editBar("保存写入草稿；「发布」才会生成新 revision 并可用于推送");
+  }
+  const pushRows=c.pushes.length?c.pushes.map(([t,pri,st,at])=>`<tr><td>${esc(t)}</td><td class="mono">${pri}</td><td>${st==="生效"?'<span class="badge success"><span class="dot"></span>生效中</span>':`<span class="badge outline">已撤销 · ${at}</span>`}</td></tr>`).join(""):'<tr><td colspan="3" class="subtle">该配置尚未推送到任何目标。只有已发布的配置可以推送。</td></tr>';
+  return head+tabsHTML([["providers","供应商与模型"],["push","推送"],["json","JSON"]],"providers")+`
+    <div class="tab-panel" data-panel="providers">
+      <div class="section-head"><div><h3>供应商</h3><p>客户端只接收模型列表与协议配置，永远拿不到上游 Key。</p></div><span class="badge outline mono">schemaVersion 1</span></div>
+      ${c.providers.map(p=>providerCard(p,false)).join("")}
+      <button class="add-row" type="button" data-toast="演示：进入编辑模式后可添加供应商"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>添加供应商（需先进入编辑）</button>
+    </div>
+    <div class="tab-panel" data-panel="push" hidden>
+      <div class="section"><div class="section-head"><div><h3>推送到客户端</h3><p>按账号、角色或组织推送整份配置；同一目标同时只有一条生效推送。优先级：user &gt; organization &gt; role &gt; global。</p></div></div>
+        <div class="form-grid" style="grid-template-columns:minmax(0,1fr) 110px auto;align-items:end;margin-bottom:14px">
+          <div class="field"><label>目标</label><div class="select-wrap" style="width:100%"><select class="select"><optgroup label="全部"><option>全部用户（global）</option></optgroup><optgroup label="角色"><option>角色 · 开发者</option><option>角色 · 访客</option></optgroup><optgroup label="组织"><option>组织 · 平台研发</option><option>组织 · 数据平台</option></optgroup><optgroup label="用户"><option>用户 · Alice</option></optgroup></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+          <div class="field"><label>优先级</label><input class="input mono" type="number" value="0" min="0"></div>
+          <button class="btn primary" type="button" data-toast="${c.status==="published"?"演示：已推送，同目标旧推送已自动撤销":"草稿配置不能推送，请先发布"}"><svg class="i" aria-hidden="true"><use href="#i-zap"/></svg>推送</button>
+        </div>
+        <div class="mini-table"><table><thead><tr><th>目标</th><th>优先级</th><th>状态</th></tr></thead><tbody>${pushRows}</tbody></table></div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="json" hidden>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <button class="btn sm" type="button" data-json-validate><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>校验</button>
+        <button class="btn sm" type="button" data-json-format><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>格式化</button>
+        <span class="spacer"></span><span class="badge outline mono">schemaVersion 1</span>
+      </div>
+      <textarea class="json-editor" data-json-editor spellcheck="false">${JSON.stringify(configToJSON(c),null,2)}</textarea>
+      <div class="json-result" data-json-result><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>JSON 是高级模式，仅用于查看与导入；默认使用结构化视图。</span></div>
+    </div>`;
+}
+function configToJSON(c){
+  return {schemaVersion:1,defaultProvider:c.providers[0]?.id,defaultModel:c.providers[0]?.models[0]?.id,
+    providers:c.providers.map(p=>({providerId:p.id,displayName:p.name,protocol:p.proto,baseUrl:p.base,enabled:p.enabled,
+      models:p.models.map(m=>({modelId:m.id,displayName:m.name,protocol:m.proto,contextWindow:m.ctx,maxOutputTokens:m.maxOut,inputModalities:m.caps,reasoning:m.reason}))}))};
+}
+function bindConfigDetail(detail,item){
+  const editor=$("[data-json-editor]",detail),result=$("[data-json-result]",detail);
+  if(!editor||!result)return;
+  const setResult=(cls,icon,text)=>{result.className="json-result "+cls;result.innerHTML=`<svg class="i" aria-hidden="true"><use href="#i-${icon}"/></svg><span>${text}</span>`};
+  $("[data-json-validate]",detail)?.addEventListener("click",()=>{
+    try{JSON.parse(editor.value);setResult("ok","check-circle","JSON 校验通过")}catch(e){setResult("err","alert","JSON 解析失败："+e.message)}
+  });
+  $("[data-json-format]",detail)?.addEventListener("click",()=>{
+    try{editor.value=JSON.stringify(JSON.parse(editor.value),null,2);setResult("ok","check-circle","已格式化")}catch(e){setResult("err","alert","JSON 解析失败："+e.message)}
+  });
+}
+
+/* ================= 初始化各分栏视图 ================= */
+function initUsersView(){
+  initView("users","用户","新建用户",
+    `<div class="search-box"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="搜索用户或组织" data-filter="q"></div>
+     <div class="select-wrap"><select class="select" data-filter="role" style="width:108px"><option value="">全部角色</option><option>管理员</option><option>开发者</option><option>审计员</option><option>访客</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div>
+     <div class="seg"><button class="active" type="button" data-filter-seg="status" data-val="all">全部</button><button type="button" data-filter-seg="status" data-val="active">正常</button><button type="button" data-filter-seg="status" data-val="disabled">禁用</button></div>`,
+    (view,listEl)=>{
+      const f=state.filters.users;
+      const q=(f.q||"").toLowerCase(),role=f.role||"",st=f.status||"all";
+      const matched=USERS.filter(u=>
+        (!q||[u.name,u.username,u.email,u.org].some(x=>x.toLowerCase().includes(q)))&&
+        (!role||u.roles.includes(role))&&
+        (st==="all"||u.status===st)
+      );
+      listEl.innerHTML=ltTable("users",["用户","角色","组织","状态","最近登录","7 天 Token"],userRows(matched,state.sel.users));
+    },
+    userDetail,null,usersStats);
+}
+function initRolesView(){
+  initView("roles","角色与权限","新建角色",
+    `<div class="search-box"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="搜索角色" data-filter="q"></div>`,
+    (view,listEl)=>{
+      const q=(state.filters.roles.q||"").toLowerCase();
+      const matched=ROLES.filter(r=>!q||r.name.toLowerCase().includes(q)||r.desc.toLowerCase().includes(q));
+      listEl.innerHTML=ltTable("roles",["角色","类型","成员","每日配额","今日用量"],roleRows(matched,state.sel.roles));
+    },
+    roleDetail,null,rolesStats);
+}
+function initOrgsView(){
+  initView("organizations","组织","新建组织",
+    `<div class="search-box"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="搜索组织" data-filter="q"></div>`,
+    (view,listEl)=>{
+      const q=(state.filters.organizations.q||"").toLowerCase();
+      const matched=ORGS.filter(o=>!q||o.name.toLowerCase().includes(q));
+      listEl.innerHTML=ltTable("orgs",["组织","上级","成员","子组织","配置推送"],orgRows(matched,state.sel.organizations));
+    },
+    orgDetail,null,orgsStats);
+}
+function initClientsView(){
+  initView("clients","客户端","注册客户端",
+    `<div class="search-box"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="搜索设备或用户" data-filter="q"></div>
+     <div class="seg"><button class="active" type="button" data-filter-seg="status" data-val="all">全部</button><button type="button" data-filter-seg="status" data-val="online">在线</button><button type="button" data-filter-seg="status" data-val="idle">空闲</button></div>`,
+    (view,listEl)=>{
+      const f=state.filters.clients,q=(f.q||"").toLowerCase(),st=f.status||"all";
+      const matched=CLIENTS.filter(c=>(!q||[c.device,c.user,c.platform].some(x=>x.toLowerCase().includes(q)))&&(st==="all"||c.status===st));
+      listEl.innerHTML=ltTable("clients",["设备","用户","平台 · 版本","状态","最近认证","7 天 Token"],clientRows(matched,state.sel.clients));
+    },
+    clientDetail,null,clientsStats);
+}
+function initConfigsView(){
+  initView("configs","模型配置","新建配置",
+    `<div class="search-box"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="搜索配置" data-filter="q"></div>
+     <div class="seg"><button class="active" type="button" data-filter-seg="status" data-val="all">全部</button><button type="button" data-filter-seg="status" data-val="published">已发布</button><button type="button" data-filter-seg="status" data-val="draft">草稿</button></div>`,
+    (view,listEl)=>{
+      const f=state.filters.configs,q=(f.q||"").toLowerCase(),st=f.status||"all";
+      const matched=CONFIGS.filter(c=>(!q||c.name.toLowerCase().includes(q))&&(st==="all"||c.status===st));
+      listEl.innerHTML=ltTable("configs",["配置","状态","版本","供应商 · 模型","最近编辑","推送"],configRows(matched,state.sel.configs));
+    },
+    configDetail,null,configsStats);
+}
+
+/* ================= 路由 ================= */
+const ROUTE_TITLES={dashboard:"概览",users:"用户",roles:"角色与权限",organizations:"组织",clients:"客户端",configs:"模型配置",usage:"使用详情",audit:"审计日志",settings:"设置"};
+function navigate(){
+  const r=(location.hash.replace(/^#\//,"")||"dashboard");
+  route=ROUTE_TITLES[r]?r:"dashboard";
+  $$(".view").forEach(v=>v.classList.toggle("active",v.dataset.view===route));
+  $$(".nav-item").forEach(a=>{const on=a.dataset.route===route;a.classList.toggle("active",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  $("#crumb-current").textContent=ROUTE_TITLES[route];
+  $("#app").dataset.detail="closed";state.detailOpen=false;
+  $("#app").dataset.drawer="closed";
+  // 默认选中第一项（不自动弹抽屉，点击或 ↑↓ 打开）
+  if(["users","roles","organizations","clients","configs"].includes(route)&&!state.sel[route]){
+    const pool={users:USERS,roles:ROLES,organizations:ORGS,clients:CLIENTS,configs:CONFIGS}[route];
+    state.sel[route]=pool[0].id;
+    const view=$("#view-"+route);
+    $$("[data-id]",view).forEach(row=>row.classList.toggle("selected",row.dataset.id===state.sel[route]));
+  }
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",navigate);
+
+/* ================= 审计日志 ================= */
+function renderAudit(){
+  const q=($("#audit-search").value||"").toLowerCase(),type=$("#audit-type").value;
+  const rows=AUDIT.filter(a=>(!type||a[6]===type)&&(!q||[a[2],a[3],a[4]].some(x=>x.toLowerCase().includes(q))));
+  $("#audit-rows").innerHTML=rows.map(a=>{
+    const icoMap={user:"user-plus",config:"layers",role:"shield",auth:"key"};
+    const tone=a[4]==="成功"?(a[6]==="auth"?"info":"success"):"danger";
+    return `<tr><td class="subtle nowrap">${a[0]}</td>
+      <td><div class="op-cell"><span class="op-ico ${tone}"><svg class="i" aria-hidden="true"><use href="#i-${icoMap[a[6]]||"audit"}"/></svg></span><span>${esc(a[2])}</span></div></td>
+      <td>${esc(a[3])}</td><td class="muted">${esc(a[4])}</td>
+      <td>${a[4]==="成功"?'<span class="badge success">成功</span>':'<span class="badge danger">失败</span>'}</td></tr>`;
+  }).join("")||'<tr><td colspan="5" class="subtle" style="text-align:center;padding:28px">没有匹配的记录</td></tr>';
+  $("#audit-count").textContent=rows.length;
+}
+
+/* ================= 主题 ================= */
+function applyTheme(t){
+  document.documentElement.dataset.theme=t;
+  $(".theme-sun").hidden=t==="dark";
+  $(".theme-moon").hidden=t!=="dark";
+  try{localStorage.setItem("zc-admin-theme",t)}catch{}
+}
+applyTheme((()=>{try{return localStorage.getItem("zc-admin-theme")||"light"}catch{return"light"}})());
+
+/* ================= 全局事件 ================= */
+document.addEventListener("click",e=>{
+  const t=e.target;
+  const themeBtn=t.closest("[data-theme-toggle]");
+  if(themeBtn)applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+  const copyBtn=t.closest("[data-copy]:not([data-field])");
+  if(copyBtn)copyText(copyBtn.dataset.copy);
+  const toastBtn=t.closest("[data-toast]");
+  if(toastBtn&&!toastBtn._bound)toast(toastBtn.dataset.toast);
+  if(t.closest("[data-drawer-open]"))$("#app").dataset.drawer="open";
+  if(t.closest("[data-drawer-close]")){$("#app").dataset.drawer="closed";$("#app").dataset.detail="closed";state.detailOpen=false}
+  if(t.closest("[data-detail-back]")){$("#app").dataset.detail="closed";state.detailOpen=false}
+  const goto=t.closest("[data-goto-org]");
+  if(goto&&goto.dataset.gotoOrg){
+    state.sel.organizations=goto.dataset.gotoOrg;
+    $("#view-organizations")._refresh();
+    showDetail("organizations",$("#view-organizations"),$("#view-organizations")._renderDetail);
+  }
+  const seg=t.closest("[data-filter-seg]");
+  if(seg){
+    const view=seg.closest(".split-view"),viewId=view.dataset.view,key=seg.dataset.filterSeg;
+    $$(`[data-filter-seg="${key}"]`,view).forEach(b=>b.classList.toggle("active",b===seg));
+    state.filters[viewId][key]=seg.dataset.val;
+    state.sel[viewId]=null;
+    view._refresh();
+    $("[data-empty]",view).hidden=false;$("[data-detail]",view).hidden=true;
+  }
+  const metric=t.closest("#dash-metric-seg button");
+  if(metric){
+    $$("#dash-metric-seg button").forEach(b=>b.classList.toggle("active",b===metric));
+    renderChart($("#dash-chart"),USAGE_DAYS,metric.dataset.metric,$("#dash-chart-note"));
+  }
+});
+document.addEventListener("input",e=>{
+  const inp=e.target.closest("[data-filter]");
+  if(inp){
+    const view=inp.closest(".split-view"),viewId=view.dataset.view;
+    state.filters[viewId][inp.dataset.filter]=inp.value;
+    state.sel[viewId]=null;
+    view._refresh();
+    $("[data-empty]",view).hidden=false;$("[data-detail]",view).hidden=true;
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(["users","roles","organizations","clients","configs"].includes(route)&&["ArrowUp","ArrowDown"].includes(e.key)){
+    const tag=document.activeElement?.tagName;
+    if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
+    const view=$("#view-"+route);
+    const rows=$$("[data-id]",view);
+    if(!rows.length)return;
+    const idx=rows.findIndex(r=>r.dataset.id===state.sel[route]);
+    const next=e.key==="ArrowUp"?Math.max(0,idx-1):Math.min(rows.length-1,idx+1);
+    state.sel[route]=rows[next].dataset.id;state.edit[route]=false;
+    rows.forEach(r=>r.classList.toggle("selected",r.dataset.id===state.sel[route]));
+    rows[next].scrollIntoView({block:"nearest"});
+    showDetail(route,view,view._renderDetail);
+    e.preventDefault();
+  }
+  if(e.key==="Escape"&&state.detailOpen){$("#app").dataset.detail="closed";state.detailOpen=false}
+});
+
+/* ================= 启动 ================= */
+$("#dash-activity").innerHTML=AUDIT.slice(0,5).map(a=>{
+  const icoMap={user:"user-plus",config:"layers",role:"shield",auth:"key"};
+  const tone=a[4]==="成功"?(a[6]==="auth"?"info":"success"):"danger";
+  return `<div class="act-row"><span class="act-ico ${tone}"><svg class="i" aria-hidden="true"><use href="#i-${icoMap[a[6]]||"layers"}"/></svg></span>
+    <div class="act-text"><b>${esc(a[3])}</b> ${esc(a[2])} · <span class="muted">${esc(a[4])}</span></div>
+    <span class="act-time">${a[0]}</span></div>`;
+}).join("");
+renderChart($("#dash-chart"),USAGE_DAYS,"tokens",$("#dash-chart-note"));
+renderChart($("#usage-chart"),USAGE_DAYS,"tokens",null);
+topList($("#usage-top-models"),TOP_MODELS);
+topList($("#usage-top-users"),TOP_USERS);
+$("#usage-quotas").innerHTML=ROLES.filter(r=>r.quota).map(r=>{
+  const pct=Math.min(100,Math.round(r.used/r.quota*100));
+  return `<div class="bar-row" style="padding:6px 0"><span class="row-meta" style="width:70px">${esc(r.name)}</span><div class="bar"><span style="width:${pct}%;background:${pct>85?"var(--danger)":pct>60?"var(--warning)":"var(--success)"}"></span></div><span class="bar-num">${fmtNum(r.used)} / ${fmtNum(r.quota)}</span></div>`;
+}).join("");
+renderAudit();
+$("#audit-search").addEventListener("input",renderAudit);
+$("#audit-type").addEventListener("change",renderAudit);
+initUsersView();initRolesView();initOrgsView();initClientsView();initConfigsView();
+if(!location.hash)location.hash="#/dashboard";
+navigate();
+</script>
+</body>
+</html>

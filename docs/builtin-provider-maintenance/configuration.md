@@ -79,7 +79,7 @@ flowchart TD
 | 国内供应商 | DeepSeek                          | API                                                                     |
 | 国内供应商 | 百炼                              | API 中国 → API 国际 → Coding Plan 中国 → Token Plan 团队版中国          |
 | 国内供应商 | 小米 MiMo                         | API → Token Plan                                                        |
-| 国内供应商 | 腾讯 TokenHub                     | 广州 API（中国站）→ 新加坡 API（中国站）                                                     |
+| 国内供应商 | 腾讯 TokenHub                     | 广州 API（中国站）→ 新加坡 API（中国站）                                |
 | 国内供应商 | 火山方舟                          | API → Coding Plan → Agent Plan                                          |
 | 国内供应商 | 阶跃星辰                          | API → Step Plan                                                         |
 | 海外原厂   | OpenAI、Anthropic、xAI            | 按此品牌顺序，各保留已有 API 入口                                       |
@@ -193,7 +193,7 @@ Map 使用受限 CEL，输入是对应选项值，输出是 JSON Merge Patch；�
 
 生成器从完整正式文件重新派生，不在旧测试文件上增量修补：
 
-- 仅转换固定 `zhipu-account` Provider 的已知正式端点，包括个人/团队、Start、闲时和加速卡；未知账号端点明确失败。
+- 本 fork 的正式配置已无固定 `zhipu-account` Provider，`providerRules` 为空；revision 46 起对应的官方站点 `providerSiteRules` 也已删除。以下映射仅用于理解 revision 44 及更早的历史配置。
 - 普通手工 API 模板、第三方地址和 Key 管理链接保留原值。因此测试包中的普通模板仍可能请求正式供应商并产生真实费用。
 - 保留正式 Site 规则，紧随其后追加测试端点规则，继承相同型号/API 条件、能力和 Map。
 - 模板、模型成员、其余规则、schemaVersion、revision 保持同源。测试环境差异不能用来维护第二套模型能力。
@@ -205,12 +205,12 @@ pnpm provider:config:check-test
 
 新普通模板若确需不同测试端点，先确认环境要求，再修改生成策略及脚本测试；不能手工改测试 JSON。
 
-### 当前账号端点映射
+### 历史账号端点映射（已移除）
 
-| 正式 Base URL                                    | 测试 Base URL                                            |
-| ------------------------------------------------ | -------------------------------------------------------- |
+| 正式 Base URL                                    | 测试 Base URL                                    |
+| ------------------------------------------------ | ------------------------------------------------ |
 | `https://api.z.ai/api/anthropic`                 | `https://api.z.ai/api/anthropic`                 |
-| `https://open.bigmodel.cn/api/anthropic`         | `https://open.bigmodel.cn/api/anthropic`                  |
+| `https://open.bigmodel.cn/api/anthropic`         | `https://open.bigmodel.cn/api/anthropic`         |
 | `https://zcode.z.ai/api/v1/zcode-plan/anthropic` | `https://zcode.z.ai/api/v1/zcode-plan/anthropic` |
 | `https://zcode.z.ai/api/v1/off-peak/anthropic`   | `https://zcode.z.ai/api/v1/off-peak/anthropic`   |
 | `https://zcode.z.ai/api/v1/highspeed/anthropic`  | `https://zcode.z.ai/api/v1/highspeed/anthropic`  |

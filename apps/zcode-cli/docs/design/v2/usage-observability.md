@@ -158,6 +158,19 @@ group by tool_name
 order by calls desc;
 ```
 
+## Incremental Event Query (`v4/usage/modelEvents`)
+
+Host 侧本地账号用量上报需要逐条事件而不是聚合快照。`UsageStorePort.queryModelUsageEvents`
+提供只读、可按游标重放的增量读取：
+
+- 只返回 `status <> 'running'` 的行（completed / error / cancelled）。
+- 游标为 `(sinceMs, sinceId)` 复合键，排序键是 `coalesce(completed_at, started_at)` 再按 `id`。
+- 每条返回 `id/sessionId/providerId/modelId/inputTokens/outputTokens/toolCalls/startedAt/endedAt`，
+  不包含 prompt、回复、工具参数或密钥。
+- 查询 `limit + 1` 条判定 `hasMore`；空页时 `nextSinceMs/nextSinceId` 保持入参水位，
+  调用方只有在成功消费后才推进自己的持久化游标。
+- 缺少 usage store 时协议层返回空页 + 原水位，不抛错。
+
 ## Tests
 
 - SQLite migration creates all usage tables and indexes.

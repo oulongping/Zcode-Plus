@@ -1,6 +1,14 @@
 # 当前配置与维护状态
 
-当前 Git 配置为 revision 44，OpenAI 官方模板新增并默认启用 `gpt-6.1-terra`，Luna 配置保持原样；两者新增独立待执行回归清单，真实 API 本轮未测，见[Terra 维护规格](./openai-terra.md)。revision 43 澄清 TokenHub 为中国站账号下的广州 / 新加坡 API；revision 42 关闭 Coding Plan 与加速卡入口 GLM-5.3 标准版的视频，保留图片与 Flash；此前新增默认启用 `doubao-seed-evolving`。方舟普通 API 的 Pro/Lite/Turbo 三个成员默认关闭视频输入，原因是当前 Messages 入口拒绝视频内容块；其余能力保持不变。2026-10-27 经确认统一关闭 OpenCode Go Chat 的原生 JSON Schema 声明，模板成员及同站点自建供应商沿用该策略，其他能力和入口不变。2026-10-26 新增 MiniMax M3.1 Flash 的四个入口成员并默认启用；原厂 M2.7 两项及套餐 Preview 默认关闭，删除原厂明确下线的 M2/M2.1 三个成员，精确差异与证据见[M3.1 Flash 规格](./minimax-m31-flash.md)。revision 37 已整理模板品牌顺序；revision 36 已新增八条 Kimi K3.1 Pro/Highspeed，见[K3.1 Pro 规格](./kimi-k3-1-pro.md)。此前的主流供应商、套餐扩展见[实施规格](./expansion-2026-10-15.md)。账号配置与共享模型规则保持不变；下文为 Git 状态，不代表上线或全部真实调用通过。
+当前 Git 配置为 revision 46。本 fork 已移除 4 个 Z.AI/BigModel 模板和 10 个固定账号 Provider（含 Coding Plan、Start、闲时和加速卡），并删除 12 条指向官方站点的 `providerSiteRules`；模型改由管理端推送。revision 45 完成 Provider 移除，revision 46 清理 Site 规则；revision 44 及以下的内容仅作历史记录。以下为 revision 44 基线说明：OpenAI 官方模板新增并默认启用 `gpt-6.1-terra`，Luna 配置保持原样；两者新增独立待执行回归清单，真实 API 本轮未测，见[Terra 维护规格](./openai-terra.md)。revision 43 澄清 TokenHub 为中国站账号下的广州 / 新加坡 API；revision 42 关闭 Coding Plan 与加速卡入口 GLM-5.3 标准版的视频，保留图片与 Flash；此前新增默认启用 `doubao-seed-evolving`。方舟普通 API 的 Pro/Lite/Turbo 三个成员默认关闭视频输入，原因是当前 Messages 入口拒绝视频内容块；其余能力保持不变。2026-10-27 经确认统一关闭 OpenCode Go Chat 的原生 JSON Schema 声明，模板成员及同站点自建供应商沿用该策略，其他能力和入口不变。2026-10-26 新增 MiniMax M3.1 Flash 的四个入口成员并默认启用；原厂 M2.7 两项及套餐 Preview 默认关闭，删除原厂明确下线的 M2/M2.1 三个成员，精确差异与证据见[M3.1 Flash 规格](./minimax-m31-flash.md)。revision 37 已整理模板品牌顺序；revision 36 已新增八条 Kimi K3.1 Pro/Highspeed，见[K3.1 Pro 规格](./kimi-k3-1-pro.md)。此前的主流供应商、套餐扩展见[实施规格](./expansion-2026-10-15.md)。账号配置与共享模型规则保持不变；下文为 Git 状态，不代表上线或全部真实调用通过。
+
+## Revision 45–46（本 fork）
+
+- revision 45：移除模板 `zai-api`、`zai-standard-api`、`bigmodel-api`、`bigmodel-standard-api`；移除 `account:zai-*` 与 `account:bigmodel-*` 共 10 个固定账号 Provider；同步删除 55 条模板精确规则和 30 条固定 Provider 精确规则。
+- revision 46：删除 12 条 `providerSiteRules`，覆盖 `open.bigmodel.cn/api/anthropic`、`api.z.ai/api/anthropic`、`zcode.z.ai` 的 zcode-plan / off-peak / highspeed 站点匹配；内置配置不再引用这些官方站点 URL。
+- 保留通用 Model / Model+API 规则，用户手工创建的 DeepSeek、OpenRouter 等 Provider 仍可使用 GLM 型号。
+- 影响：CLI/桌面端的内置 Z.AI/BigModel 账号登录、Coding Plan、Start、闲时和加速卡入口不再可用；模型应通过管理端 `model_configs` 推送，或由用户手工添加其他 Provider。
+- 桌面端模型设置页同步移除内置 Z.AI/BigModel 预设分组、Start Plan 与 Coding Plan 连接入口（`PRESET_PROVIDER_SPECS` / `CODING_PLAN_PROVIDER_SPECS` 为空）。即使远端 CDN 仍下发旧 `account:zai-*` / `account:bigmodel-*` 配置，页面也只展示“自定义供应商”；空预设分组不渲染标题。
 
 ## 历史问题处置（2026-10-27）
 
@@ -20,12 +28,13 @@
 
 ## 基线与口径
 
-- 检查日期：2026-11-04。维护基线为 staging `7f3165500d`，产品源码版本 3.17.1；下文为本轮工作分支配置，不表示该版本已发布。
-- 正式/测试均为 schemaVersion 1、revision 44；测试文件由正式文件生成。
-- 34 个普通 API/套餐模板，10 个固定账号 Provider；模板成员共 315 条，其中默认启用 128 条，包含跨模板重复型号。相对最初 revision 33 累计新增 13 个模板、72 条成员（其中 Preview 已转一般维护）；累计 22 条默认关闭变更，删除 3 条原厂已下线成员。
-- Model 规则 83、Model+API 规则 73、正式 Site 规则 58、测试 Site 规则 70、模板精确规则 317、固定 Provider 精确规则 30。
-- 正式文件 SHA-256：`2af7b0cac658e9507413f5b1f5f9754e17c18fd29745522592d8b6ae699030ab`。
-- 测试文件 SHA-256：`5a2ba4d7bf05eef50b479196a198cbe493c908a75fbc80d3db6d2acd80e459df`。hash 针对 Git 内容（LF）；本地 CRLF checkout 需要按仓库换行归一后比较。
+- 检查日期：2026-11-04。维护基线为 staging `7f3165500d`，产品源码版本 3.17.1；下文为 revision 44 历史清单，当前 revision 46 的移除项见上节。
+- 正式/测试均为 schemaVersion 1、revision 46；测试文件由正式文件派生。
+- 当前为 30 个普通 API/套餐模板、0 个固定账号 Provider；模板成员共 262 条，其中默认启用 119 条，包含跨模板重复型号。相对 revision 44 删除 4 个模板、10 个账号 Provider、55 条模板精确规则、30 条 Provider 精确规则和 12 条官方站点 Site 规则。
+- 当前 Model 规则 83、Model+API 规则 73、正式 Site 规则 46、测试 Site 规则 46、模板精确规则 262、固定 Provider 精确规则 0。
+- 正式文件 SHA-256：`13b604a55d3089efe809139b0be3e69459e20bbdcdd7ff0ea31711bb8a9041e2`。
+- 测试文件 SHA-256：`13b604a55d3089efe809139b0be3e69459e20bbdcdd7ff0ea31711bb8a9041e2`。hash 针对 Git 内容（LF）；本地 CRLF checkout 需要按仓库换行归一后比较。
+- 下文模板/成员清单是 revision 44 历史快照，仍包含已移除的 Z.AI/BigModel 条目，不再代表当前 revision 46 配置。
 
 清单直接从[正式 JSON](../../config/provider/zcode-builtin.json)提取。下面的启停是模板精确规则，不包含用户覆盖或实际 Key/权益；存在于列表不等于该入口在本轮已真实验证。
 
@@ -278,7 +287,7 @@
 
 ## 相邻固定账号配置
 
-本轮维护主题是普通模板；固定账号 Provider 与其共享 Release 和模型规则，因此统计而不复制账号系统说明。Z.AI / BigModel 各有个人、团队、Start、闲时、加速卡，共 10 个固定 Provider。测试生成器覆盖这五种产品路径涉及的正式端点映射。
+本轮维护主题是普通模板；固定账号 Provider 与其共享 Release 和模型规则，因此统计而不复制账号系统说明。Z.AI / BigModel 各有个人、团队、Start、闲时、加速卡，共 10 个固定 Provider；revision 45 已全部移除，以下为 revision 44 历史记录。
 
 ## 已知差异和后续项
 

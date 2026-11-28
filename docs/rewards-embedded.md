@@ -3,7 +3,7 @@
 ## 范围与归属
 
 Windows/Linux 的奖励页及其登录入口必须保留顶部窗口按钮，关闭网页与关闭窗口是独立操作。
-`marketing-touch-rewards.test.ts` 打开奖励及登录后断言窗控可见且不被遮挡；macOS 沿用原生红绿灯。
+`marketing-touch-rewards.test.ts` 已改为验证私有化部署的头像菜单分享入口；官方营销触达仍可通过 `RewardsProvider` 打开奖励页，但不再有菜单入口。
 
 奖励中心（Rewards）菜单入口使用 Lucide `Gift` 礼物盒图标，保持 `size-4`、继承文字颜色；账户头像的 `User` 图标不变。
 
