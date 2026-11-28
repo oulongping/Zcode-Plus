@@ -51,7 +51,7 @@ export async function handleLegacyLoginPost(request, response, context) {
   try {
     target = new URL(redirect);
   } catch {
-    sendHtml(response, 400, renderErrorPage("回调地址无效，请回到 ZCode 重新发起登录。"));
+    sendHtml(response, 400, renderErrorPage("回调地址无效，请回到 Zcode-Plus 重新发起登录。"));
     return;
   }
   const code = context.oneTimeCodes.issue(result.account);

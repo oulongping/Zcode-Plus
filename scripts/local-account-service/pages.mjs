@@ -49,15 +49,15 @@ export function renderPage(title, body) {
 
 export function renderSuccessPage(message) {
   return renderPage(
-    "ZCode 本地登录",
-    `<h1>登录完成</h1><p>${escapeHtml(message)}</p><p class="hint">可以关闭此页面，返回 ZCode。桌面端会自动完成登录。</p>`,
+    "Zcode-Plus 本地登录",
+    `<h1>登录完成</h1><p>${escapeHtml(message)}</p><p class="hint">可以关闭此页面，返回 Zcode-Plus。桌面端会自动完成登录。</p>`,
   );
 }
 
 export function renderErrorPage(message) {
   return renderPage(
-    "ZCode 本地登录",
-    `<h1>无法登录</h1><p>${escapeHtml(message)}</p><p class="hint">请回到 ZCode 重新发起登录。</p>`,
+    "Zcode-Plus 本地登录",
+    `<h1>无法登录</h1><p>${escapeHtml(message)}</p><p class="hint">请回到 Zcode-Plus 重新发起登录。</p>`,
   );
 }
 
@@ -80,7 +80,7 @@ export function renderLoginForm({
   extraHidden = "",
 }) {
   return renderPage(
-    "ZCode 本地登录",
+    "Zcode-Plus 本地登录",
     `<h1>本地账号登录</h1>
 <p class="hint">使用本地账号服务登录。账号由 CLI 创建，或在此注册。</p>
 ${error ? `<p class="error">${escapeHtml(error)}</p>` : ""}
@@ -108,7 +108,7 @@ export function renderRegisterForm({
   loginHref,
 }) {
   return renderPage(
-    "ZCode 注册本地账号",
+    "Zcode-Plus 注册本地账号",
     `<h1>注册本地账号</h1>
 <p class="hint">这是开发用的本地账号服务，账号只保存在本机 PostgreSQL。</p>
 ${error ? `<p class="error">${escapeHtml(error)}</p>` : ""}
@@ -130,18 +130,18 @@ ${loginHref ? `<div class="link-row"><span>已有账号？</span><a href="${esca
 
 export function renderRegistrationSuccessPage({ username, loginHref }) {
   return renderPage(
-    "ZCode 本地账号已创建",
+    "Zcode-Plus 本地账号已创建",
     `<h1>账号已创建</h1>
-<p>账号 <strong>${escapeHtml(username)}</strong> 已创建，可以返回 ZCode 登录。</p>
+<p>账号 <strong>${escapeHtml(username)}</strong> 已创建，可以返回 Zcode-Plus 登录。</p>
 ${loginHref ? `<a class="button" href="${escapeHtml(loginHref)}">去登录</a>` : ""}`,
   );
 }
 
 export function renderLoginCompletePage() {
   return renderPage(
-    "ZCode 本地登录",
+    "Zcode-Plus 本地登录",
     `<h1>登录成功</h1>
-<p>本地账号服务已完成登录，原来的 ZCode 页面会自动更新。</p>
+<p>本地账号服务已完成登录，原来的 Zcode-Plus 页面会自动更新。</p>
 <p class="hint">这是一个独立标签页，可以直接关闭。</p>`,
   );
 }

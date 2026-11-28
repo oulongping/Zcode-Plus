@@ -216,7 +216,7 @@ describe("PLM-EXT-STORE 商店按插件 API 版本挡住不兼容的扩展插件
     expect(await readInstallButton(FUTURE)).toEqual({
       disabled: true,
       blocked: "requires-update",
-      text: "需要更新 ZCode",
+      text: "需要更新 Zcode-Plus",
     });
     expect(await readInstallButton(OK)).toEqual({ disabled: false, blocked: null, text: "安装" });
     expect(await readInstallButton(PLAIN)).toEqual({
@@ -233,7 +233,7 @@ describe("PLM-EXT-STORE 商店按插件 API 版本挡住不兼容的扩展插件
     });
     expect(
       await getPluginControlText("plugin-store-extension-incompatible", { pluginId: FUTURE }),
-    ).toContain("更新 ZCode");
+    ).toContain("更新 Zcode-Plus");
     const futureNotice = await readExtensionNotice(FUTURE);
     expect(futureNotice?.text).toContain("含常驻代码");
     expect(futureNotice?.grants).toEqual([{ grant: "sessions.read", text: "读取会话" }]);
@@ -266,7 +266,7 @@ describe("PLM-EXT-STORE 商店按插件 API 版本挡住不兼容的扩展插件
     await openPluginCard(FUTURE);
     expect(await readInstallButton(FUTURE)).toMatchObject({
       disabled: true,
-      text: "Requires newer ZCode",
+      text: "Requires newer Zcode-Plus",
     });
     expect((await readExtensionNotice(FUTURE))?.text).toContain("Includes resident code");
     await backToStoreList();

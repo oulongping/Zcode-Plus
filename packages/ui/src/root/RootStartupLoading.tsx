@@ -61,10 +61,10 @@ export function ZCodeStartupLogo({
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="118"
+      width="132"
       height="100"
       fill="none"
-      viewBox="0 0 256 218"
+      viewBox="0 0 292 218"
       className={cn("shrink-0 text-current", className)}
       aria-hidden="true"
       focusable="false"
@@ -87,6 +87,10 @@ export function ZCodeStartupLogo({
         fill="currentColor"
         d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z"
       />
+      <g fill="#4DA3FF">
+        <rect x="262" y="27" width="28" height="10" rx="5" />
+        <rect x="271" y="18" width="10" height="28" rx="5" />
+      </g>
     </svg>
   );
 }

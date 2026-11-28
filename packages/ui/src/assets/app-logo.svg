@@ -1,0 +1,25 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="zcode-plus-bg" x1="32" y1="0" x2="32" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#05070A" />
+      <stop offset="1" stop-color="#1B222B" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#zcode-plus-bg)" />
+  <rect x="0.5" y="0.5" width="63" height="63" rx="14.5" stroke="white" stroke-opacity="0.14" />
+  <g transform="translate(10 15.6) scale(0.15)">
+    <path
+      fill="#FFFFFF"
+      d="M134.4 0.130152L116.48 25.6022C113.665 29.5699 109.054 32.0019 104.064 32.0019H6.3999V0C6.3999 0.130149 134.4 0.130152 134.4 0.130152Z"
+    />
+    <path fill="#FFFFFF" d="M256 0.130127L102.401 217.732H0L153.599 0.130127H256Z" />
+    <path
+      fill="#FFFFFF"
+      d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z"
+    />
+    <g fill="#4DA3FF">
+      <rect x="262" y="27" width="28" height="10" rx="5" />
+      <rect x="271" y="18" width="10" height="28" rx="5" />
+    </g>
+  </g>
+</svg>
