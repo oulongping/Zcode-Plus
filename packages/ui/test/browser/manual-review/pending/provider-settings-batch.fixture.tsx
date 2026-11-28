@@ -85,7 +85,7 @@ function createProvider(templateId: string): ProviderSettingsFormProvider {
   };
 }
 function Fixture() {
-  const [provider, setProvider] = useState(() => createProvider("bigmodel-api"));
+  const [provider, setProvider] = useState(() => createProvider("deepseek"));
   const [picker, setPicker] = useState(!params.has("access"));
   const [opened, setOpened] = useState("");
   const [order, setOrder] = useState(["fixture", "second"]);

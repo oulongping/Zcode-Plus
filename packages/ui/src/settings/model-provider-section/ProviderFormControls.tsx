@@ -24,6 +24,7 @@ export function ModelRowInput({
   onCommit,
   onResolveDraft,
   settingsRevision = 0,
+  readOnly = false,
   onDelete,
   onEnabledChange,
   onTest,
@@ -41,6 +42,8 @@ export function ModelRowInput({
     personalConfig: ProviderSettingsFormModel["personalConfig"],
   ) => Promise<ModelConfigResolution>;
   settingsRevision?: number;
+  /** 只读 Provider 的模型行：隐藏编辑、删除与启停，仅保留连通性测试。 */
+  readOnly?: boolean;
   onDelete?: () => void;
   onEnabledChange?: (enabled: boolean) => void;
   onTest?: (model: string) => Promise<ModelConnectivityResult>;
@@ -314,8 +317,9 @@ export function ModelRowInput({
             void editor.flush().catch(() => undefined);
           }}
           modelIdReadOnly={model.builtin}
+          readOnly={readOnly}
         />
-        {onDelete ? (
+        {onDelete && !readOnly ? (
           <Button
             type="button"
             variant="ghost"
@@ -333,7 +337,7 @@ export function ModelRowInput({
             <Trash2 className="size-3.5" />
           </Button>
         ) : null}
-        {onEnabledChange ? (
+        {onEnabledChange && !readOnly ? (
           <Switch
             size="sm"
             checked={model.config.enabled !== false}

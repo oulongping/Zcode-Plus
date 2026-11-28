@@ -17,11 +17,21 @@ import {
   RequestSecurityWorkspaceBridge,
   setRequestSecurityReporter,
 } from "@/request-security-edition/index.js";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { LucideProvider, RefreshCw } from "lucide-react";
 import {
   APP_RUNTIME_PREFERENCES_CHANGED_BROADCAST_CHANNEL,
   DesktopCommandIds,
+  IS_PRIVATE_DEPLOYMENT,
   appRuntimePreferencesChangedBroadcastPayloadSchema,
 } from "@zcode/shared";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
@@ -181,16 +191,14 @@ export function Root(props: RootProps) {
                         enabled={props.assistantCodeCommentCardsEnabled}
                       >
                         <CodingPlanUpgradeDialogProvider>
-                          <RewardsProvider desktop={props.isDesktop === true}>
+                          <OptionalMarketingProviders desktop={props.isDesktop === true}>
                             <RequestSecurityHost />
-                            <MarketingTouchProvider desktop={props.isDesktop === true}>
-                              <RemoteConnectionProgressProvider>
-                                <DataSyncDialogProvider>
-                                  <RootInner {...props} />
-                                </DataSyncDialogProvider>
-                              </RemoteConnectionProgressProvider>
-                            </MarketingTouchProvider>
-                          </RewardsProvider>
+                            <RemoteConnectionProgressProvider>
+                              <DataSyncDialogProvider>
+                                <RootInner {...props} />
+                              </DataSyncDialogProvider>
+                            </RemoteConnectionProgressProvider>
+                          </OptionalMarketingProviders>
                         </CodingPlanUpgradeDialogProvider>
                       </AssistantCodeCommentFeatureProvider>
                     </WebRemoteControlFeatureProvider>
@@ -202,6 +210,27 @@ export function Root(props: RootProps) {
         </ServiceProvider>
       </TooltipProvider>
     </LucideProvider>
+  );
+}
+
+/**
+ * 私有化安装包不加载 Rewards / 营销触达：这两套 Provider 会请求官方运营资源，
+ * 与“仅自建账号”的部署边界冲突。其余 UI 对缺失的 Provider 已有 null-safe 处理。
+ */
+function OptionalMarketingProviders({
+  children,
+  desktop,
+}: {
+  children: ReactNode;
+  desktop: boolean;
+}) {
+  if (IS_PRIVATE_DEPLOYMENT) {
+    return <>{children}</>;
+  }
+  return (
+    <RewardsProvider desktop={desktop}>
+      <MarketingTouchProvider desktop={desktop}>{children}</MarketingTouchProvider>
+    </RewardsProvider>
   );
 }
 

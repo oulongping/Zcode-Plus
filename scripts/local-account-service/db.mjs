@@ -21,7 +21,8 @@ const { Pool } = pg;
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 const ACCOUNT_COLUMNS = `id, username, display_name, email, password_algo,
-  password_salt, password_hash, password_params, disabled, created_at, updated_at`;
+  password_salt, password_hash, password_params, disabled, token_version, last_login_at,
+  created_by, created_at, updated_at`;
 
 function parseDotenv(content) {
   const values = {};
@@ -109,6 +110,9 @@ function mapAccountRow(row) {
     password_hash: row.password_hash,
     password_params: row.password_params,
     disabled: row.disabled === true,
+    tokenVersion: Number(row.token_version ?? 0),
+    lastLoginAt: row.last_login_at ? toIsoString(row.last_login_at) : null,
+    createdBy: row.created_by ?? null,
     createdAt: toIsoString(row.created_at),
     updatedAt: toIsoString(row.updated_at),
   };
@@ -122,6 +126,8 @@ function toPublicAccount(record) {
     displayName: record.displayName,
     email: record.email,
     disabled: record.disabled,
+    tokenVersion: record.tokenVersion,
+    lastLoginAt: record.lastLoginAt,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   };
@@ -131,15 +137,52 @@ export function createPostgresAccountStore(options = {}) {
   const pool =
     options.pool ?? new Pool({ connectionString: options.databaseUrl, max: options.max ?? 5 });
 
+  const updatePasswordById = async (id, password, { bumpTokenVersion = true } = {}) => {
+    const passwordCheck = validatePassword(password);
+    if (!passwordCheck.ok) {
+      throw new Error(passwordCheck.error);
+    }
+    const passwordMaterial = await hashPassword(password);
+    const result = await pool.query(
+      `UPDATE accounts
+       SET password_algo = $2, password_salt = $3, password_hash = $4,
+           password_params = $5,
+           token_version = token_version + CASE WHEN $6 THEN 1 ELSE 0 END,
+           updated_at = now()
+       WHERE id = $1
+       RETURNING ${ACCOUNT_COLUMNS}`,
+      [
+        id,
+        passwordMaterial.algo,
+        passwordMaterial.salt,
+        passwordMaterial.hash,
+        JSON.stringify(passwordMaterial.params),
+        bumpTokenVersion,
+      ],
+    );
+    if (!result.rows[0]) {
+      throw new AccountNotFoundError(id);
+    }
+    return toPublicAccount(mapAccountRow(result.rows[0]));
+  };
+
+  const findByUsername = async (username) => {
+    const result = await pool.query(`SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE username = $1`, [
+      normalizeUsername(username),
+    ]);
+    return result.rows[0] ? mapAccountRow(result.rows[0]) : null;
+  };
+
   return {
+    pool,
     async ensureSchema() {
       await pool.query(readSchemaSql());
     },
-    async findByUsername(username) {
-      const result = await pool.query(
-        `SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE username = $1`,
-        [normalizeUsername(username)],
-      );
+    findByUsername,
+    async getById(id) {
+      const result = await pool.query(`SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE id = $1`, [
+        id,
+      ]);
       return result.rows[0] ? mapAccountRow(result.rows[0]) : null;
     },
     async listAccounts() {
@@ -148,7 +191,7 @@ export function createPostgresAccountStore(options = {}) {
       );
       return result.rows.map((row) => toPublicAccount(mapAccountRow(row)));
     },
-    async createAccount({ username, displayName, password, email = null }) {
+    async createAccount({ username, displayName, password, email = null, createdBy = null }) {
       const usernameCheck = validateUsername(username);
       if (!usernameCheck.ok) {
         throw new Error(usernameCheck.error);
@@ -161,8 +204,9 @@ export function createPostgresAccountStore(options = {}) {
       try {
         const result = await pool.query(
           `INSERT INTO accounts
-            (id, username, display_name, email, password_algo, password_salt, password_hash, password_params)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            (id, username, display_name, email, password_algo, password_salt, password_hash,
+             password_params, created_by)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
            RETURNING ${ACCOUNT_COLUMNS}`,
           [
             createAccountId(),
@@ -173,6 +217,7 @@ export function createPostgresAccountStore(options = {}) {
             passwordMaterial.salt,
             passwordMaterial.hash,
             JSON.stringify(passwordMaterial.params),
+            createdBy,
           ],
         );
         return toPublicAccount(mapAccountRow(result.rows[0]));
@@ -183,10 +228,16 @@ export function createPostgresAccountStore(options = {}) {
         throw error;
       }
     },
+    async markLogin(id) {
+      await pool.query(`UPDATE accounts SET last_login_at = now() WHERE id = $1`, [id]);
+    },
     async setDisabled(username, disabled) {
       const normalized = normalizeUsername(username);
       const result = await pool.query(
-        `UPDATE accounts SET disabled = $2, updated_at = now()
+        `UPDATE accounts
+         SET disabled = $2,
+             token_version = token_version + CASE WHEN $2 THEN 1 ELSE 0 END,
+             updated_at = now()
          WHERE username = $1
          RETURNING ${ACCOUNT_COLUMNS}`,
         [normalized, Boolean(disabled)],
@@ -196,29 +247,40 @@ export function createPostgresAccountStore(options = {}) {
       }
       return toPublicAccount(mapAccountRow(result.rows[0]));
     },
-    async updatePassword(username, password) {
-      const passwordCheck = validatePassword(password);
-      if (!passwordCheck.ok) {
-        throw new Error(passwordCheck.error);
-      }
-      const normalized = normalizeUsername(username);
-      const passwordMaterial = await hashPassword(password);
+    async setDisabledById(id, disabled) {
       const result = await pool.query(
         `UPDATE accounts
-         SET password_algo = $2, password_salt = $3, password_hash = $4,
-             password_params = $5, updated_at = now()
-         WHERE username = $1
+         SET disabled = $2,
+             token_version = token_version + CASE WHEN $2 THEN 1 ELSE 0 END,
+             updated_at = now()
+         WHERE id = $1
          RETURNING ${ACCOUNT_COLUMNS}`,
-        [
-          normalized,
-          passwordMaterial.algo,
-          passwordMaterial.salt,
-          passwordMaterial.hash,
-          JSON.stringify(passwordMaterial.params),
-        ],
+        [id, Boolean(disabled)],
       );
       if (!result.rows[0]) {
+        throw new AccountNotFoundError(id);
+      }
+      return toPublicAccount(mapAccountRow(result.rows[0]));
+    },
+    async updatePassword(username, password) {
+      const normalized = normalizeUsername(username);
+      const account = await findByUsername(normalized);
+      if (!account) {
         throw new AccountNotFoundError(normalized);
+      }
+      return updatePasswordById(account.id, password);
+    },
+    updatePasswordById,
+    async bumpTokenVersion(id) {
+      const result = await pool.query(
+        `UPDATE accounts
+         SET token_version = token_version + 1, updated_at = now()
+         WHERE id = $1
+         RETURNING ${ACCOUNT_COLUMNS}`,
+        [id],
+      );
+      if (!result.rows[0]) {
+        throw new AccountNotFoundError(id);
       }
       return toPublicAccount(mapAccountRow(result.rows[0]));
     },

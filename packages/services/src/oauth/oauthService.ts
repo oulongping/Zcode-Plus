@@ -21,6 +21,7 @@ import {
   type OAuthUserProfile,
   type UserInfo,
   resolveJwtExpiration,
+  ZCODE_ALLOW_INSECURE_AUTHORIZE_ENV,
 } from "@zcode/shared";
 import type { ICredentialService } from "../credential/credential.js";
 import type { CredentialFileGuard } from "@zcode/shared/node";
@@ -44,6 +45,7 @@ import { createOAuthRuntimeConfig } from "./runtimeConfig.js";
 import {
   buildDesktopOAuthRedirectUriFromEnv,
   buildZCodeApiUrlFromEnv,
+  readBoolean,
 } from "./providers/configUtils.js";
 
 /** OAuth 超时时间（5 分钟） */
@@ -95,6 +97,19 @@ function readTrimmedString(value: unknown): string | null {
 
 function isUnknownRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+/**
+ * 授权页协议校验：官方构建强制 HTTPS；只有私有化构建显式打开开关时才接受 HTTP。
+ * 该开关来自安装包构建期部署环境，不能由普通用户设置页或请求参数打开。
+ */
+function isAllowedAuthorizeProtocol(authorizeUrl: URL, env: NodeJS.ProcessEnv): boolean {
+  if (authorizeUrl.protocol === "https:") {
+    return true;
+  }
+  return (
+    authorizeUrl.protocol === "http:" && readBoolean(env, ZCODE_ALLOW_INSECURE_AUTHORIZE_ENV, false)
+  );
 }
 
 function toUserInfo(profile: OAuthUserProfile): UserInfo {
@@ -819,7 +834,7 @@ export class OAuthService implements IOAuthService {
       ? expiresAt - (data.server_time as number) * 1_000
       : expiresAt - this.now();
     if (
-      authorizeUrl.protocol !== "https:" ||
+      !isAllowedAuthorizeProtocol(authorizeUrl, this.env) ||
       !state ||
       !Number.isFinite(expiresAt) ||
       !Number.isFinite(pollIntervalMs) ||

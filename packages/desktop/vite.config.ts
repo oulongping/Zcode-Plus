@@ -11,13 +11,13 @@ import { getBuildMetadata } from "./scripts/build-metadata.mjs";
 import { resolveDesktopProductFlavor } from "./scripts/desktop-product-identity.mjs";
 
 // 动态加载仓库根的构建工具，避免配置打包后其 import.meta.dirname 被重定位到 desktop。
-// 构建期可选能力（ARMS、事件上报、自动更新），见 docs/desktop/build-time-optional-capabilities.md
+// 构建期可选能力（ARMS、事件上报、自动更新）与私有化部署，见
+// docs/desktop/build-time-optional-capabilities.md、docs/private-deployment.md
 const { resolveBuildTimeConfig, createBuildTimeConfigDefines } = await import(
   pathToFileURL(resolve(__dirname, "../../scripts/build-time-config.mjs")).href
 );
-const buildTimeConfigDefines = createBuildTimeConfigDefines(
-  await resolveBuildTimeConfig(process.env),
-);
+const buildTimeConfig = await resolveBuildTimeConfig(process.env);
+const buildTimeConfigDefines = createBuildTimeConfigDefines(buildTimeConfig);
 
 const buildMetadata = getBuildMetadata();
 const desktopRequire = createRequire(import.meta.url);
@@ -170,7 +170,9 @@ export default defineConfig(({ command, mode }) => {
   // `.env*` 只提供链接常量；当前产品环境由启动脚本或 CI 注入 ZCODE_ENV。
   const env = loadEnv(mode, "../..", "");
   const repoRoot = resolve(__dirname, "../..");
-  const zcodeEnv = resolveZCodeEnv(env.ZCODE_ENV);
+  // Vite 的 loadEnv 不读取进程环境；构建命令临时传入的 ZCODE_ENV 必须与 tsup 保持同一优先级，
+  // 否则私有化安装包的 renderer 与 main 会落到不同产品环境。
+  const zcodeEnv = resolveZCodeEnv(process.env.ZCODE_ENV ?? env.ZCODE_ENV);
   // 安装包身份与后端环境分轴；renderer 用它决定是否展示更新入口。
   const zcodeProductFlavor = resolveDesktopProductFlavor({
     ...process.env,
@@ -183,7 +185,11 @@ export default defineConfig(({ command, mode }) => {
     env.VITE_ZCODE_E2E_STORE_BRIDGE === "1" || process.env.VITE_ZCODE_E2E_STORE_BRIDGE === "1";
   const zcodeEndpointOrigin = resolveZCodeEndpointOrigin({
     env: zcodeEnv,
+    // 私有化构建的地址来自构建期配置；它与 tsup/Main 使用同一份解析结果，renderer 不能再各自读 .env。
     envBaseOrigin:
+      buildTimeConfig.deploymentEnv.ZCODE_BASE_URL ??
+      process.env.ZCODE_BASE_URL ??
+      process.env.ZCODE_ENDPOINT_ORIGIN ??
       env.ZCODE_BASE_URL ??
       env.ZCODE_ENDPOINT_ORIGIN ??
       (zcodeEnv === "production" ? env.ZCODE_PRODUCTION_BASE_URL : env.ZCODE_TEST_BASE_URL),

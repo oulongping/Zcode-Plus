@@ -46,6 +46,10 @@ import {
   issueLocalAccountTokens,
   readLocalAccountToken,
 } from "./tokens.mjs";
+import { createAdminHandler, DEFAULT_ADMIN_PORT, DEFAULT_ADMIN_PROTOCOL } from "./admin-server.mjs";
+export { DEFAULT_ADMIN_PORT, DEFAULT_ADMIN_PROTOCOL } from "./admin-server.mjs";
+import { createLocalAccountAdminRuntime } from "./admin-runtime.mjs";
+import { CLIENT_API_PATHS, handleClientApiRequest } from "./client-api.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const DEFAULT_API_PORT = 4780;
@@ -255,14 +259,14 @@ function handleWebCallback(url, response, context) {
   const state = url.searchParams.get("state")?.trim() ?? "";
   const flow = state ? context.flowStore.getByState(state) : null;
   if (!flow) {
-    sendHtml(response, 400, renderErrorPage("登录流程已失效，请回到 ZCode 重新发起登录。"));
+    sendHtml(response, 400, renderErrorPage("登录流程已失效，请回到 Zcode-Plus 重新发起登录。"));
     return;
   }
   if (flow.status !== "ready") {
     sendHtml(response, 400, renderErrorPage("登录尚未完成，请在浏览器中完成账号登录。"));
     return;
   }
-  sendHtml(response, 200, renderSuccessPage("授权结果已转交，正在等待 ZCode 完成登录…"));
+  sendHtml(response, 200, renderSuccessPage("授权结果已转交，正在等待 Zcode-Plus 完成登录…"));
 }
 
 function handleAuthorizeGet(url, response, context) {
@@ -272,7 +276,7 @@ function handleAuthorizeGet(url, response, context) {
   const redirect = url.searchParams.get("redirect")?.trim() ?? "";
   const flow = resolveFlow(context, { flowId, state });
   if (!flow) {
-    sendHtml(response, 400, renderErrorPage("授权链接已失效，请回到 ZCode 重新发起登录。"));
+    sendHtml(response, 400, renderErrorPage("授权链接已失效，请回到 Zcode-Plus 重新发起登录。"));
     return;
   }
   if (flow.status === "ready") {
@@ -308,7 +312,7 @@ async function handleAuthorizePost(request, response, context) {
   const username = form.get("username")?.trim() ?? "";
   const flow = resolveFlow(context, { flowId, state });
   if (!flow) {
-    sendHtml(response, 400, renderErrorPage("授权链接已失效，请回到 ZCode 重新发起登录。"));
+    sendHtml(response, 400, renderErrorPage("授权链接已失效，请回到 Zcode-Plus 重新发起登录。"));
     return;
   }
   const result = await authenticate(context, request, username, form.get("password"));
@@ -336,7 +340,7 @@ function handleRegisterGet(url, response, context) {
   const redirect = url.searchParams.get("redirect")?.trim() ?? "";
   const flow = resolveFlow(context, { flowId, state });
   if ((flowId || state) && !flow) {
-    sendHtml(response, 400, renderErrorPage("登录流程已失效，请回到 ZCode 重新发起登录。"));
+    sendHtml(response, 400, renderErrorPage("登录流程已失效，请回到 Zcode-Plus 重新发起登录。"));
     return;
   }
   sendHtml(
@@ -375,7 +379,7 @@ async function handleRegisterPost(request, response, context) {
   const confirmPassword = form.get("confirm_password") ?? "";
   const flow = resolveFlow(context, { flowId, state });
   if ((flowId || state) && !flow) {
-    sendHtml(response, 400, renderErrorPage("登录流程已失效，请回到 ZCode 重新发起登录。"));
+    sendHtml(response, 400, renderErrorPage("登录流程已失效，请回到 Zcode-Plus 重新发起登录。"));
     return;
   }
 
@@ -449,6 +453,16 @@ async function handleApiRequest(request, response, context) {
   if (pathname === "/health" && method === "GET") {
     sendJson(response, 200, { ok: true, service: "zcode-local-account" });
     return;
+  }
+  if (pathname.startsWith("/gateway/v1/") && context.gatewayHandler) {
+    await context.gatewayHandler({ request, response, url });
+    return;
+  }
+  if (CLIENT_API_PATHS.has(pathname) && context.adminStore) {
+    const handled = await handleClientApiRequest({ request, response, url, context });
+    if (handled) {
+      return;
+    }
   }
   if (pathname === "/api/v1/oauth/cli/init" && method === "POST") {
     await handleInit(request, response, context);
@@ -569,8 +583,8 @@ async function handleApiRequest(request, response, context) {
       response,
       200,
       renderPage(
-        "ZCode 本地账号服务",
-        `<h1>ZCode 本地账号服务</h1>
+        "Zcode-Plus 本地账号服务",
+        `<h1>Zcode-Plus 本地账号服务</h1>
 <p>API listener 正在运行。</p>
 <p class="hint">首次配置请查看终端打印的环境变量，并写入仓库根 .env.development.local。</p>`,
       ),
@@ -618,8 +632,8 @@ async function handleAuthorizeRequest(request, response, context) {
       response,
       200,
       renderPage(
-        "ZCode 本地账号服务",
-        `<h1>ZCode 本地账号服务</h1>
+        "Zcode-Plus 本地账号服务",
+        `<h1>Zcode-Plus 本地账号服务</h1>
 <p>Authorize listener 正在运行。</p>
 <p class="hint">授权页由桌面端或 Web 远控页发起登录后自动打开。</p>`,
       ),
@@ -632,6 +646,8 @@ async function handleAuthorizeRequest(request, response, context) {
 export async function startLocalAccountService(options = {}) {
   const apiHost = options.apiHost ?? "127.0.0.1";
   const authorizeProtocol = options.authorizeProtocol ?? "https";
+  const adminProtocol = options.adminProtocol ?? DEFAULT_ADMIN_PROTOCOL;
+  const adminHost = options.adminHost ?? apiHost;
   const certDir = options.certDir ?? resolve(REPO_ROOT, ".local-account");
   const now = options.now ?? Date.now;
   const ownsAccountStore = !options.accountStore;
@@ -652,14 +668,34 @@ export async function startLocalAccountService(options = {}) {
     );
   }
 
+  const adminRuntime = createLocalAccountAdminRuntime({ accountStore, options, certDir, now });
+  const {
+    enabled: adminEnabled,
+    adminStores,
+    adminService,
+    adminAuth,
+    secretCipher,
+    gatewayHandler,
+    clientStore,
+    quotaStore,
+  } = adminRuntime;
+
   const context = {
     apiOrigin: "",
     authorizeOrigin: "",
+    adminOrigin: "",
     webDevOrigin:
       options.webDevOrigin === undefined ? DEFAULT_WEB_DEV_ORIGIN : options.webDevOrigin,
     allowRegistration: options.allowRegistration !== false,
     now,
     accountStore,
+    adminStore: adminStores?.adminStore ?? null,
+    modelConfigStore: adminStores?.modelConfigStore ?? null,
+    usageStore: adminStores?.usageStore ?? null,
+    quotaStore: quotaStore ?? null,
+    clientStore,
+    secretCipher,
+    gatewayHandler,
     flowStore: createLocalAccountFlowStore({ now }),
     oneTimeCodes: createOneTimeCodeStore({ ttlMs: ONE_TIME_CODE_TTL_MS, now }),
     loginLimiter: createAttemptLimiter({
@@ -687,8 +723,9 @@ export async function startLocalAccountService(options = {}) {
     });
   });
 
+  const needsTls = authorizeProtocol === "https" || (adminEnabled && adminProtocol === "https");
   let tls = null;
-  if (authorizeProtocol === "https") {
+  if (needsTls) {
     tls = ensureLocalCertificate(certDir, options.certificateOptions);
   }
   const authorizeHandler = (request, response) => {
@@ -706,17 +743,37 @@ export async function startLocalAccountService(options = {}) {
       ? createHttpsServer({ cert: tls.cert, key: tls.key }, authorizeHandler)
       : createHttpServer(authorizeHandler);
 
+  let adminServer = null;
+  if (adminEnabled && adminAuth && adminService) {
+    const adminHandler = createAdminHandler({
+      adminAuth,
+      adminService,
+      secureCookies: adminProtocol === "https",
+    });
+    adminServer =
+      adminProtocol === "https"
+        ? createHttpsServer({ cert: tls.cert, key: tls.key }, adminHandler)
+        : createHttpServer(adminHandler);
+  }
+
   try {
     await listen(apiServer, options.apiPort ?? DEFAULT_API_PORT, apiHost);
     await listen(authorizeServer, options.authorizePort ?? DEFAULT_AUTHORIZE_PORT, apiHost);
+    if (adminServer) {
+      await listen(adminServer, options.adminPort ?? DEFAULT_ADMIN_PORT, adminHost);
+    }
   } catch (error) {
-    await Promise.allSettled([closeServer(apiServer), closeServer(authorizeServer)]);
+    await Promise.allSettled(
+      [apiServer, authorizeServer, adminServer]
+        .filter(Boolean)
+        .map((server) => closeServer(server)),
+    );
     if (ownsAccountStore) {
       await accountStore.close();
     }
     if (error && typeof error === "object" && error.code === "EADDRINUSE") {
       throw new Error(
-        "端口已被占用：请关闭占用进程，或用 --api-port/--authorize-port 指定其他端口。",
+        "端口已被占用：请关闭占用进程，或用 --api-port/--authorize-port/--admin-port 指定其他端口。",
       );
     }
     throw error;
@@ -725,15 +782,46 @@ export async function startLocalAccountService(options = {}) {
   const originHost = formatHostForOrigin(apiHost);
   context.apiOrigin = `http://${originHost}:${apiServer.address().port}`;
   context.authorizeOrigin = `${authorizeProtocol}://${originHost}:${authorizeServer.address().port}`;
+  if (adminServer) {
+    context.adminOrigin = `${adminProtocol}://${formatHostForOrigin(adminHost)}:${adminServer.address().port}`;
+  }
+
+  let retentionTimer = null;
+  if (adminService) {
+    const purge = () => {
+      void adminService.purgeExpiredData().catch((error) => {
+        console.error(
+          "[local-account] retention purge failed",
+          error instanceof Error ? error.message : String(error),
+        );
+      });
+    };
+    purge();
+    retentionTimer = setInterval(purge, 24 * 60 * 60 * 1000);
+    retentionTimer.unref?.();
+  }
 
   return {
     apiOrigin: context.apiOrigin,
     authorizeOrigin: context.authorizeOrigin,
+    adminOrigin: context.adminOrigin || undefined,
     accountStore,
+    adminStore: adminStores?.adminStore,
+    modelConfigStore: adminStores?.modelConfigStore,
+    usageStore: adminStores?.usageStore,
+    quotaStore: quotaStore ?? undefined,
+    adminService: adminService ?? undefined,
     database: resolvedDatabaseUrl ? describeDatabaseUrl(resolvedDatabaseUrl) : undefined,
     certificate: tls,
     async close() {
-      await Promise.allSettled([closeServer(apiServer), closeServer(authorizeServer)]);
+      if (retentionTimer) {
+        clearInterval(retentionTimer);
+      }
+      await Promise.allSettled(
+        [apiServer, authorizeServer, adminServer]
+          .filter(Boolean)
+          .map((server) => closeServer(server)),
+      );
       if (ownsAccountStore) {
         await accountStore.close();
       }

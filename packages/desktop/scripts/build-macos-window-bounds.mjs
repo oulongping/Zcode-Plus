@@ -43,15 +43,19 @@ if (!hasSwiftc()) {
 mkdirSync(outputDir, { recursive: true });
 
 try {
+  // 部署目标与 electron-builder 的 minimumSystemVersion（13.0.0）保持一致。
+  // 不能沿用 macOS 11：新版 Command Line Tools（Swift 6.4）只提供 arm64 的
+  // libswiftCompatibility56/libswiftCompatibilityConcurrency，交叉编译 x86_64 时
+  // 会因这两个 force-load 符号链接失败；macOS 13 起不再需要它们。
   // 同时产出 arm64 与 x86_64 的 universal 二进制，避免发布包在另一架构上无法执行。
   execFileSync(
     "xcrun",
-    ["swiftc", "-O", "-target", "arm64-apple-macos11", sourcePath, "-o", `${outputPath}-arm64`],
+    ["swiftc", "-O", "-target", "arm64-apple-macos13", sourcePath, "-o", `${outputPath}-arm64`],
     { stdio: "inherit" },
   );
   execFileSync(
     "xcrun",
-    ["swiftc", "-O", "-target", "x86_64-apple-macos11", sourcePath, "-o", `${outputPath}-x86_64`],
+    ["swiftc", "-O", "-target", "x86_64-apple-macos13", sourcePath, "-o", `${outputPath}-x86_64`],
     { stdio: "inherit" },
   );
   execFileSync(

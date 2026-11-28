@@ -91,7 +91,6 @@ async function waitForReady() {
 }
 
 const rendererUrl = await waitForReady();
-console.log("[dev] Starting Electron...");
 
 const electronBinary = await ensureElectronRuntime();
 let electronCommand = electronBinary;
@@ -110,24 +109,20 @@ if (process.platform === "darwin" && existsSync(electronBinary)) {
     arch: process.arch,
   });
   electronCommand = devBundle.executablePath;
-  console.log(`[dev] Prepared macOS ZCode Dev bundle: ${devBundle.appPath}`);
+  console.log(`[dev] Prepared macOS Zcode-Plus Dev bundle: ${devBundle.appPath}`);
 }
 
-const electron = spawn(electronCommand, ["."], {
-  cwd: root,
-  stdio: "inherit",
-  env: { ...process.env, ELECTRON_RENDERER_URL: rendererUrl },
-  windowsHide: true,
-  detached: process.platform !== "win32",
-});
-
+// 与 src/main/autoUpdater.ts 保持一致：开发态重启由本脚本重新拉起 Electron，
+// 不能退出包装进程，否则 concurrently -k 会杀掉 Vite，重开窗口变成 ERR_CONNECTION_REFUSED 白屏。
+const DEV_RELAUNCH_EXIT_CODE = 75;
+let electron = null;
 let electronClosed = false;
 let shuttingDown = false;
 let forceKillTimer;
 let hardExitTimer;
 
 function signalElectronTree(signal) {
-  if (electronClosed || !electron.pid) {
+  if (electronClosed || !electron?.pid) {
     return;
   }
 
@@ -144,7 +139,7 @@ function signalElectronTree(signal) {
 }
 
 function forceKillElectronTree() {
-  if (electronClosed || !electron.pid) {
+  if (electronClosed || !electron?.pid) {
     return;
   }
 
@@ -179,17 +174,39 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
   process.once(signal, () => shutdownFromSignal(signal));
 }
 
-electron.on("error", (error) => {
-  console.error("[dev] Failed to start Electron:", error);
-  process.exit(1);
-});
-
-electron.on("close", (code, signal) => {
-  electronClosed = true;
-  clearTimeout(forceKillTimer);
-  clearTimeout(hardExitTimer);
+function startElectron() {
   if (shuttingDown) {
-    process.exit(0);
+    return;
   }
-  process.exit(code ?? (signal ? 1 : 0));
-});
+  electronClosed = false;
+  console.log("[dev] Starting Electron...");
+  electron = spawn(electronCommand, ["."], {
+    cwd: root,
+    stdio: "inherit",
+    env: { ...process.env, ELECTRON_RENDERER_URL: rendererUrl },
+    windowsHide: true,
+    detached: process.platform !== "win32",
+  });
+
+  electron.on("error", (error) => {
+    console.error("[dev] Failed to start Electron:", error);
+    process.exit(1);
+  });
+
+  electron.on("close", (code, signal) => {
+    electronClosed = true;
+    clearTimeout(forceKillTimer);
+    clearTimeout(hardExitTimer);
+    if (shuttingDown) {
+      process.exit(0);
+    }
+    if (code === DEV_RELAUNCH_EXIT_CODE) {
+      console.log("[dev] Electron requested relaunch; keeping Vite/tsup alive...");
+      setTimeout(startElectron, 300);
+      return;
+    }
+    process.exit(code ?? (signal ? 1 : 0));
+  });
+}
+
+startElectron();

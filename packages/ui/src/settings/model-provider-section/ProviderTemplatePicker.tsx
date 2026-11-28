@@ -48,7 +48,7 @@ export function ProviderTemplatePicker({
         (template) => !OFFICIAL_PROVIDER_TEMPLATE_IDS.includes(template.templateId),
       ),
     },
-  ] as const;
+  ].filter((group) => group.id === "other" || group.templates.length > 0);
   const createWithFeedback = async (create: () => Promise<void>) => {
     const feedbackKey = "provider-template-create";
     dismissFeedback(feedbackKey);

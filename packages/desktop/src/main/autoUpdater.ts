@@ -28,6 +28,26 @@ import { logger } from "./logger.js";
 import { verifyWindowsAuthenticodeSignature } from "../../scripts/powershell-command.mjs";
 import { ManifestUpdateProvider, getElectronReleasePlatform } from "./manifestUpdateProvider.js";
 
+/**
+ * 开发态由 packages/desktop/scripts/dev.mjs 重新拉起 Electron，保持 Vite/tsup 存活。
+ * 直接 app.relaunch() 会让 dev 包装进程退出，concurrently -k 顺带杀掉 Vite，
+ * 新窗口加载 localhost:5174 时报 ERR_CONNECTION_REFUSED，表现为整页空白。
+ */
+export const DEV_RELAUNCH_EXIT_CODE = 75;
+
+export function relaunchDesktopApp(options: { hardExit?: boolean } = {}): void {
+  if (!app.isPackaged) {
+    app.exit(DEV_RELAUNCH_EXIT_CODE);
+    return;
+  }
+  app.relaunch();
+  if (options.hardExit) {
+    app.exit(0);
+    return;
+  }
+  app.quit();
+}
+
 export const CHECK_FOR_UPDATE_MENU_ID = "check-for-update";
 const AUTO_UPDATE_POLL_INTERVAL_MS = 15 * 60 * 1000;
 const AUTO_UPDATE_VISIBLE_POLL_INTERVAL_MS = 2 * 60 * 1000;
@@ -141,8 +161,7 @@ function recoverFromFailedUpdateInstall(): void {
   // 恢复保持终态直到退出，重复原生错误不得重复安排重启。
   quitAndInstallState = "recovering";
   logger.warn("[auto-update] install failed after shutdown started: relaunch app");
-  app.relaunch();
-  app.exit(0);
+  relaunchDesktopApp({ hardExit: true });
 }
 let devAutoUpdateVersionOverride: string | null = null;
 let recheckAfterDownload: ((reason: string) => void) | null = null;
@@ -487,8 +506,8 @@ async function confirmLinuxPackageAuthorization(): Promise<boolean> {
     title: isZh ? "可能需要系统授权" : "System authorization may be required",
     message: isZh ? "更新可能需要管理员权限" : "This update may require administrator permission",
     detail: isZh
-      ? "请留意系统授权窗口；如果你从终端启动 ZCode，请查看启动 ZCode 的终端。ZCode 不会读取或保存密码。"
-      : "Watch for a system authorization dialog. If you started ZCode from a terminal, check that terminal. ZCode does not read or store your password.",
+      ? "请留意系统授权窗口；如果你从终端启动 Zcode-Plus，请查看启动 Zcode-Plus 的终端。Zcode-Plus 不会读取或保存密码。"
+      : "Watch for a system authorization dialog. If you started Zcode-Plus from a terminal, check that terminal. Zcode-Plus does not read or store your password.",
     buttons: isZh ? ["继续", "稍后"] : ["Continue", "Later"],
     defaultId: 0,
     cancelId: 1,
@@ -622,8 +641,7 @@ async function quitAndInstallUpdate(rejectUnavailable = false, showLinuxAuthoriz
       // 未打包应用没有可被安装器接管的真实发布包上下文。这里改为重启当前 dev app，
       // 避免点击“重启以更新”执行退出准备后停在无响应状态。
       logger.info("[auto-update] dev update install fallback: relaunch app");
-      app.relaunch();
-      app.exit(0);
+      relaunchDesktopApp({ hardExit: true });
       return;
     }
 

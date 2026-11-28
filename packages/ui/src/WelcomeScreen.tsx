@@ -9,6 +9,7 @@ import { LoaderCircle, TriangleAlertIcon } from "lucide-react";
 import {
   type OAuthProviderMeta,
   BIGMODEL_PROVIDER_ID,
+  IS_PRIVATE_DEPLOYMENT,
   ZAI_PROVIDER_ID,
   ZAI_CN_PROVIDER_ID,
 } from "@zcode/shared";
@@ -25,8 +26,10 @@ import { Button } from "./components/ui/button.js";
 import { ZCodeAboutLogo } from "@/components/ui/ZCodeAboutLogo.js";
 import { useOAuth } from "./hooks/useOAuth.js";
 import { usePlatform } from "./hooks/usePlatform.js";
+import { useProviderSettingsView } from "./hooks/useProviderSettingsView.js";
 import { useZCodeIntl } from "./i18n/IntlProvider.js";
 import { LoginApiKeyForm } from "./login/LoginApiKeyForm.js";
+import { resolveAvailableLoginApiKeyProviders } from "./login/LoginApiKeyForm.helpers.js";
 import { ThemeHeroVisual } from "./openWorkspacePageThemeHero.js";
 import { useZCodeStore } from "./store/StoreProvider.js";
 import { DesktopOverlayWindowControls } from "@/DesktopOverlayWindowControls.js";
@@ -162,28 +165,31 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
           </section>
         </div>
         <footer className="pointer-events-none flex shrink-0 flex-col items-center gap-2 text-center text-ui-xs text-foreground-subtle">
-          <p className="flex flex-wrap items-center justify-center gap-x-1">
-            <span>{intl.formatMessage({ id: "login.agreement.prefix" })}</span>
-            <button
-              type="button"
-              className="pointer-events-auto rounded-sm underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => {
-                void platform.openExternal(LOGIN_TERMS_URL);
-              }}
-            >
-              {intl.formatMessage({ id: "login.agreement.terms" })}
-            </button>
-            <span>{intl.formatMessage({ id: "login.agreement.conjunction" })}</span>
-            <button
-              type="button"
-              className="pointer-events-auto rounded-sm underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => {
-                void platform.openExternal(LOGIN_PRIVACY_URL);
-              }}
-            >
-              {intl.formatMessage({ id: "login.agreement.privacy" })}
-            </button>
-          </p>
+          {/* 私有化安装包不能把用户带到官方站点，协议与隐私入口只在官方构建展示。 */}
+          {!IS_PRIVATE_DEPLOYMENT ? (
+            <p className="flex flex-wrap items-center justify-center gap-x-1">
+              <span>{intl.formatMessage({ id: "login.agreement.prefix" })}</span>
+              <button
+                type="button"
+                className="pointer-events-auto rounded-sm underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => {
+                  void platform.openExternal(LOGIN_TERMS_URL);
+                }}
+              >
+                {intl.formatMessage({ id: "login.agreement.terms" })}
+              </button>
+              <span>{intl.formatMessage({ id: "login.agreement.conjunction" })}</span>
+              <button
+                type="button"
+                className="pointer-events-auto rounded-sm underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => {
+                  void platform.openExternal(LOGIN_PRIVACY_URL);
+                }}
+              >
+                {intl.formatMessage({ id: "login.agreement.privacy" })}
+              </button>
+            </p>
+          ) : null}
           <p>{intl.formatMessage({ id: "login.copyright" })}</p>
         </footer>
       </div>
@@ -238,8 +244,17 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
   const clearLoginEntryRequest = useZCodeStore((s) => s.clearLoginEntryRequest);
   const markLoginEntryAttemptStatus = useZCodeStore((s) => s.markLoginEntryAttemptStatus);
   const [loginMode, setLoginMode] = useState<"providers" | "apiKey">("providers");
+  const providerSettingsRead = useProviderSettingsView();
+  const providerTemplates =
+    providerSettingsRead.state.status === "ready"
+      ? (providerSettingsRead.state.view?.providerTemplates ?? [])
+      : [];
+  const apiKeyLoginAvailable =
+    providerSettingsRead.state.status !== "ready" ||
+    resolveAvailableLoginApiKeyProviders(providerTemplates.map((template) => template.templateId))
+      .length > 0;
   const [loginRegion, setLoginRegion] = useState<SingleLoginRegion>(() =>
-    resolveLoginRegionForLocale(locale),
+    IS_PRIVATE_DEPLOYMENT ? "domestic" : resolveLoginRegionForLocale(locale),
   );
   const loginRegionUserSelectedRef = useRef(false);
   const wasActiveRef = useRef(active);
@@ -248,6 +263,12 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
   const lastAttemptProviderRef = useRef<OAuthProviderMeta["id"] | null>(null);
   const activeLoginEntryAttemptRef = useRef<ActiveLoginEntryAttempt | null>(null);
   const shownLoginErrorRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!apiKeyLoginAvailable && loginMode === "apiKey") {
+      setLoginMode("providers");
+    }
+  }, [apiKeyLoginAvailable, loginMode]);
 
   const finishActiveLoginEntryAttempt = useCallback(
     (status: "succeeded" | "cancelled" | "failed") => {
@@ -296,8 +317,9 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
   );
 
   // 语言可能在挂载后才解析完成（如 system 偏好）；用户未手动切换区域前，让区域跟随语言。
+  // 私有化安装包只有自建账号入口，不跟随界面语言切到官方海外渠道。
   useEffect(() => {
-    if (loginRegionUserSelectedRef.current) {
+    if (IS_PRIVATE_DEPLOYMENT || loginRegionUserSelectedRef.current) {
       return;
     }
     setLoginRegion(resolveLoginRegionForLocale(locale));
@@ -468,7 +490,9 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
     <>
       <LoginPanelHeader
         title={intl.formatMessage({ id: "login.title" })}
-        description={intl.formatMessage({ id: "login.description" })}
+        description={intl.formatMessage({
+          id: IS_PRIVATE_DEPLOYMENT ? "login.description.private" : "login.description",
+        })}
       >
         {null}
       </LoginPanelHeader>
@@ -518,40 +542,58 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
                     {intl.formatMessage({ id: "login.singleLogin.browserButton" })}
                   </span>
                 </Button>
-                <Button
-                  variant="outline"
-                  className="mt-2.5 h-10 w-full rounded-lg text-ui-base font-medium"
-                  size="lg"
-                  data-testid={TID_LOGIN_USE_API_KEY_BUTTON}
-                  onClick={() => {
-                    setLoginMode("apiKey");
-                  }}
-                >
-                  {intl.formatMessage({ id: "login.useApiKey" })}
-                </Button>
-                {/* 当前区域停用时仍保留切换入口，不能把用户锁在不可用区域。 */}
-                <div className="mt-4 flex h-7 w-full items-center justify-center">
-                  <button
-                    type="button"
-                    className="rounded-md px-2 text-ui-sm text-foreground-subtle underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    data-testid={TID_LOGIN_REGION_SWITCH}
+                {!loadingProviders && !loginProvider ? (
+                  <Button
+                    variant="outline"
+                    className="mt-2.5 h-10 w-full rounded-lg text-ui-base font-medium"
+                    size="lg"
                     onClick={() => {
-                      const nextRegion = loginRegion === "domestic" ? "global" : "domestic";
-                      // 用户手动切换后，区域不再跟随后续语言变化。
-                      loginRegionUserSelectedRef.current = true;
-                      setLoginRegion(nextRegion);
-                      // 区域切换与界面语言联动：国内入口使用中文，海外入口使用英文。
-                      setLocalePreference(nextRegion === "domestic" ? "zh-CN" : "en-US");
+                      void refreshProviders();
                     }}
                   >
-                    {intl.formatMessage({
-                      id:
-                        loginRegion === "domestic"
-                          ? "login.singleLogin.switchToGlobal"
-                          : "login.singleLogin.switchToDomestic",
-                    })}
-                  </button>
-                </div>
+                    {intl.formatMessage({ id: "common.retry" })}
+                  </Button>
+                ) : null}
+                {apiKeyLoginAvailable ? (
+                  <Button
+                    variant="outline"
+                    className="mt-2.5 h-10 w-full rounded-lg text-ui-base font-medium"
+                    size="lg"
+                    data-testid={TID_LOGIN_USE_API_KEY_BUTTON}
+                    onClick={() => {
+                      setLoginMode("apiKey");
+                    }}
+                  >
+                    {intl.formatMessage({ id: "login.useApiKey" })}
+                  </Button>
+                ) : null}
+                {/* 当前区域停用时仍保留切换入口，不能把用户锁在不可用区域。 */}
+                {!IS_PRIVATE_DEPLOYMENT ? (
+                  <div className="mt-4 flex h-7 w-full items-center justify-center">
+                    <button
+                      type="button"
+                      className="rounded-md px-2 text-ui-sm text-foreground-subtle underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      data-testid={TID_LOGIN_REGION_SWITCH}
+                      onClick={() => {
+                        const nextRegion = loginRegion === "domestic" ? "global" : "domestic";
+                        // 用户手动切换后，区域不再跟随后续语言变化。
+                        loginRegionUserSelectedRef.current = true;
+                        setLoginRegion(nextRegion);
+                        // 区域切换与界面语言联动：国内入口使用中文，海外入口使用英文。
+                        setLocalePreference(nextRegion === "domestic" ? "zh-CN" : "en-US");
+                      }}
+                    >
+                      {intl.formatMessage({
+                        id:
+                          loginRegion === "domestic"
+                            ? "login.singleLogin.switchToGlobal"
+                            : "login.singleLogin.switchToDomestic",
+                      })}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-4 h-7" aria-hidden="true" />
+                )}
               </div>
             ) : null}
           </div>
@@ -682,7 +724,7 @@ function LoginPanelLogo() {
     // 登录 logo 壳是固定深色底，边框不能跟随浅色主题 token，否则浅色主题下边框过重。
     <div
       className="relative flex size-16 items-center justify-center rounded-2xl bg-[linear-gradient(180deg,#000000_0%,#151718_100%)] text-[#ffffff] shadow-lg/20 before:pointer-events-none before:absolute before:inset-0 before:rounded-2xl before:border before:border-[rgba(255,255,255,0.1)]"
-      aria-label="ZCode"
+      aria-label="Zcode-Plus"
       role="img"
     >
       <ZCodeAboutLogo className="h-auto w-10" />
@@ -703,8 +745,13 @@ function getProviderPriority(provider: OAuthProviderMeta): number {
 }
 
 export function resolveVisibleLoginProviders(providers: OAuthProviderMeta[]): OAuthProviderMeta[] {
+  // 私有化安装包只有自建账号入口；Host 已收敛 provider 列表，这里再做一次 UI 侧兜底，
+  // 防止旧缓存或远端配置把官方渠道带回登录页。
+  const available = IS_PRIVATE_DEPLOYMENT
+    ? providers.filter((provider) => provider.id === ZAI_CN_PROVIDER_ID)
+    : providers;
   // 保持 Z.ai 在前、BigModel 在后的稳定顺序。
-  return [...providers].sort((left, right) => {
+  return [...available].sort((left, right) => {
     return getProviderPriority(left) - getProviderPriority(right);
   });
 }

@@ -9,6 +9,7 @@ import type {
 } from "@zcode/shared";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
+  isLocalAccountManagedProviderId,
   isStartPlanModelProviderId,
   resolveModelProviderFamilySpecByProviderId,
   resolveProviderFamilyDomainFromOAuthProvider,
@@ -25,6 +26,7 @@ import { pickCodingPlanEntitlementProvider } from "@/lib/codingPlanProvider.js";
 import {
   createCodingPlanProviderNodeKey,
   createCustomProviderNodeKey,
+  createManagedProviderNodeKey,
   createPresetProviderNodeKey,
 } from "@/settings/model-provider-section/utils.js";
 import {
@@ -88,9 +90,22 @@ export function useModelProviderNavigation({
   setSelectedNodeKey,
   intl,
 }: UseModelProviderNavigationOptions) {
+  // 管理端推送的 local-gateway:* Provider 虽然存放在 personal 层，但由同步器托管，
+  // 设置页按“内置模型”只读分组展示，名称取管理端配置的供应商显示名。
+  const managedProviders = useMemo(
+    () =>
+      modelProviders.filter(
+        (provider) =>
+          isLocalAccountManagedProviderId(provider.providerId) && provider.models.length > 0,
+      ),
+    [modelProviders],
+  );
+
   const customProviders = useMemo(() => {
     const allCustomProviders = modelProviders.filter(
-      (provider) => provider.config.group === "standard-personal",
+      (provider) =>
+        provider.config.group === "standard-personal" &&
+        !isLocalAccountManagedProviderId(provider.providerId),
     );
     // 这里复用模型菜单的展示排序，确保设置页和聊天框供应商顺序一致。
     return sortModelProvidersForDisplay(allCustomProviders, displayOrder);
@@ -225,6 +240,17 @@ export function useModelProviderNavigation({
         ],
       },
       {
+        id: "managed",
+        title: intl.formatMessage({ id: "settings.modelProvider.builtinTitle" }),
+        items: managedProviders.map((provider) => ({
+          key: createManagedProviderNodeKey(provider.providerId),
+          type: "managed" as const,
+          label: getProviderFormLabel(provider),
+          provider,
+          statusActive: provider.executable === true,
+        })),
+      },
+      {
         id: "custom",
         title: intl.formatMessage({ id: "settings.modelProvider.customTitle" }),
         items: customProviders.map((provider) => ({
@@ -240,6 +266,7 @@ export function useModelProviderNavigation({
     return groups;
   }, [
     customProviders,
+    managedProviders,
     codingPlanItems,
     connectionModeCodingPlanItems,
     // 左侧导航分组标题在这个 memo 内格式化。
@@ -516,7 +543,15 @@ function pickInitialConnectionNavigationItem(
   if (planItems[0]) {
     return planItems[0];
   }
-  return selectableNavigationItems.find((item) => item.type === "preset") ?? null;
+  // 本 fork 已移除内置智谱 Provider 与 Coding Plan 入口。
+  // 没有任何预设/套餐项时，优先落到管理端推送的内置模型，再退回第一个自定义供应商，
+  // 避免详情区永久显示 loading 卡片。
+  return (
+    selectableNavigationItems.find((item) => item.type === "preset") ??
+    selectableNavigationItems.find((item) => item.type === "managed") ??
+    selectableNavigationItems.find((item) => item.type === "custom") ??
+    null
+  );
 }
 
 function pickFamilyModeNavigationItem(
@@ -574,7 +609,7 @@ export function connectionSelectionMatchesNavigationItem(
   selection: ProviderFamilyConnectionSelection,
   item: Exclude<ModelProviderNavGroup["items"][number], { type: "codingPlanLoading" }>,
 ): boolean {
-  if (item.type === "custom") return false;
+  if (item.type === "custom" || item.type === "managed") return false;
   const familySpec = resolveModelProviderFamilySpecByProviderId(item.presetId ?? "");
   if (familySpec?.id !== family) return false;
   if (selection.kind === "start-plan") {

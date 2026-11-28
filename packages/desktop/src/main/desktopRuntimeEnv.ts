@@ -40,6 +40,7 @@ import {
 import { getElectronAppPath, isElectronAppPackaged } from "./desktopElectronApp.js";
 
 declare const __ZCODE_PACKAGED_AGENT_TELEMETRY_ENV__: Readonly<Record<string, string>> | undefined;
+declare const __ZCODE_PACKAGED_DEPLOYMENT_ENV__: Readonly<Record<string, string>> | undefined;
 
 const isLocalDevelopmentRuntime = !isElectronAppPackaged();
 export const desktopRuntimeEnv: ZCodeRuntimeEnv = isLocalDevelopmentRuntime
@@ -59,12 +60,16 @@ function isTruthyRuntimeEnvOverride(name: string): boolean {
   return value === "1" || value === "true" || value === "yes" || value === "on";
 }
 
-// e2e 运行的是生产构建，默认会和本机正式版 ZCode 共用 app name / userData，
+// e2e 运行的是生产构建，默认会和本机正式版 Zcode-Plus 共用 app name / userData，
 // 触发 Electron 单实例锁后只激活已有窗口，Chromedriver 无法接管测试进程。
 // 这里允许测试显式隔离运行时身份，正常桌面/远控路径保持原来的默认值。
 export const runtimeApplicationName =
   readRuntimeEnvOverride("ZCODE_DESKTOP_APPLICATION_NAME") ??
-  (isLocalDevelopmentRuntime ? "ZCode Dev" : isPreviewPackagedRuntime ? "ZCode Preview" : "ZCode");
+  (isLocalDevelopmentRuntime
+    ? "Zcode-Plus Dev"
+    : isPreviewPackagedRuntime
+      ? "Zcode-Plus Preview"
+      : "Zcode-Plus");
 // Electron 的 app.getPath("home") 不一定跟随测试进程里的 HOME 覆盖。
 // e2e 默认工作区依赖 home 路径，因此提供显式覆盖，避免测试写到开发者真实 ~/ZCodeProject。
 export const runtimeHomePath = readRuntimeEnvOverride("ZCODE_DESKTOP_HOME_DIR");
@@ -161,7 +166,12 @@ function resolveWorkspaceRootForEnvFiles(): string | null {
 
 export function loadHostProcessEnvFromLocalFiles(): Record<string, string> {
   if (isElectronAppPackaged()) {
-    return resolvePackagedAgentTelemetryEnv();
+    // 安装包运行时不读 .env：构建期注入的私有化部署地址与 telemetry 都必须在这里合并，
+    // 再由 buildHostProcessEnv 统一下发给 Host；显式进程环境变量仍会在下游覆盖。
+    return {
+      ...resolvePackagedAgentTelemetryEnv(),
+      ...resolvePackagedDeploymentEnv(),
+    };
   }
 
   const desktopRoot = resolve(import.meta.dirname, "../..");
@@ -226,6 +236,27 @@ export function resolvePackagedAgentTelemetryEnv(
     OTEL_SERVICE_NAME: compiledEnv.OTEL_SERVICE_NAME,
     ZCODE_TELEMETRY_RUNTIME_DISTRIBUTION: compiledEnv.ZCODE_TELEMETRY_RUNTIME_DISTRIBUTION,
   });
+}
+
+export function resolvePackagedDeploymentEnv(
+  compiledEnv:
+    | Readonly<Record<string, string>>
+    | undefined = typeof __ZCODE_PACKAGED_DEPLOYMENT_ENV__ === "undefined"
+    ? undefined
+    : __ZCODE_PACKAGED_DEPLOYMENT_ENV__,
+): Record<string, string> {
+  if (!compiledEnv) {
+    return {};
+  }
+
+  // 私有化安装包的控制面地址、OAuth 入口与协议开关在构建期确定；安装包从 Finder / 开始菜单
+  // 启动时没有构建终端环境，必须在 Main 构造 Host 环境时补齐，否则会回落到官方默认地址。
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(compiledEnv)) {
+    const trimmed = typeof value === "string" ? value.trim() : "";
+    if (trimmed) env[key] = trimmed;
+  }
+  return env;
 }
 
 function resolveDevelopmentMockCdnDir(): string {

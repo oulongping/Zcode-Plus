@@ -1,5 +1,11 @@
 import { createBrowserNonce } from "#src/auth/oauthStateCodec.js";
-import { BIGMODEL_PROVIDER_ID, ZAI_PROVIDER_ID, type UserInfo } from "@zcode/shared";
+import {
+  BIGMODEL_PROVIDER_ID,
+  IS_PRIVATE_DEPLOYMENT,
+  ZAI_CN_PROVIDER_ID,
+  ZAI_PROVIDER_ID,
+  type UserInfo,
+} from "@zcode/shared";
 import {
   forwardRegionalOAuthCallback,
   initializeRegionalOAuth,
@@ -68,6 +74,15 @@ function createDefaultRuntime(): WebAuthServiceRuntime {
   };
 }
 
+/**
+ * 私有化 Web 只允许自建账号：历史入口传 Z.ai / BigModel 时统一收敛到 zai_cn 协议，
+ * 避免旧链接或旧缓存把用户带到官方授权页。
+ */
+function resolveWebLoginProvider(provider?: WebOAuthProviderId): WebOAuthProviderId {
+  if (IS_PRIVATE_DEPLOYMENT) return ZAI_CN_PROVIDER_ID;
+  return provider ?? ZAI_PROVIDER_ID;
+}
+
 export class WebAuthService {
   private readonly config: WebZaiOAuthConfig;
   private readonly provider: ZaiWebOAuthProvider;
@@ -83,9 +98,10 @@ export class WebAuthService {
   }
 
   async startLogin(options: WebAuthLoginOptions = {}): Promise<void> {
+    const provider = resolveWebLoginProvider(options.provider);
     this.loginController?.abort();
-    if (options.provider === BIGMODEL_PROVIDER_ID) {
-      await this.startLegacyLogin(options);
+    if (provider === BIGMODEL_PROVIDER_ID) {
+      await this.startLegacyLogin({ ...options, provider });
       return;
     }
     const controller = new AbortController();
@@ -101,7 +117,6 @@ export class WebAuthService {
       const pollToken = Array.from(crypto.getRandomValues(new Uint8Array(32)), (value) =>
         value.toString(16).padStart(2, "0"),
       ).join("");
-      const provider = options.provider ?? ZAI_PROVIDER_ID;
       const flow = await initializeRegionalOAuth(provider, pollToken, controller.signal);
       controller.signal.throwIfAborted();
       if (!this.repo.ownsLoginAttempt(nonce, expected))
@@ -149,7 +164,7 @@ export class WebAuthService {
 
   private async startLegacyLogin(options: WebAuthLoginOptions): Promise<void> {
     const nonce = this.runtime.createNonce();
-    const provider = options.provider ?? ZAI_PROVIDER_ID;
+    const provider = resolveWebLoginProvider(options.provider);
     const appReturnTo = options.appReturnTo ?? this.runtime.getCurrentHref();
     const returnToOptions = { currentOrigin: this.runtime.getCurrentOrigin() };
     const redirectUri = buildWebRemoteOAuthRedirectUri(

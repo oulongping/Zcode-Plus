@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ZAI_CN_PROVIDER_ID, ZAI_PROVIDER_ID } from "@zcode/shared";
+import { IS_PRIVATE_DEPLOYMENT, ZAI_CN_PROVIDER_ID, ZAI_PROVIDER_ID } from "@zcode/shared";
 import { Button } from "@zcode/ui/button";
 import { renderOAuthProviderIcon } from "@zcode/ui/oauth-provider-icon";
 import { getWebAuthCopy } from "#src/auth/webAuthLocale.js";
@@ -12,7 +12,10 @@ export interface WebRegionalLoginActionsProps {
 
 export function WebRegionalLoginActions({ locale, onLogin }: WebRegionalLoginActionsProps) {
   const copy = getWebAuthCopy(locale);
-  const [provider, setProvider] = useState(() => copy.defaultRegion);
+  // 私有化部署只有自建账号入口（复用 zai_cn 协议），不展示官方区域切换。
+  const [provider, setProvider] = useState<WebOAuthProviderId>(() =>
+    IS_PRIVATE_DEPLOYMENT ? ZAI_CN_PROVIDER_ID : copy.defaultRegion,
+  );
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const attempt = useRef<AbortController | null>(null);
@@ -50,24 +53,26 @@ export function WebRegionalLoginActions({ locale, onLogin }: WebRegionalLoginAct
   };
   return (
     <div className="space-y-3">
-      <div className="flex gap-2" role="group" aria-label={copy.regionLabel}>
-        {[ZAI_CN_PROVIDER_ID, ZAI_PROVIDER_ID].map((region) => (
-          <Button
-            key={region}
-            type="button"
-            variant={region === provider ? "outline" : "ghost"}
-            className="flex-1"
-            aria-pressed={region === provider}
-            data-testid={`regional-login-${region}`}
-            onClick={() => {
-              cancel();
-              setProvider(region);
-            }}
-          >
-            {copy.loginRegion[region]}
-          </Button>
-        ))}
-      </div>
+      {!IS_PRIVATE_DEPLOYMENT ? (
+        <div className="flex gap-2" role="group" aria-label={copy.regionLabel}>
+          {[ZAI_CN_PROVIDER_ID, ZAI_PROVIDER_ID].map((region) => (
+            <Button
+              key={region}
+              type="button"
+              variant={region === provider ? "outline" : "ghost"}
+              className="flex-1"
+              aria-pressed={region === provider}
+              data-testid={`regional-login-${region}`}
+              onClick={() => {
+                cancel();
+                setProvider(region);
+              }}
+            >
+              {copy.loginRegion[region]}
+            </Button>
+          ))}
+        </div>
+      ) : null}
       <Button
         type="button"
         size="lg"

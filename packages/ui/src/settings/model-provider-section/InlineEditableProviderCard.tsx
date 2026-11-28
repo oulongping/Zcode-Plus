@@ -147,6 +147,7 @@ export function InlineEditableProviderCard({
   onDelete,
   onTestModel,
   onReorderModelIds,
+  readOnly,
   readOnlyEndpoints,
   presetApiKeyUrl,
   onOpenPresetApiKey,
@@ -174,6 +175,8 @@ export function InlineEditableProviderCard({
   onDelete?: () => void | Promise<void>;
   onTestModel?: (providerId: string, modelId: string) => Promise<ModelConnectivityResult>;
   onReorderModelIds?: (modelIds: string[]) => Promise<void>;
+  /** 管理端托管的 Provider：隐藏所有编辑入口，只保留连通性测试。 */
+  readOnly?: boolean;
   readOnlyEndpoints?: boolean;
   presetApiKeyUrl?: string;
   onOpenPresetApiKey?: () => void;
@@ -758,7 +761,7 @@ export function InlineEditableProviderCard({
           logo={provider.config.logo}
           editingName={editingName}
           nameValue={nameValue}
-          nameEditable={nameEditable}
+          nameEditable={readOnly ? false : nameEditable}
           onNameChange={handleNameValueChange}
           onNameBlur={handleNameBlur}
           onNameKeyDown={handleNameKeyDown}
@@ -769,10 +772,10 @@ export function InlineEditableProviderCard({
             nameCompositionActiveRef.current = false;
           }}
           onStartEditName={handleStartEditName}
-          onDelete={onDelete ? handleDeleteProvider : undefined}
+          onDelete={!readOnly && onDelete ? handleDeleteProvider : undefined}
           actionsVisible={headerActionsVisible}
           providerToggle={
-            isAccountProvider ? undefined : (
+            isAccountProvider || readOnly ? undefined : (
               <ControlHintTooltip
                 standalone
                 title={intl.formatMessage({
@@ -811,7 +814,7 @@ export function InlineEditableProviderCard({
         {isAccountProvider ? null : (
           <ProviderConnectionSection
             provider={provider}
-            readOnly={readOnlyEndpoints}
+            readOnly={readOnly || readOnlyEndpoints}
             apiFormat={apiFormat}
             baseUrlValue={baseUrlValue}
             onApiFormatChange={handleApiFormatChange}
@@ -827,6 +830,7 @@ export function InlineEditableProviderCard({
           <ProviderApiKeySection
             apiKeyValue={apiKeyValue}
             apiKeyVisible={apiKeyVisible}
+            readOnly={readOnly}
             presetApiKeyUrl={presetApiKeyUrl}
             onOpenPresetApiKey={onOpenPresetApiKey}
             onApiKeyChange={handleApiKeyValueChange}
@@ -846,6 +850,7 @@ export function InlineEditableProviderCard({
           providerEnabled={provider.enabled}
           providerAccess={provider.config.access}
           models={models}
+          readOnly={readOnly}
           onTestModel={onTestModel ? handleTestModel : undefined}
           onModelCommit={handleModelCommit}
           onModelEnabledChange={handleModelEnabledChange}

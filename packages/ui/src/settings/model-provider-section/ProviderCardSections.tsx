@@ -353,6 +353,7 @@ export function ProviderModelsSection({
   providerEnabled = true,
   providerAccess,
   models,
+  readOnly = false,
   onTestModel,
   onModelCommit,
   onModelEnabledChange,
@@ -366,6 +367,8 @@ export function ProviderModelsSection({
   providerEnabled?: boolean;
   providerAccess?: ProviderConfigObject["access"];
   models: ProviderSettingsFormModel[];
+  /** 只读 Provider 不提供新增、删除、启停和排序入口，仅保留连通性测试。 */
+  readOnly?: boolean;
   onTestModel?: (model: string) => Promise<ModelConnectivityResult>;
   onModelCommit: (
     originalModelId: string,
@@ -474,24 +477,26 @@ export function ProviderModelsSection({
         <span className="text-ui-base text-foreground-subtle">
           {intl.formatMessage({ id: "settings.modelProvider.models" })}
         </span>
-        <Button
-          type="button"
-          variant="secondary"
-          size="default"
-          className="rounded-lg"
-          data-testid={TID_MODEL_PROVIDER_ADD_MODEL_BUTTON}
-          onClick={openAddDialog}
-        >
-          <Plus data-icon="inline-start" aria-hidden="true" />
-          {intl.formatMessage({ id: "settings.modelProvider.addModel" })}
-        </Button>
+        {readOnly ? null : (
+          <Button
+            type="button"
+            variant="secondary"
+            size="default"
+            className="rounded-lg"
+            data-testid={TID_MODEL_PROVIDER_ADD_MODEL_BUTTON}
+            onClick={openAddDialog}
+          >
+            <Plus data-icon="inline-start" aria-hidden="true" />
+            {intl.formatMessage({ id: "settings.modelProvider.addModel" })}
+          </Button>
+        )}
       </div>
       {models.length > 0 ? (
         <div className="overflow-hidden rounded-lg border border-input-border bg-input">
           <SortableProviderModelList
             modelIds={models.map((model) => model.modelId)}
             sortableModelIds={models.map((model) => model.modelId)}
-            onReorder={onReorderModelIds}
+            onReorder={readOnly ? undefined : onReorderModelIds}
             renderModel={(_modelId, index) => {
               const model = models[index]!;
               const inputFormat = model.config.properties?.inputFormat;
@@ -515,6 +520,7 @@ export function ProviderModelsSection({
                     inputTestId={testId(TID_MODEL_PROVIDER_MODEL_INPUT, String(index))}
                     deleteTestId={testId(TID_MODEL_PROVIDER_MODEL_DELETE_BUTTON, String(index))}
                     model={model}
+                    readOnly={readOnly}
                     onCommit={(value, basedOnRevision) =>
                       onModelCommit(model.modelId, value, basedOnRevision)
                     }
@@ -527,12 +533,18 @@ export function ProviderModelsSection({
                       })
                     }
                     settingsRevision={settingsRevision}
-                    onDelete={!model.builtin ? () => onDeleteModel(model.modelId) : undefined}
-                    onEnabledChange={(enabled) => {
-                      void Promise.resolve(onModelEnabledChange?.(model.modelId, enabled)).catch(
-                        () => undefined,
-                      );
-                    }}
+                    onDelete={
+                      readOnly || model.builtin ? undefined : () => onDeleteModel(model.modelId)
+                    }
+                    onEnabledChange={
+                      readOnly
+                        ? undefined
+                        : (enabled) => {
+                            void Promise.resolve(
+                              onModelEnabledChange?.(model.modelId, enabled),
+                            ).catch(() => undefined);
+                          }
+                    }
                     onTest={onTestModel}
                   />
                   {!completeProperties && (
@@ -552,35 +564,37 @@ export function ProviderModelsSection({
           {intl.formatMessage({ id: "settings.modelProvider.modelsEmpty" })}
         </div>
       )}
-      <>
-        <ProviderModelMetadataDialog
-          onRestore={() => {
-            setAddDraftErrorField(null);
-            setAddCommitError(null);
-            void editor
-              .restore()
-              .catch((error) =>
-                setAddCommitError(error instanceof Error ? error.message : String(error)),
-              );
-          }}
-          mode="add"
-          open={addDialogOpen}
-          draft={addDraft}
-          draftErrorMessage={addCommitError ?? addDraftErrorMessage}
-          draftErrorField={addDraftErrorField}
-          inheritedConfig={editor.inheritedConfig}
-          overrideFields={editor.overrides}
-          onOpenChange={handleAddDialogOpenChange}
-          onDraftChange={updateAddDraft}
-          onCommit={commitAddDraft}
-          saving={addSaving}
-          modelConfigResolutionPending={editor.pending}
-          modelDefaultsLoaded={editor.defaultsLoaded}
-          onModelIdBlur={() => {
-            void editor.flush().catch(() => undefined);
-          }}
-        />
-      </>
+      {readOnly ? null : (
+        <>
+          <ProviderModelMetadataDialog
+            onRestore={() => {
+              setAddDraftErrorField(null);
+              setAddCommitError(null);
+              void editor
+                .restore()
+                .catch((error) =>
+                  setAddCommitError(error instanceof Error ? error.message : String(error)),
+                );
+            }}
+            mode="add"
+            open={addDialogOpen}
+            draft={addDraft}
+            draftErrorMessage={addCommitError ?? addDraftErrorMessage}
+            draftErrorField={addDraftErrorField}
+            inheritedConfig={editor.inheritedConfig}
+            overrideFields={editor.overrides}
+            onOpenChange={handleAddDialogOpenChange}
+            onDraftChange={updateAddDraft}
+            onCommit={commitAddDraft}
+            saving={addSaving}
+            modelConfigResolutionPending={editor.pending}
+            modelDefaultsLoaded={editor.defaultsLoaded}
+            onModelIdBlur={() => {
+              void editor.flush().catch(() => undefined);
+            }}
+          />
+        </>
+      )}
     </div>
   );
 }

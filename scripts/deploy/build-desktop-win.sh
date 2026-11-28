@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# 构建私有化 Windows 桌面安装包（默认 x64）。
+#
+# 环境变量：
+#   ZCODE_BASE_URL                     自建控制面公开 origin（必填，或写入 config/private/build-defaults.json）
+#   ZCODE_ALLOW_INSECURE_AUTHORIZE=1   允许 HTTP 授权页（可选）
+#   ZCODE_ENV                          默认 production
+#   ZCODE_DEPLOYMENT_MODE              默认 private
+#
+# 用法：./scripts/deploy/build-desktop-win.sh [--arch x64|arm64] [其他 bundle:desktop 参数]
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/_common.sh"
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  cat <<'EOF'
+用法: ./scripts/deploy/build-desktop-win.sh [--arch x64|arm64] [其他 bundle:desktop 参数]
+
+环境变量:
+  ZCODE_BASE_URL                    自建控制面公开 origin（必填，或写入 config/private/build-defaults.json）
+  ZCODE_ALLOW_INSECURE_AUTHORIZE=1  允许 HTTP 授权页（可选）
+  ZCODE_ENV                         默认 production
+  ZCODE_DEPLOYMENT_MODE             默认 private
+
+默认架构: x64
+EOF
+  exit 0
+fi
+
+deploy_preflight
+
+if [[ $# -eq 0 ]]; then
+  set -- --arch x64
+fi
+
+echo "[deploy] building Windows desktop installer..."
+pnpm bundle:desktop -- --os win "$@"

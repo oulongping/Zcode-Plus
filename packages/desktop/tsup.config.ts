@@ -11,13 +11,14 @@ const { copyGenUiRuntimeAssets } = await import(
 const { loadBuiltinProviderConfig } = await import(
   pathToFileURL(resolve(import.meta.dirname, "../../scripts/builtin-provider-config.mjs")).href
 );
-const { resolveBuildTimeConfig, createBuildTimeConfigDefines } = await import(
-  pathToFileURL(resolve(import.meta.dirname, "../../scripts/build-time-config.mjs")).href
-);
-// 构建期可选能力（ARMS、事件上报、自动更新），见 docs/desktop/build-time-optional-capabilities.md
-const buildTimeConfigDefines = createBuildTimeConfigDefines(
-  await resolveBuildTimeConfig(process.env),
-);
+const { resolveBuildTimeConfig, createBuildTimeConfigDefines, createPackagedDeploymentEnvDefine } =
+  await import(
+    pathToFileURL(resolve(import.meta.dirname, "../../scripts/build-time-config.mjs")).href
+  );
+// 构建期可选能力（ARMS、事件上报、自动更新）与私有化部署，见 docs/desktop/build-time-optional-capabilities.md、
+// docs/private-deployment.md
+const buildTimeConfig = await resolveBuildTimeConfig(process.env);
+const buildTimeConfigDefines = createBuildTimeConfigDefines(buildTimeConfig);
 
 const buildMetadata = getBuildMetadata();
 
@@ -225,6 +226,8 @@ function createMainDefines() {
     __ZCODE_PACKAGED_AGENT_TELEMETRY_ENV__: JSON.stringify(
       resolveBuildPackagedAgentTelemetryEnv(process.env),
     ),
+    // 私有化部署地址只进入 Main；Host 进程环境由 Main 统一构造，避免出现第二套地址来源。
+    ...createPackagedDeploymentEnvDefine(buildTimeConfig),
   };
 }
 

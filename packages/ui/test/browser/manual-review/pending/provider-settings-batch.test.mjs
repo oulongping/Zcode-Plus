@@ -357,21 +357,16 @@ for (const [width, locale, theme] of [
     });
     try {
       await page.goto(`${origin}fixture?${new URLSearchParams({ locale, theme })}`);
-      const group = page.locator('[data-provider-template-group="zhipu"]');
+      const group = page.locator('[data-provider-template-group="other"]');
       await group.waitFor();
-      assert.equal(await group.locator("button").count(), 4);
-      assert.deepEqual(
-        await group.locator("button").evaluateAll((nodes) => nodes.map((n) => n.dataset.testid)),
-        ["bigmodel-api", "zai-api", "bigmodel-standard-api", "zai-standard-api"].map(
-          (id) => "model-provider-template-item-" + id,
-        ),
-      );
+      assert.equal(await page.locator('[data-provider-template-group="zhipu"]').count(), 0);
+      assert.equal(await page.getByTestId("model-provider-template-item-deepseek").count(), 1);
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         true,
       );
       await page.screenshot({ path: join(artifacts, `templates-${width}.png`) });
-      await group.locator("button").first().click();
+      await page.getByTestId("model-provider-template-item-deepseek").click();
       const toggle = page.getByTestId("model-provider-enabled-switch");
       await toggle.waitFor();
       assert.equal(await toggle.getAttribute("aria-checked"), "true");

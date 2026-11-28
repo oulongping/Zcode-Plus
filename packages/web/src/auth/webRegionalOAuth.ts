@@ -1,4 +1,9 @@
-import { ZAI_CN_PROVIDER_ID, ZAI_PROVIDER_ID, type UserInfo } from "@zcode/shared";
+import {
+  ZAI_CN_PROVIDER_ID,
+  ZAI_PROVIDER_ID,
+  ZCODE_ALLOW_INSECURE_AUTHORIZE,
+  type UserInfo,
+} from "@zcode/shared";
 import { toUserInfo } from "#src/auth/zaiWebOAuthProvider.js";
 
 export type RegionalOAuthProvider = typeof ZAI_CN_PROVIDER_ID | typeof ZAI_PROVIDER_ID;
@@ -90,6 +95,15 @@ export async function forwardRegionalOAuthCallback(
   );
 }
 
+/**
+ * Web 端授权页协议校验：官方构建强制 HTTPS；私有化构建显式允许时才接受 HTTP。
+ * 浏览器产物没有运行时 env，开关由 Vite define 在构建期折叠。
+ */
+function isAllowedAuthorizeProtocol(url: URL): boolean {
+  if (url.protocol === "https:") return true;
+  return url.protocol === "http:" && ZCODE_ALLOW_INSECURE_AUTHORIZE;
+}
+
 export async function initializeRegionalOAuth(
   provider: RegionalOAuthProvider,
   token: string,
@@ -113,7 +127,7 @@ export async function initializeRegionalOAuth(
   const lifetimeMs = Math.min(data.expires_at * 1000 - serverNowMs, 10 * 60_000);
   const intervalMs = data.poll_interval_sec * 1000;
   if (
-    url.protocol !== "https:" ||
+    !isAllowedAuthorizeProtocol(url) ||
     !state ||
     !Number.isFinite(lifetimeMs) ||
     !Number.isFinite(intervalMs) ||

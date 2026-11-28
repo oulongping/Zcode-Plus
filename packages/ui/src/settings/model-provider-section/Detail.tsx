@@ -397,7 +397,16 @@ export function ModelProviderSectionDetail({
   }, [selectedItemKey]);
 
   if (!selectedNavItem) {
-    return <ModelProviderLoadingCard loadingLabel={loadingLabel} />;
+    // 本 fork 移除了内置智谱预设入口；没有任何 Provider 和待选条目时，
+    // 不能继续渲染 loading 卡片，否则设置页会一直停在“加载中”。
+    if (presetLoading || navigationItems.length > 0) {
+      return <ModelProviderLoadingCard loadingLabel={loadingLabel} />;
+    }
+    return (
+      <div className="flex min-h-40 items-center justify-center rounded-xl border border-border bg-surface p-6 text-ui-base text-foreground-subtle">
+        {intl.formatMessage({ id: "settings.modelProvider.empty" })}
+      </div>
+    );
   }
 
   if (selectedNavItem.type === "preset") {
@@ -827,6 +836,22 @@ export function ModelProviderSectionDetail({
   if (selectedNavItem.type === "codingPlanLoading") {
     // Z.AI plan 判定占位只属于左侧导航，不应进入详情表单渲染路径。
     return null;
+  }
+
+  if (selectedNavItem.type === "managed") {
+    // 管理端推送的 Provider 由 LocalAccountModelConfigSync 维护；
+    // 本地编辑会在下一轮同步被覆盖，因此这里按内置模型只读展示。
+    return (
+      <InlineEditableProviderCard
+        provider={selectedNavItem.provider}
+        onSave={onSave}
+        settingsRevision={providerSettingsView?.revision}
+        onTestModel={onTestModel}
+        readOnly
+        readOnlyEndpoints
+        nameEditable={false}
+      />
+    );
   }
 
   if (!selectedNavItem.provider) {

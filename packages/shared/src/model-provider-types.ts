@@ -24,6 +24,42 @@ export const BUILTIN_MODEL_PROVIDER_IDS = {
   bigmodelStartPlan: "account:bigmodel-start-plan",
 } as const;
 
+/**
+ * 本地账号管理端推送模型时使用的 Provider ID 前缀。
+ * 每个管理端供应商映射为 `<前缀>:<管理端 providerId>`，让设置页展示真实供应商名称；
+ * 旧版本的单 Provider 形态（仅前缀本身）也视为托管 Provider。
+ */
+export const LOCAL_ACCOUNT_MANAGED_PROVIDER_ID = "local-gateway";
+
+/** 管理端供应商映射到客户端的 Provider ID。 */
+export function createLocalAccountManagedProviderId(adminProviderId: string): string {
+  const providerId = adminProviderId.trim();
+  return providerId
+    ? `${LOCAL_ACCOUNT_MANAGED_PROVIDER_ID}:${providerId}`
+    : LOCAL_ACCOUNT_MANAGED_PROVIDER_ID;
+}
+
+/** 是否为本地账号管理端托管（含旧版单 Provider）的客户端 Provider。 */
+export function isLocalAccountManagedProviderId(providerId: string): boolean {
+  return (
+    providerId === LOCAL_ACCOUNT_MANAGED_PROVIDER_ID ||
+    providerId.startsWith(`${LOCAL_ACCOUNT_MANAGED_PROVIDER_ID}:`)
+  );
+}
+
+/** 本地账号服务生成的用户 ID 前缀。 */
+export const LOCAL_ACCOUNT_USER_ID_PREFIX = "local-";
+
+/**
+ * 是否为本地账号服务账号。
+ *
+ * 本地账号环境没有官方 Z.ai/BigModel 套餐购买与 entitlement 接口；
+ * UI 用该判定跳过官方套餐查询，避免常驻入口显示“套餐查询失败”。
+ */
+export function isLocalAccountUserId(userId: string | null | undefined): boolean {
+  return typeof userId === "string" && userId.startsWith(LOCAL_ACCOUNT_USER_ID_PREFIX);
+}
+
 export type BuiltinOAuthProviderId = keyof typeof BUILTIN_MODEL_PROVIDER_IDS;
 
 export type BuiltinModelProviderId = (typeof BUILTIN_MODEL_PROVIDER_IDS)[BuiltinOAuthProviderId];

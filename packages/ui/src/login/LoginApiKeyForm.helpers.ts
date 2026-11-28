@@ -9,6 +9,20 @@ import { encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 
 export type ApiKeyProviderChoice = "zai" | "bigmodel";
 
+export const LOGIN_API_KEY_PROVIDER_CHOICES: readonly ApiKeyProviderChoice[] = ["zai", "bigmodel"];
+
+/** 只暴露当前内置配置仍存在的模板，避免登录页提供已移除的 Z.ai/BigModel 入口。 */
+export function resolveAvailableLoginApiKeyProviders(
+  templateIds: readonly string[] | null | undefined,
+): ApiKeyProviderChoice[] {
+  if (!Array.isArray(templateIds)) {
+    return [];
+  }
+  return LOGIN_API_KEY_PROVIDER_CHOICES.filter((choice) =>
+    templateIds.includes(resolveLoginApiKeyTemplateId(choice)),
+  );
+}
+
 export function resolveLoginApiKeyDefaultProvider(locale: Locale): ApiKeyProviderChoice {
   return locale === "zh-CN" ? "bigmodel" : "zai";
 }

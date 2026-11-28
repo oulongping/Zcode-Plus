@@ -29,9 +29,16 @@ export async function listPdfJsCMapAssets(): Promise<PdfJsCMapAsset[]> {
 }
 
 export function pdfJsCMapsPlugin(): Plugin {
+  // serve 模式由 configureServer 中间件按需读取 CMap；Rollup 的 emitFile 在 dev
+  // 不支持，无条件调用会触发 "emitFile() is not supported in serve mode" 告警。
+  let isBuild = false;
   return {
     name: "zcode:pdfjs-cmaps",
+    configResolved(config) {
+      isBuild = config.command === "build";
+    },
     async buildStart() {
+      if (!isBuild) return;
       for (const asset of await listPdfJsCMapAssets()) {
         this.emitFile({
           type: "asset",

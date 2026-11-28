@@ -3,11 +3,15 @@ import type { ZCodeRuntimeEnv } from "./runtimeEnv.js";
 export type ZCodeEnv = "test" | "production";
 /** 安装包身份：决定应用名、app id、Electron 数据目录与更新策略；与后端环境 `ZCodeEnv` 是两个轴。 */
 export type ZCodeProductFlavor = "production" | "preview";
+/** 部署形态：official 为官方控制面，private 为安装包内置自建控制面的私有化部署。 */
+export type ZCodeDeploymentMode = "official" | "private";
 export type ArmsRumEnv = "local" | "prod";
 
 // 非构建环境（如 e2e 测试的 mocha）下 define 不存在，用 typeof 检查 + fallback 避免 ReferenceError
 declare const __ZCODE_ENV__: string;
 declare const __ZCODE_PRODUCT_FLAVOR__: string;
+declare const __ZCODE_DEPLOYMENT_MODE__: string;
+declare const __ZCODE_ALLOW_INSECURE_AUTHORIZE__: boolean;
 declare const __ZCODE_ARMS_RUM_ENDPOINT__: string;
 declare const __ZCODE_TELEMETRY_REPORT_ENDPOINT__: string;
 declare const __ZCODE_AUTO_UPDATE_ENABLED__: boolean;
@@ -40,6 +44,29 @@ export const ZCODE_PRODUCT_FLAVOR = normalizeZCodeProductFlavor(
   typeof __ZCODE_PRODUCT_FLAVOR__ !== "undefined" ? __ZCODE_PRODUCT_FLAVOR__ : undefined,
   ZCODE_ENV,
 );
+export const ZCODE_DEPLOYMENT_MODE: ZCodeDeploymentMode =
+  typeof __ZCODE_DEPLOYMENT_MODE__ !== "undefined" && __ZCODE_DEPLOYMENT_MODE__ === "private"
+    ? "private"
+    : "official";
+/** 私有化安装包只能登录自建账号；UI 与 Host 共用同一判定语义。 */
+export const IS_PRIVATE_DEPLOYMENT = ZCODE_DEPLOYMENT_MODE === "private";
+/**
+ * 部署形态的运行时 env 键：Main 在打包态把它与构建期地址一起传给 Host，
+ * Host 的 OAuth runtime config 据此收敛 provider 列表。
+ */
+export const ZCODE_DEPLOYMENT_MODE_ENV = "ZCODE_DEPLOYMENT_MODE" as const;
+/** 允许登录授权页使用 HTTP；只应由私有化构建的部署环境设置。 */
+export const ZCODE_ALLOW_INSECURE_AUTHORIZE_ENV = "ZCODE_ALLOW_INSECURE_AUTHORIZE" as const;
+/** 浏览器构建的授权页协议开关：只有私有化构建显式允许时为 true，官方构建恒为 false。 */
+export const ZCODE_ALLOW_INSECURE_AUTHORIZE: boolean =
+  typeof __ZCODE_ALLOW_INSECURE_AUTHORIZE__ !== "undefined"
+    ? __ZCODE_ALLOW_INSECURE_AUTHORIZE__
+    : false;
+
+/** Host 进程用运行时 env 判断部署形态；renderer 使用编译期常量 IS_PRIVATE_DEPLOYMENT。 */
+export function isPrivateDeploymentEnv(env: Record<string, string | undefined>): boolean {
+  return env[ZCODE_DEPLOYMENT_MODE_ENV]?.trim().toLowerCase() === "private";
+}
 export const ZCODE_APP_VERSION_ENV = "ZCODE_APP_VERSION" as const;
 export const ZCODE_BUILD_COMMIT_ID_ENV = "ZCODE_BUILD_COMMIT_ID" as const;
 /**

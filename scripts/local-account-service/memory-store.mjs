@@ -55,6 +55,9 @@ export function createMemoryAccountStore() {
       password_hash: passwordMaterial.hash,
       password_params: passwordMaterial.params,
       disabled: false,
+      tokenVersion: 0,
+      lastLoginAt: null,
+      createdBy: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -62,10 +65,45 @@ export function createMemoryAccountStore() {
     return toPublicAccount(record);
   };
 
+  const findById = (id) => {
+    for (const record of accounts.values()) {
+      if (record.id === id) {
+        return record;
+      }
+    }
+    return null;
+  };
+
+  const requireById = (id) => {
+    const record = findById(id);
+    if (!record) {
+      throw new AccountNotFoundError(id);
+    }
+    return record;
+  };
+
+  const findByUsername = (username) => accounts.get(normalizeUsername(username)) ?? null;
+
+  const writePassword = async (record, password) => {
+    const passwordCheck = validatePassword(password);
+    if (!passwordCheck.ok) {
+      throw new Error(passwordCheck.error);
+    }
+    const passwordMaterial = await hashPassword(password);
+    record.password_algo = passwordMaterial.algo;
+    record.password_salt = passwordMaterial.salt;
+    record.password_hash = passwordMaterial.hash;
+    record.password_params = passwordMaterial.params;
+    record.tokenVersion += 1;
+    record.updatedAt = new Date().toISOString();
+    return toPublicAccount(record);
+  };
+
   return {
     async ensureSchema() {},
-    async findByUsername(username) {
-      return accounts.get(normalizeUsername(username)) ?? null;
+    findByUsername,
+    async getById(id) {
+      return findById(id);
     },
     async listAccounts() {
       return [...accounts.values()]
@@ -75,29 +113,45 @@ export function createMemoryAccountStore() {
     async createAccount(input) {
       return createAccount(input);
     },
+    async markLogin(id) {
+      const record = requireById(id);
+      record.lastLoginAt = new Date().toISOString();
+    },
     async setDisabled(username, disabled) {
-      const record = accounts.get(normalizeUsername(username));
+      const normalized = normalizeUsername(username);
+      const record = accounts.get(normalized);
       if (!record) {
-        throw new AccountNotFoundError(normalizeUsername(username));
+        throw new AccountNotFoundError(normalized);
       }
       record.disabled = Boolean(disabled);
+      if (disabled) {
+        record.tokenVersion += 1;
+      }
+      record.updatedAt = new Date().toISOString();
+      return toPublicAccount(record);
+    },
+    async setDisabledById(id, disabled) {
+      const record = requireById(id);
+      record.disabled = Boolean(disabled);
+      if (disabled) {
+        record.tokenVersion += 1;
+      }
       record.updatedAt = new Date().toISOString();
       return toPublicAccount(record);
     },
     async updatePassword(username, password) {
-      const passwordCheck = validatePassword(password);
-      if (!passwordCheck.ok) {
-        throw new Error(passwordCheck.error);
-      }
       const record = accounts.get(normalizeUsername(username));
       if (!record) {
         throw new AccountNotFoundError(normalizeUsername(username));
       }
-      const passwordMaterial = await hashPassword(password);
-      record.password_algo = passwordMaterial.algo;
-      record.password_salt = passwordMaterial.salt;
-      record.password_hash = passwordMaterial.hash;
-      record.password_params = passwordMaterial.params;
+      return writePassword(record, password);
+    },
+    async updatePasswordById(id, password) {
+      return writePassword(requireById(id), password);
+    },
+    async bumpTokenVersion(id) {
+      const record = requireById(id);
+      record.tokenVersion += 1;
       record.updatedAt = new Date().toISOString();
       return toPublicAccount(record);
     },

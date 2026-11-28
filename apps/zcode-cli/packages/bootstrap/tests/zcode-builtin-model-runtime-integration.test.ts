@@ -8,14 +8,13 @@ import {
   ProviderConfigMap,
   ProviderConfigResolver,
   ProviderRegistry,
-  ZhipuAccountAccessConfig,
   type ProviderId,
 } from "@zcode/provider";
 import {
   NodeZCodeBuiltinProviderConfigSource,
   type ZCodeBuiltinProviderConfigSnapshot,
 } from "@zcode/provider-node";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ApiProviderModelRuntime } from "../src/app/provider-registry-model-runtime.js";
 
 const zcodeBuiltinProviderConfigFilePath = fileURLToPath(
@@ -34,21 +33,47 @@ beforeAll(async () => {
 afterAll(() => source.dispose());
 
 describe("真实 ZCode Built-in Config 到 Active Model", () => {
+  it("内置配置不包含 Z.AI / BigModel Provider", () => {
+    for (const templateId of [
+      "zai-api",
+      "zai-standard-api",
+      "bigmodel-api",
+      "bigmodel-standard-api",
+    ]) {
+      expect(zcodeBuiltin.providerTemplates.get(templateId)).toBeUndefined();
+    }
+    for (const providerId of [
+      "account:zai-individual-coding-plan",
+      "account:zai-team-coding-plan",
+      "account:zai-start-plan",
+      "account:zai-offpeak-idle-plan",
+      "account:zai-highspeed-card",
+      "account:bigmodel-individual-coding-plan",
+      "account:bigmodel-team-coding-plan",
+      "account:bigmodel-start-plan",
+      "account:bigmodel-offpeak-idle-plan",
+      "account:bigmodel-highspeed-card",
+    ]) {
+      expect(zcodeBuiltin.providers.get(providerId)).toBeUndefined();
+    }
+    expect(zcodeBuiltin.revision).toMatch(/^zcode-builtin:46:/u);
+  });
+
   it("API Key Personal Overlay 经 Registry 原样装配到 Adapter", () => {
-    const providerId = "zai-api";
-    const modelId = "glm-5.3";
+    const providerId = "deepseek";
+    const modelId = "deepseek-flash";
     const registry = resolveOneBuiltinProvider(providerId, {
       personalProviders: new ProviderConfigMap([
         [
           providerId,
           // 实例在创建时复制模板；Resolver 不会从已退场的 templateId 字段隐式继承。
           zcodeBuiltin.providerTemplates
-            .get("zai-api")!
+            .get(providerId)!
             .config.withPersonalModelIds([modelId])
             .overlay(
               new ProviderConfig({
                 group: "standard-personal",
-                access: new ApiKeyAccessConfig({ apiKey: "test-zai-api-key" }),
+                access: new ApiKeyAccessConfig({ apiKey: "test-deepseek-key" }),
               }),
             ),
         ],
@@ -69,83 +94,13 @@ describe("真实 ZCode Built-in Config 到 Active Model", () => {
       providerId,
       modelId,
       providerConfig: {
-        access: { type: "api-key", apiKey: "test-zai-api-key" },
+        access: { type: "api-key", apiKey: "test-deepseek-key" },
         api: {
-          type: zcodeBuiltin.providerTemplates.get("zai-api")?.config.api?.type,
-          baseUrl: zcodeBuiltin.providerTemplates.get("zai-api")?.config.api?.baseUrl,
+          type: zcodeBuiltin.providerTemplates.get(providerId)?.config.api?.type,
+          baseUrl: zcodeBuiltin.providerTemplates.get(providerId)?.config.api?.baseUrl,
         },
       },
     });
-  });
-
-  it("Account 约束 Built-in 成员后仍由 Personal Overlay 最后覆盖", () => {
-    const providerId = "account:zai-start-plan";
-    const modelId = "GLM-5.2";
-    const registry = resolveOneBuiltinProvider(providerId, {
-      accountProviders: new ProviderConfigMap([
-        [
-          providerId,
-          new ProviderConfig({
-            builtinModelIds: [modelId],
-            access: new ZhipuAccountAccessConfig({ entitled: true }),
-          }),
-        ],
-      ]),
-      personalProviders: new ProviderConfigMap([
-        [providerId, new ProviderConfig({ visibility: "hidden" })],
-      ]),
-    });
-    const capture = captureRuntime(registry);
-
-    capture.runtime.modelFactory({
-      selection: selectionWithHighestReasoning(registry, providerId, modelId),
-    });
-
-    expect(registry.getProvider(providerId)?.models.map(({ modelId: id }) => id)).toEqual([
-      modelId,
-    ]);
-    expect(capture.created[0]?.providerConfig).toMatchObject({
-      visibility: "hidden",
-      access: {
-        type: "zhipu-account",
-        accountType: "zai",
-        mode: "start-plan",
-      },
-    });
-    expect(capture.created[0]?.modelConfig).toBe(registry.getModel(providerId, modelId)?.config);
-  });
-
-  it("隐藏 Request Auth Provider 仍由普通 Registry 精确创建 Model", () => {
-    const providerId = "account:zai-offpeak-idle-plan";
-    const modelId = "GLM-5.3";
-    const registry = resolveOneBuiltinProvider(providerId, {
-      accountProviders: new ProviderConfigMap([
-        [
-          providerId,
-          new ProviderConfig({
-            access: new ZhipuAccountAccessConfig({ entitled: true }),
-          }),
-        ],
-      ]),
-    });
-    const capture = captureRuntime(registry);
-    const requestAuthSource = { resolve: vi.fn() };
-
-    capture.runtime.modelFactory({
-      selection: selectionWithHighestReasoning(registry, providerId, modelId),
-      requestDependencies: { requestAuth: { source: requestAuthSource } },
-    });
-
-    expect(registry.getView().providers[0]).toMatchObject({
-      providerId,
-      config: {
-        visibility: "hidden",
-        access: { type: "zhipu-account", accountType: "zai", mode: "off-peak" },
-      },
-    });
-    expect(capture.created[0]?.requestDependencies?.requestAuth?.source).toBe(requestAuthSource);
-    expect(capture.created[0]?.providerConfig).toBe(registry.getProvider(providerId)?.config);
-    expect(capture.created[0]?.modelConfig).toBe(registry.getModel(providerId, modelId)?.config);
   });
 });
 

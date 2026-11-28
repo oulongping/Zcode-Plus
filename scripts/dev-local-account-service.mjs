@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ZCode 本地账号服务入口（仅开发）。
+ * Zcode-Plus 本地账号服务入口（仅开发）。
  *
  * 契约、状态机和验收场景见 docs/oauth/local-account-service.md。
  * 只监听 loopback，账号密码只保存在本地 PostgreSQL。
@@ -8,6 +8,8 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
+  DEFAULT_ADMIN_PORT,
+  DEFAULT_ADMIN_PROTOCOL,
   DEFAULT_API_PORT,
   DEFAULT_AUTHORIZE_PORT,
   DEFAULT_WEB_DEV_ORIGIN,
@@ -16,6 +18,8 @@ import {
 } from "./local-account-service/server.mjs";
 
 export {
+  DEFAULT_ADMIN_PORT,
+  DEFAULT_ADMIN_PROTOCOL,
   DEFAULT_API_PORT,
   DEFAULT_AUTHORIZE_PORT,
   DEFAULT_WEB_DEV_ORIGIN,
@@ -45,6 +49,18 @@ export {
   readLocalAccountToken,
 } from "./local-account-service/tokens.mjs";
 export { createLocalAccountFlowStore } from "./local-account-service/flow-store.mjs";
+export { createPostgresAdminStore, hasPermission } from "./local-account-service/admin-store.mjs";
+export { createPostgresModelConfigStore } from "./local-account-service/model-config-store.mjs";
+export { createPostgresUsageStore } from "./local-account-service/usage-store.mjs";
+export { createSecretCipher, formatSecretHint } from "./local-account-service/secrets.mjs";
+export { createAdminService } from "./local-account-service/admin-service.mjs";
+export {
+  buildClientModelConfig,
+  computeEtag,
+  listGatewayModels,
+  resolveGatewayModel,
+  validateModelConfig,
+} from "./local-account-service/model-config-schema.mjs";
 
 function parsePort(value, label) {
   const port = Number(value);
@@ -64,6 +80,15 @@ function parseCliArgs(argv) {
         break;
       case "--authorize-port":
         options.authorizePort = parsePort(argv[++index], "--authorize-port");
+        break;
+      case "--admin-port":
+        options.adminPort = parsePort(argv[++index], "--admin-port");
+        break;
+      case "--admin-protocol":
+        options.adminProtocol = argv[++index];
+        break;
+      case "--no-admin":
+        options.enableAdmin = false;
         break;
       case "--host":
         options.apiHost = argv[++index];
@@ -92,7 +117,7 @@ function parseCliArgs(argv) {
 }
 
 function printUsage() {
-  console.log(`ZCode 本地账号服务（开发用）
+  console.log(`Zcode-Plus 本地账号服务（开发用）
 
 用法:
   pnpm dev:local-account [选项]
@@ -100,11 +125,14 @@ function printUsage() {
 选项:
   --api-port <port>        HTTP API 端口，默认 ${DEFAULT_API_PORT}
   --authorize-port <port>  HTTPS 授权页端口，默认 ${DEFAULT_AUTHORIZE_PORT}
+  --admin-port <port>      HTTPS 管理端端口，默认 ${DEFAULT_ADMIN_PORT}
+  --admin-protocol <p>     管理端协议 https/http，默认 ${DEFAULT_ADMIN_PROTOCOL}
   --host <host>            监听地址，默认 127.0.0.1
   --database-url <url>     PostgreSQL 连接串；默认读取 LOCAL_ACCOUNT_DATABASE_URL
   --cert-dir <dir>         证书目录，默认 .local-account
   --web-dev-origin <url>   dev:web 回调跳转地址，默认 ${DEFAULT_WEB_DEV_ORIGIN}；传空字符串关闭
   --no-registration        关闭授权页的网页注册入口
+  --no-admin               不启动管理端与网关（仅调试旧登录流程）
   -h, --help               显示帮助
 
 首次使用:
@@ -114,6 +142,11 @@ function printUsage() {
   export LOCAL_ACCOUNT_DATABASE_URL=postgres://zcode:zcode@127.0.0.1:5432/zcode_local_account
   pnpm dev:local-account:db:init
   pnpm dev:local-account:user add --username alice --name "Alice"
+  pnpm dev:local-account:user add --username admin --name "Admin" --role admin
+
+管理端:
+  浏览器打开服务启动时打印的 Admin 地址；自签名证书需要手动信任。
+  普通用户不会被允许登录管理端。
 
 推荐两个终端：
   1. pnpm dev:local-account
@@ -148,9 +181,13 @@ async function main() {
     return;
   }
 
-  console.log("ZCode 本地账号服务已启动（仅开发）");
+  console.log("Zcode-Plus 本地账号服务已启动（仅开发）");
   console.log(`  API:       ${service.apiOrigin}`);
   console.log(`  Authorize: ${service.authorizeOrigin}`);
+  if (service.adminOrigin) {
+    console.log(`  Admin:     ${service.adminOrigin}`);
+    console.log(`  Gateway:   ${service.apiOrigin}/gateway/v1`);
+  }
   if (service.database) {
     console.log(`  Database:  ${service.database}`);
   }

@@ -26,7 +26,7 @@ import {
 const TEST_ENV = {
   ZCODE_CREDENTIAL_SECRET: "bootstrap-test-secret",
   ZCODE_BUILTIN_PROVIDER_CONFIG_FILE: fileURLToPath(
-    new URL("../../../../../config/provider/zcode-builtin.json", import.meta.url),
+    new URL("./fixtures/zcode-builtin-account-providers.json", import.meta.url),
   ),
 };
 

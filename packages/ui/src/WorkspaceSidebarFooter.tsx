@@ -14,7 +14,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar.js";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
-import { Badge } from "@/components/ui/badge.js";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,19 +31,19 @@ import {
   Copy,
   PencilRuler,
   Globe,
-  Gift,
   LoaderCircle,
   LogInIcon,
   LogOut,
   Maximize,
   Palette,
   Settings,
+  Share2,
   User,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useOpenRewards } from "@/rewards/RewardsProvider.js";
+import { LocalAccountShareDialog } from "@/local-account-share/index.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
 import { useZCodeStore } from "@/store/StoreProvider.js";
@@ -71,7 +70,7 @@ function getSidebarProfileName(user?: UserInfo | null): string {
     return username;
   }
 
-  return "ZCode";
+  return "Zcode-Plus";
 }
 
 function getSidebarProfileBadge(
@@ -133,7 +132,7 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
 }) {
   const { intl } = useZCodeIntl();
   const platform = usePlatform();
-  const openRewards = useOpenRewards();
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const interfaceMode = useZCodeStore((state) => state.interfaceMode);
   const setInterfaceMode = useSetInterfaceModeWithTelemetry(platform, "app.profile");
   const zoomInShortcutLabel = useShortcutCommandLabel("zoomIn");
@@ -433,15 +432,12 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
               onUpgradeClick={onUpgradeClick}
             />
             {user ? (
-              <DropdownMenuItem onSelect={() => openRewards?.()} data-testid="rewards-menu-item">
-                <Gift className="size-4" />
-                {intl.formatMessage({ id: "rewards.menuTitle" })}
-                <Badge
-                  data-testid="rewards-reward-badge"
-                  className="-ml-0.5 h-auto border-0 px-1.5 py-0.5 text-ui-sm leading-none bg-[var(--color-plugin-paid-plan-badge)] text-[var(--color-plugin-paid-plan-badge-foreground)]"
-                >
-                  {intl.formatMessage({ id: "rewards.menuBadge" })}
-                </Badge>
+              <DropdownMenuItem
+                onSelect={() => setShareDialogOpen(true)}
+                data-testid="share-menu-item"
+              >
+                <Share2 className="size-4" />
+                {intl.formatMessage({ id: "share.menuTitle" })}
               </DropdownMenuItem>
             ) : null}
             {onLogin && !user ? (
@@ -487,6 +483,11 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
           </ControlHintTooltip>
         </div>
       </div>
+      <LocalAccountShareDialog
+        open={shareDialogOpen}
+        onOpenChange={setShareDialogOpen}
+        activeTaskId={activeTaskId}
+      />
     </footer>
   );
 });

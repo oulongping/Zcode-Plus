@@ -19,7 +19,7 @@ function signTokenData(data) {
 }
 
 export function createLocalAccountToken(options) {
-  const { userId, name, email, typ = "zcode", now = Date.now() } = options;
+  const { userId, name, email, typ = "zcode", now = Date.now(), tokenVersion = 0 } = options;
   const ttlSeconds = options.ttlSeconds ?? TOKEN_TTL_SECONDS;
   const issuedAt = Math.floor(now / 1000);
   const header = base64UrlJson({ alg: "HS256", typ: "JWT" });
@@ -28,6 +28,7 @@ export function createLocalAccountToken(options) {
     name,
     email,
     typ,
+    tv: tokenVersion,
     iat: issuedAt,
     exp: issuedAt + ttlSeconds,
   });
@@ -75,6 +76,7 @@ export function issueLocalAccountTokens(account, now = Date.now()) {
     name: account.displayName,
     email: account.email || `${account.username}@local.invalid`,
     now,
+    tokenVersion: account.tokenVersion ?? account.token_version ?? 0,
   };
   return {
     zcodeJwtToken: createLocalAccountToken({ ...base, typ: "zcode" }),

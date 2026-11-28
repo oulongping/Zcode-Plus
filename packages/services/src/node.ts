@@ -528,6 +528,15 @@ import { AccountProviderApiClient } from "./model-provider/accountProviderApiCli
 import { createAccountProjectTokenClient } from "./model-provider/accountProjectTokenClient.js";
 import { AccountProviderApiKeyResolver } from "./model-provider/accountProviderApiKeyResolver.js";
 import { createProviderConfigRuntime } from "./model-provider/providerConfigRuntime.js";
+import {
+  createLocalAccountModelConfigSync,
+  createLocalAccountQuotaProvider,
+  createLocalAccountShareProvider,
+} from "./local-account-model-sync/contract.js";
+import {
+  createFileLocalAccountUsageCursorStore,
+  createLocalAccountUsageSync,
+} from "./local-account-usage-sync/contract.js";
 import { fetchZCodeBuiltinRemoteRelease } from "./model-provider/zcodeBuiltinRemoteConfig.js";
 import {
   createProviderRuntimeFromConfigRuntime,
@@ -1791,6 +1800,28 @@ export function createLocalServices(options: {
     accountProviderCredentialStore,
     refreshAccountProviders: (reason: string) => accountProviderConfigSource.refresh(reason),
   });
+  // 本地账号管理端推送的模型配置由该同步器按供应商写入 local-gateway:<providerId>；
+  // 非本地账号环境会因 /api/v1/client/config 不可用而安全跳过。
+  const localAccountModelConfigSync = createLocalAccountModelConfigSync({
+    apiClient,
+    resolveEndpointOrigin: resolveCurrentZCodeEndpointOrigin,
+    loadZcodeJwtToken: () => credentialService.load("zcodejwttoken"),
+    personalRepository: providerConfigRuntime.personalRepository,
+    refreshProviders: (reason) => providerRuntime.registryService.refresh(reason),
+  });
+  // 设置页只读展示的本地账号额度；与模型同步共用 JWT、endpoint 与私有网络判定。
+  const localAccountQuotaProvider = createLocalAccountQuotaProvider({
+    apiClient,
+    resolveEndpointOrigin: resolveCurrentZCodeEndpointOrigin,
+    loadZcodeJwtToken: () => credentialService.load("zcodejwttoken"),
+  });
+  // 私有化部署分享面板：读取部署地址与注册开关。
+  const localAccountShareProvider = createLocalAccountShareProvider({
+    apiClient,
+    resolveEndpointOrigin: resolveCurrentZCodeEndpointOrigin,
+    loadZcodeJwtToken: () => credentialService.load("zcodejwttoken"),
+  });
+  providerProvisioningDisposers.push(() => localAccountModelConfigSync.stop());
   const sourceServerWorkspaceService =
     options.sourceServerWorkspaceService ?? createSourceServerWorkspaceService();
   // 官方 Server MCP 的凭证解析源。MCP 调用的身份头与 MCP 额度查询（/api/v1/mcp/usage）
@@ -2692,6 +2723,30 @@ export function createLocalServices(options: {
           options.taskRuntimeReporter?.onActiveSessionCountChanged?.({ runningTaskCount })
       : undefined,
   });
+  // 本地 Agent 的 model_usage 是网关之外的用量事实源：按完成时间游标增量上报，
+  // 管理端以 source=client 与网关 source=gateway 区分统计。
+  // managed Provider（local-gateway:*）已经过网关，必须跳过避免双计。
+  const localAccountUsageSync = createLocalAccountUsageSync({
+    apiClient,
+    resolveEndpointOrigin: resolveCurrentZCodeEndpointOrigin,
+    loadZcodeJwtToken: () => credentialService.load("zcodejwttoken"),
+    cursorStore: createFileLocalAccountUsageCursorStore(
+      join(resolveAppConfigDir(), "runtime", "local-account-usage-cursor.json"),
+    ),
+    getModelUsageEvents: async (params) => {
+      const load = zcodeAgentService.getModelUsageEvents;
+      if (!load) throw new Error("本地 Agent 不支持用量事件查询");
+      return await load.call(zcodeAgentService, params);
+    },
+  });
+  // 会话进入终态后立即补一轮，让管理端尽快看到用量；定时器仍负责兜底。
+  const disposeUsageTerminalTrigger = zcodeTaskIndexSyncer.onSessionTerminalEvent(() => {
+    localAccountUsageSync.trigger();
+  });
+  providerProvisioningDisposers.push(() => {
+    disposeUsageTerminalTrigger.dispose();
+    localAccountUsageSync.stop();
+  });
   // 自动归档只由这里的定时扫描触发（启动首轮 + 每小时 + 设置变更补扫）；readTree 与任务点击
   // 都不再执行 archiveInactive。判据仍排除 syncer 观察到的非终态会话，不为扫描启动 CLI。
   const taskAutoArchiveScheduler = createTaskAutoArchiveScheduler({
@@ -3076,6 +3131,8 @@ export function createLocalServices(options: {
         accountRequestAuthService,
         zcodeAgentService,
         officialMcpCredentialSource,
+        localAccountQuota: localAccountQuotaProvider,
+        localAccountShare: localAccountShareProvider,
       }),
     )
     .register(ICodingPlanSubscriptionService, codingPlanSubscriptionService)
@@ -3386,6 +3443,8 @@ export function createLocalServices(options: {
         configRevision: snapshot.sourceRevisions.config,
         providerCount: snapshot.registry.providers.length,
       });
+      localAccountModelConfigSync.start();
+      localAccountUsageSync.start();
     },
     (error: unknown) => {
       log.error("Provider 配置事实初始化失败", error);

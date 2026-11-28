@@ -87,6 +87,12 @@ export {
 export {
   ZCODE_ENV,
   ZCODE_PRODUCT_FLAVOR,
+  ZCODE_DEPLOYMENT_MODE,
+  IS_PRIVATE_DEPLOYMENT,
+  ZCODE_DEPLOYMENT_MODE_ENV,
+  ZCODE_ALLOW_INSECURE_AUTHORIZE_ENV,
+  ZCODE_ALLOW_INSECURE_AUTHORIZE,
+  isPrivateDeploymentEnv,
   ZCODE_APP_VERSION_ENV,
   ZCODE_BUILD_COMMIT_ID_ENV,
   ZCODE_CLIENT_LANGUAGE_ENV,
@@ -355,6 +361,9 @@ export * from "./web-remote-control-rpc-transport.js";
 export * from "./settings-sync.js";
 export * from "./uuid.js";
 export * from "./usage-stats.js";
+export * from "./usage-events/index.js";
+export * from "./local-account-quota/index.js";
+export * from "./local-account-share/index.js";
 export * from "./coding-plan-subscription.js";
 export * from "./forceUpdate.js";
 export * from "./intranetProbe.js";

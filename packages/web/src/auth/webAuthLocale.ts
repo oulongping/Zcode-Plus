@@ -1,3 +1,4 @@
+import { IS_PRIVATE_DEPLOYMENT } from "@zcode/shared";
 import type { WebOAuthProviderId } from "./browserOAuthCredentialRepo.js";
 
 type WebAuthLocale = "zh-CN" | "en-US";
@@ -29,7 +30,7 @@ const WEB_AUTH_COPY = {
     waiting: "等待授权完成",
     authorizationHint: "正在前往授权页面，授权完成后会自动返回。",
     cancelAction: "取消",
-    brand: "ZCode",
+    brand: "Zcode-Plus",
     loginTitle: "登录后继续使用 Web 远程控制",
     loginDescription: "请选择与电脑端相同的登录平台，并使用同一账号。",
     loginAction: {
@@ -52,7 +53,7 @@ const WEB_AUTH_COPY = {
     authorizationHint:
       "Opening the authorization page. You will return here automatically after authorizing.",
     cancelAction: "Cancel",
-    brand: "ZCode",
+    brand: "Zcode-Plus",
     loginTitle: "Sign In To Continue",
     loginDescription: "Choose the same sign-in provider and account as on your computer.",
     loginAction: {
@@ -69,6 +70,23 @@ const WEB_AUTH_COPY = {
   },
 } satisfies Record<WebAuthLocale, WebAuthPageCopy>;
 
+/** 私有化部署不指向官方账号，登录文案与入口统一改成企业账号。 */
+const PRIVATE_WEB_AUTH_COPY: Record<
+  WebAuthLocale,
+  { loginDescription: string; loginAction: string; loginRegion: string }
+> = {
+  "zh-CN": {
+    loginDescription: "使用企业账号登录，继续使用 Web 远控。",
+    loginAction: "使用企业账号继续",
+    loginRegion: "企业账号",
+  },
+  "en-US": {
+    loginDescription: "Sign in with your organization account to continue.",
+    loginAction: "Continue with organization account",
+    loginRegion: "Organization",
+  },
+};
+
 function resolveWebAuthLocale(language?: string): WebAuthLocale {
   const candidate =
     language ??
@@ -81,5 +99,16 @@ function resolveWebAuthLocale(language?: string): WebAuthLocale {
 }
 
 export function getWebAuthCopy(locale: WebAuthLocale = resolveWebAuthLocale()): WebAuthPageCopy {
-  return WEB_AUTH_COPY[locale];
+  const copy = WEB_AUTH_COPY[locale];
+  if (!IS_PRIVATE_DEPLOYMENT) {
+    return copy;
+  }
+  const privateCopy = PRIVATE_WEB_AUTH_COPY[locale];
+  return {
+    ...copy,
+    defaultRegion: "zai_cn",
+    loginDescription: privateCopy.loginDescription,
+    loginAction: { ...copy.loginAction, zai_cn: privateCopy.loginAction },
+    loginRegion: { ...copy.loginRegion, zai_cn: privateCopy.loginRegion },
+  };
 }

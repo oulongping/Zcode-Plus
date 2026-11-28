@@ -29,8 +29,10 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { renderOAuthProviderIcon } from "@/lib/oauthProviderIcon.js";
 import {
+  LOGIN_API_KEY_PROVIDER_CHOICES,
   buildLoginApiKeyDefaultModelPreferenceFromSelection,
   buildLoginApiKeySkipSettings,
+  resolveAvailableLoginApiKeyProviders,
   resolveLoginApiKeyDefaultProvider,
   resolveLoginApiKeyTemplateId,
   resolveLoginApiKeyProviderLabel,
@@ -60,18 +62,37 @@ export function LoginApiKeyForm({ onCancel, onSaved, onSkipped }: LoginApiKeyFor
   const providerSettingsRead = useProviderSettingsView();
   const providerSettingsView =
     providerSettingsRead.state.status === "ready" ? providerSettingsRead.state.view : null;
+  const providerTemplates = providerSettingsView?.providerTemplates ?? [];
 
-  const providerLabel = resolveLoginApiKeyProviderLabel(providerChoice);
-  const templateId = resolveLoginApiKeyTemplateId(providerChoice);
-  const templateAccess = providerSettingsView?.providerTemplates.find(
-    (template) => template.templateId === templateId,
-  )?.config.access;
+  const availableProviders = providerSettingsView
+    ? resolveAvailableLoginApiKeyProviders(providerTemplates.map((template) => template.templateId))
+    : [...LOGIN_API_KEY_PROVIDER_CHOICES];
+  const effectiveProviderChoice = availableProviders.includes(providerChoice)
+    ? providerChoice
+    : availableProviders[0];
+  const providerLabel = effectiveProviderChoice
+    ? resolveLoginApiKeyProviderLabel(effectiveProviderChoice)
+    : "";
+  const templateId = effectiveProviderChoice
+    ? resolveLoginApiKeyTemplateId(effectiveProviderChoice)
+    : undefined;
+  const templateAccess = providerTemplates.find((template) => template.templateId === templateId)
+    ?.config.access;
   const apiKeyUrl = isApiKeyAccess(templateAccess) ? templateAccess.apiKeyManagementUrl : undefined;
   // 用户已经输入或回填 API Key 后，右侧获取入口会挤占密码输入区域。
   const showApiKeyLink = shouldShowLoginApiKeyLink(apiKeyValue, apiKeyUrl ?? undefined);
 
   const saveApiKeyProvider = async () => {
     const apiKey = apiKeyValue.trim();
+    if (!effectiveProviderChoice || !templateId) {
+      setError(
+        intl.formatMessage(
+          { id: "login.apiKey.providerMissingError" },
+          { provider: "Z.ai / BigModel" },
+        ),
+      );
+      return;
+    }
     if (!apiKey) {
       setError(intl.formatMessage({ id: "login.apiKey.emptyError" }));
       return;
@@ -127,7 +148,9 @@ export function LoginApiKeyForm({ onCancel, onSaved, onSkipped }: LoginApiKeyFor
     try {
       // 跳过只表示用户确认当前 provider family 运行域，不能写入空 API Key
       // 或触发 API Key 登录成功事件，否则后续模型选择会误以为已有可用凭据。
-      await settingService.update(buildLoginApiKeySkipSettings(providerChoice, Date.now()));
+      await settingService.update(
+        buildLoginApiKeySkipSettings(effectiveProviderChoice ?? providerChoice, Date.now()),
+      );
       await onSkipped();
     } catch (skipError) {
       logger.error("[LoginEntry] 跳过 API Key 登录失败", {
@@ -149,6 +172,48 @@ export function LoginApiKeyForm({ onCancel, onSaved, onSkipped }: LoginApiKeyFor
 
   const busy = saving || skipping;
 
+  if (providerSettingsView && availableProviders.length === 0) {
+    return (
+      <div className="space-y-4">
+        <h2 className="text-ui-base font-medium text-foreground">
+          {intl.formatMessage({ id: "login.apiKey.title" })}
+        </h2>
+        <Alert variant="destructive" data-testid={TID_LOGIN_API_KEY_ERROR}>
+          <TriangleAlertIcon className="size-4" />
+          <AlertDescription>
+            {intl.formatMessage(
+              { id: "login.apiKey.providerMissingError" },
+              { provider: "Z.ai / BigModel" },
+            )}
+          </AlertDescription>
+        </Alert>
+        <div className="flex flex-col items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 w-fit min-w-50 px-6 text-ui-base font-medium"
+            size="lg"
+            data-testid={TID_LOGIN_API_KEY_CANCEL_BUTTON}
+            onClick={onCancel}
+          >
+            {intl.formatMessage({ id: "login.apiKey.cancel" })}
+          </Button>
+          <Button
+            type="button"
+            variant="link"
+            className="mt-0.5 h-7 w-fit text-ui-base text-foreground-subtle hover:text-foreground"
+            data-testid={TID_LOGIN_API_KEY_SKIP_BUTTON}
+            disabled={busy}
+            onClick={() => void skipApiKeyProvider()}
+          >
+            {skipping ? <LoaderCircle className="size-4 animate-spin" /> : null}
+            {intl.formatMessage({ id: "login.skip" })}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="space-y-2">
@@ -158,7 +223,7 @@ export function LoginApiKeyForm({ onCancel, onSaved, onSkipped }: LoginApiKeyFor
         <div className="space-y-2">
           <div>
             <Select
-              value={providerChoice}
+              value={effectiveProviderChoice ?? providerChoice}
               onValueChange={(value) => setProviderChoice(value as ApiKeyProviderChoice)}
               disabled={busy}
             >
@@ -174,24 +239,28 @@ export function LoginApiKeyForm({ onCancel, onSaved, onSkipped }: LoginApiKeyFor
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="end" className="rounded-lg">
-                <SelectItem
-                  value="zai"
-                  className="rounded-md"
-                  data-testid={testId(TID_LOGIN_API_KEY_PROVIDER_ITEM, "zai")}
-                >
-                  {renderOAuthProviderIcon(ZAI_PROVIDER_ID, "size-4")}
-                  {intl.formatMessage({ id: "login.apiKey.provider.zai" })}
-                </SelectItem>
-                <SelectItem
-                  value="bigmodel"
-                  className="rounded-md"
-                  data-testid={testId(TID_LOGIN_API_KEY_PROVIDER_ITEM, "bigmodel")}
-                >
-                  {renderOAuthProviderIcon(BIGMODEL_PROVIDER_ID, "size-4")}
-                  {intl.formatMessage({
-                    id: "login.apiKey.provider.bigmodel",
-                  })}
-                </SelectItem>
+                {availableProviders.includes("zai") ? (
+                  <SelectItem
+                    value="zai"
+                    className="rounded-md"
+                    data-testid={testId(TID_LOGIN_API_KEY_PROVIDER_ITEM, "zai")}
+                  >
+                    {renderOAuthProviderIcon(ZAI_PROVIDER_ID, "size-4")}
+                    {intl.formatMessage({ id: "login.apiKey.provider.zai" })}
+                  </SelectItem>
+                ) : null}
+                {availableProviders.includes("bigmodel") ? (
+                  <SelectItem
+                    value="bigmodel"
+                    className="rounded-md"
+                    data-testid={testId(TID_LOGIN_API_KEY_PROVIDER_ITEM, "bigmodel")}
+                  >
+                    {renderOAuthProviderIcon(BIGMODEL_PROVIDER_ID, "size-4")}
+                    {intl.formatMessage({
+                      id: "login.apiKey.provider.bigmodel",
+                    })}
+                  </SelectItem>
+                ) : null}
               </SelectContent>
             </Select>
           </div>

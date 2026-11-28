@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -23,6 +23,20 @@ const { version, zcodeCompatibility } = JSON.parse(
 ) as { version: string; zcodeCompatibility?: { minCompatibleVersion?: string } };
 const minCompatibleVersion = zcodeCompatibility?.minCompatibleVersion ?? version;
 
+// 与 Desktop 共用构建期配置入口：私有化部署的地址、部署模式与授权页协议开关必须同源，
+// 避免 Web 产物继续读官方默认值。见 docs/private-deployment.md。
+const { resolveBuildTimeConfig, createBuildTimeConfigDefines } = await import(
+  pathToFileURL(resolve(REPO_ROOT, "scripts/build-time-config.mjs")).href
+);
+const buildTimeConfig = await resolveBuildTimeConfig(process.env);
+const buildTimeConfigDefines = createBuildTimeConfigDefines(buildTimeConfig);
+// Web 只需要部署形态与授权协议开关；ARMS / 事件上报 / 自动更新是 Desktop 构建能力，
+// 不能因为内部私有默认配置存在就顺带开启 Web 遥测。
+const buildTimeDeploymentDefines = {
+  __ZCODE_DEPLOYMENT_MODE__: buildTimeConfigDefines.__ZCODE_DEPLOYMENT_MODE__,
+  __ZCODE_ALLOW_INSECURE_AUTHORIZE__: buildTimeConfigDefines.__ZCODE_ALLOW_INSECURE_AUTHORIZE__,
+};
+
 function resolveZCodeEnv(value: string | undefined): "test" | "production" {
   return value?.trim().toLowerCase() === "production" ? "production" : "test";
 }
@@ -31,7 +45,13 @@ export default defineConfig(({ mode }) => {
   // `.env*` 只提供链接常量；当前产品环境由启动脚本或 CI 注入 ZCODE_ENV。
   // 启动脚本通过 process.env 显式选择 test/production；它必须优先于 .env 文件，
   // 否则 share:test 可能被 mode 的旧配置误解析到错误 endpoint。
-  const env = { ...loadEnv(mode, REPO_ROOT, ""), ...process.env };
+  // 私有化构建的 deploymentEnv 来自 scripts/build-time-config.mjs 的同一份解析结果，
+  // 必须高于 .env 与普通进程环境，保证 Web 与 Desktop 指向同一控制面。
+  const env = {
+    ...loadEnv(mode, REPO_ROOT, ""),
+    ...process.env,
+    ...buildTimeConfig.deploymentEnv,
+  };
   const zcodeEnv = resolveZCodeEnv(env.ZCODE_ENV);
   const endpointEnv = {
     ...env,
@@ -110,6 +130,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     define: {
+      ...buildTimeDeploymentDefines,
       __ZCODE_VERSION__: JSON.stringify(
         resolveRemoteFrontendVersion(version, process.env.WEB_REMOTE_FRONTEND_VERSION),
       ),

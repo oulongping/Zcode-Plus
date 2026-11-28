@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { readFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfigFromFile } from "vite";
+import { pdfJsCMapsPlugin } from "../../ui/vite/pdfJsCMapsPlugin.js";
 
 describe("web Vite config", () => {
   afterEach(() => {
@@ -59,6 +60,18 @@ describe("web Vite config", () => {
     expect(result?.config.plugins?.some((plugin) => plugin.name === "zcode:pdfjs-cmaps")).toBe(
       true,
     );
+  });
+
+  it("serve 模式不调用 rollup emitFile（CMap 由 dev 中间件提供）", async () => {
+    const plugin = pdfJsCMapsPlugin();
+    const emitFile = vi.fn();
+    const configResolved = plugin.configResolved as (config: unknown) => void;
+    configResolved({ command: "serve" });
+    const buildStart = plugin.buildStart as (this: {
+      emitFile: typeof emitFile;
+    }) => Promise<void>;
+    await buildStart.call({ emitFile });
+    expect(emitFile).not.toHaveBeenCalled();
   });
 
   it("显式 ZCODE_ENV=production 时注入生产 ZAI OAuth 和 API 链接", async () => {
@@ -152,6 +165,27 @@ describe("web Vite config", () => {
     expect(result?.config.define).toMatchObject({
       "import.meta.env.VITE_ZCODE_BASE_URL": JSON.stringify("https://zcode.z.ai"),
       "import.meta.env.VITE_ZCODE_ENDPOINT_ORIGIN": JSON.stringify("https://zcode.z.ai"),
+    });
+  });
+
+  it("私有化构建注入自建控制面、部署模式与 HTTP 授权开关", async () => {
+    vi.stubEnv("ZCODE_ENV", "production");
+    vi.stubEnv("ZCODE_DEPLOYMENT_MODE", "private");
+    vi.stubEnv("ZCODE_BASE_URL", "http://zcode.intranet:8080");
+    vi.stubEnv("ZCODE_ALLOW_INSECURE_AUTHORIZE", "1");
+    const webRoot = resolve(import.meta.dirname, "..");
+    const result = await loadConfigFromFile(
+      { command: "build", mode: "production", isPreview: false, isSsrBuild: false },
+      resolve(webRoot, "vite.config.ts"),
+      webRoot,
+      "silent",
+    );
+
+    expect(result?.config.define).toMatchObject({
+      __ZCODE_DEPLOYMENT_MODE__: JSON.stringify("private"),
+      __ZCODE_ALLOW_INSECURE_AUTHORIZE__: JSON.stringify(true),
+      "import.meta.env.VITE_ZCODE_BASE_URL": JSON.stringify("http://zcode.intranet:8080"),
+      "import.meta.env.VITE_ZCODE_ENDPOINT_ORIGIN": JSON.stringify("http://zcode.intranet:8080"),
     });
   });
 });

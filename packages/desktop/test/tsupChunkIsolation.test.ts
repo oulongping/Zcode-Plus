@@ -199,6 +199,7 @@ describe("desktop tsup chunk isolation", () => {
       const defines = getDefines(entry);
       expect(defines).toHaveProperty("__ZCODE_ENV__");
       expect(defines).toHaveProperty("__ZCODE_PRODUCT_FLAVOR__");
+      expect(defines).toHaveProperty("__ZCODE_DEPLOYMENT_MODE__");
       expect(['"production"', '"preview"']).toContain(defines.__ZCODE_PRODUCT_FLAVOR__);
     }
   });
@@ -207,6 +208,12 @@ describe("desktop tsup chunk isolation", () => {
     expect(getDefines("main")).toHaveProperty("__ZCODE_PACKAGED_AGENT_TELEMETRY_ENV__");
     expect(getDefines("host")).not.toHaveProperty("__ZCODE_PACKAGED_AGENT_TELEMETRY_ENV__");
     expect(getDefines("preload")).not.toHaveProperty("__ZCODE_PACKAGED_AGENT_TELEMETRY_ENV__");
+  });
+
+  it("私有化部署环境只编译进 Main bundle", () => {
+    expect(getDefines("main")).toHaveProperty("__ZCODE_PACKAGED_DEPLOYMENT_ENV__");
+    expect(getDefines("host")).not.toHaveProperty("__ZCODE_PACKAGED_DEPLOYMENT_ENV__");
+    expect(getDefines("preload")).not.toHaveProperty("__ZCODE_PACKAGED_DEPLOYMENT_ENV__");
   });
 
   it("所有 tsup 子构建都应关闭 esbuild legal comments 输出", () => {

@@ -20,6 +20,10 @@ export function createCustomProviderNodeKey(id: string): string {
   return `custom:${id}`;
 }
 
+export function createManagedProviderNodeKey(id: string): string {
+  return `managed:${id}`;
+}
+
 export function resolveOAuthProviderIdByPreset(
   presetId: BuiltinModelProviderId,
 ): OAuthProviderId | null {

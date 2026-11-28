@@ -153,10 +153,13 @@ describe("process provider registry runtime", () => {
   });
   it("真实 Built-in 下完整状态跨协议往返；仅切 current 即更新 Worker 的有效选择", async () => {
     const root = await temporaryDirectory();
+    const builtinFixture = fileURLToPath(
+      new URL("./fixtures/zcode-builtin-account-providers.json", import.meta.url),
+    );
     const runtime = await startProcessProviderRegistryRuntime({
-      [ZCODE_BUILTIN_PROVIDER_CONFIG_FILE_ENV]: fileURLToPath(
-        new URL("../../../../../config/provider/zcode-builtin.json", import.meta.url),
-      ),
+      ZCODE_DATA_BASE_DIR: root,
+      [ZCODE_BUILTIN_PROVIDER_CONFIG_FILE_ENV]: builtinFixture,
+      ZCODE_BUILTIN_PROVIDER_BUNDLED_CONFIG_FILE: builtinFixture,
       [ZCODE_PERSONAL_PROVIDER_CONFIG_FILE_ENV]: join(root, "personal.json"),
     });
     const personal = "account:bigmodel-individual-coding-plan";

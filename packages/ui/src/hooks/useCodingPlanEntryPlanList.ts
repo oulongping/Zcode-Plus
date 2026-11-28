@@ -3,7 +3,11 @@ import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
 import { useServices } from "@/hooks/useServices.js";
 import { useZCodeStore } from "@/store/StoreProvider.js";
 import { useCodingPlanEntitlements } from "@/settings/model-provider-section/useCodingPlanEntitlements.js";
-import { BUILTIN_MODEL_PROVIDER_IDS, type EnterpriseCodingPlanPricingProduct } from "@zcode/shared";
+import {
+  BUILTIN_MODEL_PROVIDER_IDS,
+  isLocalAccountUserId,
+  type EnterpriseCodingPlanPricingProduct,
+} from "@zcode/shared";
 import { buildOwnedEntryPlanList } from "@/lib/codingPlanOwnedEntryPlans.js";
 import { resolveAccountProviderInspectionAccess } from "@/lib/accountProviderAccess.js";
 import { logger } from "@/logger.js";
@@ -20,6 +24,9 @@ export function useCodingPlanEntryPlanList(): CodingPlanEntryInventory {
   const loading = state.status === "loading";
   const { oauthService, codingPlanSubscriptionService } = useServices();
   const user = useZCodeStore((state) => state.user);
+  // 本地账号服务没有官方 Coding Plan 目录与购买接口；继续查询只会让常驻入口
+  // 显示“套餐查询失败”。本地账号直接视为无官方套餐，额度以本地账号服务为准。
+  const localAccount = isLocalAccountUserId(user?.id);
   // 不传当前选中的团队上下文，四种 Start/个人连接分别使用已有权益缓存。
   const { entitlements, refresh } = useCodingPlanEntitlements({
     providerSettingsView,
@@ -37,7 +44,7 @@ export function useCodingPlanEntryPlanList(): CodingPlanEntryInventory {
     generation: number;
   } | null>(null);
   useEffect(() => {
-    if (!providerSettingsView) return;
+    if (!providerSettingsView || localAccount) return;
     let cancelled = false;
     // 团队订阅以 authenticated pricing 为准，不用静态商品目录推断已购套餐。
     void Promise.all([
@@ -96,6 +103,7 @@ export function useCodingPlanEntryPlanList(): CodingPlanEntryInventory {
     generation,
     loading,
     refresh,
+    localAccount,
   ]);
   const sameIdentity = teams?.user === user && teams.view === providerSettingsView;
   const current = sameIdentity && teams.generation === generation;
@@ -123,8 +131,15 @@ export function useCodingPlanEntryPlanList(): CodingPlanEntryInventory {
   });
   const pending = loading || !current || missing.some((item) => item?.loading);
   const failed = !usableTeams || missing.length > 0;
-  const status =
-    state.status === "error" ? "error" : pending ? "loading" : failed ? "error" : "ready";
+  const status = localAccount
+    ? "ready"
+    : state.status === "error"
+      ? "error"
+      : pending
+        ? "loading"
+        : failed
+          ? "error"
+          : "ready";
   useEffect(() => {
     logger.debug("[purchaseTelemetry] 套餐入口查询状态", {
       status,
@@ -136,11 +151,11 @@ export function useCodingPlanEntryPlanList(): CodingPlanEntryInventory {
     status,
     retry,
     entryPlanList:
-      status === "ready"
-        ? buildOwnedEntryPlanList({
+      localAccount || status !== "ready"
+        ? ""
+        : buildOwnedEntryPlanList({
             snapshots: required.map((item) => item?.snapshot),
             teamProducts: teams?.sources.flatMap((source) => source.products ?? []) ?? [],
-          })
-        : "",
+          }),
   };
 }

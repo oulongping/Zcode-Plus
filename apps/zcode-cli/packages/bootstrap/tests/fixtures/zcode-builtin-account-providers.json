@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "config": {
+    "providerConfigRules": {
+      "templateRules": [],
+      "providerRules": [
+        {
+          "providerId": "account:zai-individual-coding-plan",
+          "config": {
+            "group": "zai-family",
+            "builtinModelIds": [
+              "GLM-5.3"
+            ],
+            "access": {
+              "type": "zhipu-account",
+              "accountType": "zai",
+              "mode": "individual-coding-plan"
+            },
+            "api": {
+              "type": "anthropic-messages",
+              "baseUrl": "https://provider.example.test/zai/api/anthropic"
+            }
+          }
+        },
+        {
+          "providerId": "account:bigmodel-individual-coding-plan",
+          "config": {
+            "group": "bigmodel-family",
+            "builtinModelIds": [
+              "GLM-5.3"
+            ],
+            "access": {
+              "type": "zhipu-account",
+              "accountType": "bigmodel",
+              "mode": "individual-coding-plan"
+            },
+            "api": {
+              "type": "anthropic-messages",
+              "baseUrl": "https://provider.example.test/bigmodel/api/anthropic"
+            }
+          }
+        },
+        {
+          "providerId": "account:zai-team-coding-plan",
+          "config": {
+            "group": "zai-family",
+            "builtinModelIds": [
+              "GLM-5.3"
+            ],
+            "access": {
+              "type": "zhipu-account",
+              "accountType": "zai",
+              "mode": "team-coding-plan"
+            },
+            "api": {
+              "type": "anthropic-messages",
+              "baseUrl": "https://provider.example.test/zai/api/anthropic"
+            }
+          }
+        },
+        {
+          "providerId": "account:bigmodel-team-coding-plan",
+          "config": {
+            "group": "bigmodel-family",
+            "builtinModelIds": [
+              "GLM-5.3"
+            ],
+            "access": {
+              "type": "zhipu-account",
+              "accountType": "bigmodel",
+              "mode": "team-coding-plan"
+            },
+            "api": {
+              "type": "anthropic-messages",
+              "baseUrl": "https://provider.example.test/bigmodel/api/anthropic"
+            }
+          }
+        }
+      ]
+    },
+    "modelConfigRules": {
+      "modelRules": [
+        {
+          "modelMatch": ".*",
+          "config": {
+            "enabled": true,
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsAudio": false,
+                "supportsPdf": false
+              },
+              "outputFormat": {
+                "supportsText": true
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "maxOutputTokens": {
+                "max": 128000
+              },
+              "reasoningLevel": {
+                "values": [
+                  "disabled",
+                  "enabled"
+                ],
+                "map": "{}"
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "GLM-5\\.3",
+          "config": {
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "disabled",
+                  "low",
+                  "high",
+                  "max"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "modelApiRules": [
+        {
+          "modelMatch": ".*",
+          "apiTypeMatch": "anthropic-messages",
+          "config": {
+            "optionSpecs": {
+              "reasoningLevel": {
+                "map": "reasoningLevel == \"disabled\"\n  ? {\n      \"thinking\": {\n        \"type\": \"disabled\"\n      }\n    }\n  : {\n      \"thinking\": {\n        \"type\": \"adaptive\"\n      },\n      \"output_config\": {\n        \"effort\": reasoningLevel == \"enabled\" ? \"high\" : reasoningLevel\n      }\n    }"
+              },
+              "maxOutputTokens": {
+                "map": "{'max_tokens': maxOutputTokens}"
+              }
+            }
+          }
+        }
+      ],
+      "providerSiteRules": [],
+      "templateModelRules": [],
+      "builtinProviderModelRules": [
+        {
+          "providerId": "account:zai-individual-coding-plan",
+          "modelId": "GLM-5.3",
+          "config": {
+            "enabled": true
+          }
+        },
+        {
+          "providerId": "account:bigmodel-individual-coding-plan",
+          "modelId": "GLM-5.3",
+          "config": {
+            "enabled": true
+          }
+        },
+        {
+          "providerId": "account:zai-team-coding-plan",
+          "modelId": "GLM-5.3",
+          "config": {
+            "enabled": true
+          }
+        },
+        {
+          "providerId": "account:bigmodel-team-coding-plan",
+          "modelId": "GLM-5.3",
+          "config": {
+            "enabled": true
+          }
+        }
+      ]
+    }
+  }
+}

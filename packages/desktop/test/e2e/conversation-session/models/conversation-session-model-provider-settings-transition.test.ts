@@ -165,7 +165,7 @@ async function openTeamPlanSettings() {
   await $(sel(TID_SETTINGS_PAGE)).waitForDisplayed({ timeout: 15000 });
   await clickTestIdByDom(testId(TID_SETTINGS_SECTION_NAV, "modelProvider"), { timeout: 15000 });
   // Bug 根因：按量 API 已在 Provider Template 切换中退出 Family 导航，旧 E2E
-  // 仍把已删除的 bigmodel-api Concrete Provider 当作账号连接入口。Family 的设置
+  // 仍把已删除的 Z.ai/BigModel Concrete Provider 当作账号连接入口。Family 的设置
   // 身份始终由 Account Provider 承载，连接方式切换必须从该正式导航项进入。
   await clickTestIdByDom(testId(TID_MODEL_PROVIDER_NAV_ITEM, BIGMODEL_ACCOUNT_NAV_KEY), {
     timeout: 30000,

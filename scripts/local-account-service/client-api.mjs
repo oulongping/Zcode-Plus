@@ -1,0 +1,325 @@
+/** Client API 增补：/api/v1/me、/client/config、/gateway/token、/usage/report。 */
+import { readLocalAccountToken } from "./tokens.mjs";
+import { readBearer, readJsonBody, sendJson } from "./http-utils.mjs";
+import { createOpaqueToken, hashToken } from "./ids.mjs";
+import { buildClientModelConfig, computeEtag } from "./model-config-schema.mjs";
+import { readClientDeviceInfo } from "./client-presence.mjs";
+import {
+  resolveEffectiveQuotaLimits,
+  resolvePeriodWindow,
+  resolveQuotaLimits,
+  utcDateString,
+} from "./quotas.mjs";
+
+const GATEWAY_TOKEN_TTL_MS = 15 * 60 * 1000;
+const USAGE_REPORT_MAX_EVENTS = 500;
+const USAGE_REPORT_BODY_LIMIT = 1024 * 1024;
+
+export const CLIENT_API_PATHS = new Set([
+  "/api/v1/me",
+  "/api/v1/me/quota",
+  "/api/v1/client/config",
+  "/api/v1/gateway/token",
+  "/api/v1/usage/report",
+]);
+
+function sendClientError(response, status, message) {
+  sendJson(response, status, { code: status, msg: message });
+}
+
+function readAccountIdFromToken(payload) {
+  const subject = typeof payload?.sub === "string" ? payload.sub : "";
+  return subject.startsWith("local-") ? subject.slice("local-".length) : subject;
+}
+
+async function resolveClientAccount(request, context, options = {}) {
+  const payload = readLocalAccountToken(readBearer(request), { now: context.now() });
+  if (!payload) {
+    return null;
+  }
+  const accountId = readAccountIdFromToken(payload);
+  if (!accountId) {
+    return null;
+  }
+  const account = await context.accountStore.getById(accountId);
+  if (!account || account.disabled) {
+    return null;
+  }
+  if (Number(payload.tv ?? 0) !== Number(account.tokenVersion ?? account.token_version ?? 0)) {
+    return null;
+  }
+  const device = readClientDeviceInfo(request);
+  if (device.deviceId && context.clientStore) {
+    if (await context.clientStore.isDeviceBlocked(device.deviceId)) {
+      return { blocked: true };
+    }
+    // 在线记录是观测数据：写入失败不能阻断鉴权后的业务请求（表由 ensureSchema 保证存在）。
+    try {
+      await context.clientStore.recordPresence({
+        accountId: account.id,
+        ...device,
+        usageReported: options.usageReported === true,
+      });
+    } catch {
+      // 忽略：下一轮客户端轮询会再次尝试记录。
+    }
+  }
+  return { account, payload };
+}
+
+function sendClientAuthError(response, resolved) {
+  if (resolved?.blocked) {
+    sendClientError(response, 403, "device_blocked");
+    return;
+  }
+  sendClientError(response, 401, "unauthorized");
+}
+
+async function resolveUserConfig(context, accountId) {
+  const access = await context.adminStore.getAccountAccess(accountId);
+  const effective = await context.modelConfigStore.resolveEffectiveConfig({
+    accountId,
+    roleIds: access.roles.map((role) => role.id),
+    organizationIds: access.organizations.map((organization) => organization.id),
+  });
+  return { access, effective };
+}
+
+export async function handleClientApiRequest({ request, response, url, context }) {
+  const method = request.method ?? "GET";
+
+  if (url.pathname === "/api/v1/me" && method === "GET") {
+    const resolved = await resolveClientAccount(request, context);
+    if (!resolved || resolved.blocked) {
+      sendClientAuthError(response, resolved);
+      return true;
+    }
+    const { access, effective } = await resolveUserConfig(context, resolved.account.id);
+    sendJson(response, 200, {
+      code: 0,
+      msg: "",
+      data: {
+        user: {
+          id: resolved.account.id,
+          user_id: resolved.account.userId,
+          username: resolved.account.username,
+          name: resolved.account.displayName,
+          email: resolved.account.email,
+        },
+        roles: access.roles,
+        permissions: access.permissions,
+        organizations: access.organizations,
+        model_config: effective
+          ? {
+              config_id: effective.config.id,
+              name: effective.config.name,
+              revision: effective.revision,
+              assignment_id: effective.assignment.id,
+              target_type: effective.assignment.targetType,
+              target_id: effective.assignment.targetId,
+            }
+          : null,
+        // 私有化部署的分享信息：部署地址与注册开关由服务端事实决定。
+        deployment: {
+          origin: context.apiOrigin,
+          registration_enabled: context.allowRegistration !== false,
+          registration_url: new URL("/register", context.apiOrigin).href,
+        },
+      },
+    });
+    return true;
+  }
+
+  if (url.pathname === "/api/v1/me/quota" && method === "GET") {
+    const resolved = await resolveClientAccount(request, context);
+    if (!resolved) {
+      sendClientError(response, 401, "unauthorized");
+      return true;
+    }
+    const { access } = await resolveUserConfig(context, resolved.account.id);
+    const personal = await context.quotaStore.getQuota("account", resolved.account.id);
+    const organizationId = access.primaryOrganizationId ?? null;
+    const organization = organizationId
+      ? await context.quotaStore.getQuota("organization", organizationId)
+      : null;
+    const effective = resolveEffectiveQuotaLimits({
+      roleLimits: resolveQuotaLimits(access.roles),
+      personal,
+      organization,
+    });
+    const window = resolvePeriodWindow(effective.period);
+    const [periodUsage, dailyTokens] = await Promise.all([
+      context.usageStore.getPeriodUsage([resolved.account.id], window.from, window.to),
+      context.usageStore.getDailyTotalTokens(resolved.account.id, utcDateString()),
+    ]);
+    const usage = {
+      window,
+      periodTokens: periodUsage.totalTokens,
+      periodCredits: periodUsage.credits,
+      dailyTokens,
+    };
+    const organizationName =
+      access.organizations.find((item) => item.id === organizationId)?.name ?? null;
+    sendJson(response, 200, {
+      code: 0,
+      msg: "",
+      data: {
+        effective: {
+          rpm_limit: effective.rpmLimit,
+          daily_token_limit: effective.dailyTokenLimit,
+          period: effective.period,
+          period_token_limit: effective.periodTokenLimit,
+          credit_limit: effective.creditLimit,
+        },
+        personal: personal
+          ? {
+              rpm_limit: personal.rpmLimit,
+              daily_token_limit: personal.dailyTokenLimit,
+              period_token_limit: personal.periodTokenLimit,
+              credit_limit: personal.creditLimit,
+            }
+          : null,
+        organization:
+          organization && organizationId
+            ? {
+                id: organizationId,
+                name: organizationName,
+                rpm_limit: organization.rpmLimit,
+                daily_token_limit: organization.dailyTokenLimit,
+                period: organization.period,
+                period_token_limit: organization.periodTokenLimit,
+                credit_limit: organization.creditLimit,
+              }
+            : null,
+        usage: {
+          window: usage.window,
+          period_tokens: usage.periodTokens,
+          period_credits: usage.periodCredits,
+          daily_tokens: usage.dailyTokens,
+        },
+      },
+    });
+    return true;
+  }
+
+  if (url.pathname === "/api/v1/client/config" && method === "GET") {
+    const resolved = await resolveClientAccount(request, context);
+    if (!resolved || resolved.blocked) {
+      sendClientAuthError(response, resolved);
+      return true;
+    }
+    const { effective } = await resolveUserConfig(context, resolved.account.id);
+    const config = effective
+      ? buildClientModelConfig({
+          configJson: effective.configJson,
+          revision: effective.revision,
+          source: {
+            type: "admin",
+            configId: effective.config.id,
+            configName: effective.config.name,
+            assignmentId: effective.assignment.id,
+            targetType: effective.assignment.targetType,
+            targetId: effective.assignment.targetId,
+          },
+          gatewayBaseUrl: context.apiOrigin,
+        })
+      : {
+          schemaVersion: 1,
+          revision: 0,
+          managed: false,
+          source: null,
+          defaults: null,
+          providers: [],
+          features: {},
+        };
+    const etag = computeEtag(config);
+    if ((request.headers["if-none-match"] ?? "").trim() === etag) {
+      response.writeHead(304, { etag, "cache-control": "no-store" });
+      response.end();
+      return true;
+    }
+    sendJson(response, 200, { code: 0, msg: "", data: { config, etag } }, { etag });
+    return true;
+  }
+
+  if (url.pathname === "/api/v1/gateway/token" && method === "POST") {
+    const resolved = await resolveClientAccount(request, context);
+    if (!resolved || resolved.blocked) {
+      sendClientAuthError(response, resolved);
+      return true;
+    }
+    const token = createOpaqueToken("zgw_");
+    const record = await context.adminStore.createGatewayToken({
+      accountId: resolved.account.id,
+      tokenHash: hashToken(token),
+      ttlMs: GATEWAY_TOKEN_TTL_MS,
+    });
+    sendJson(response, 200, {
+      code: 0,
+      msg: "",
+      data: {
+        token,
+        token_type: "Bearer",
+        expires_at: record.expiresAt,
+        base_url: `${context.apiOrigin}/gateway/v1`,
+      },
+    });
+    return true;
+  }
+
+  if (url.pathname === "/api/v1/usage/report" && method === "POST") {
+    const resolved = await resolveClientAccount(request, context, { usageReported: true });
+    if (!resolved || resolved.blocked) {
+      sendClientAuthError(response, resolved);
+      return true;
+    }
+    let body;
+    try {
+      body = await readJsonBody(request, { maxBytes: USAGE_REPORT_BODY_LIMIT });
+    } catch {
+      sendClientError(response, 400, "请求体不合法");
+      return true;
+    }
+    const events = Array.isArray(body.events) ? body.events : null;
+    if (!events || events.length === 0 || events.length > USAGE_REPORT_MAX_EVENTS) {
+      sendClientError(response, 400, `events 必须是 1-${USAGE_REPORT_MAX_EVENTS} 条`);
+      return true;
+    }
+    const normalized = [];
+    for (let index = 0; index < events.length; index += 1) {
+      const event = events[index];
+      if (
+        !event ||
+        typeof event !== "object" ||
+        typeof event.idempotencyKey !== "string" ||
+        !event.idempotencyKey.trim() ||
+        typeof event.providerId !== "string" ||
+        !event.providerId.trim() ||
+        typeof event.modelId !== "string" ||
+        !event.modelId.trim()
+      ) {
+        sendClientError(response, 400, `events[${index}] 字段不完整`);
+        return true;
+      }
+      normalized.push({
+        ...event,
+        accountId: resolved.account.id,
+        source: "client",
+        idempotencyKey: event.idempotencyKey.trim(),
+      });
+    }
+    const result = await context.usageStore.recordUsageEvents(normalized);
+    sendJson(response, 200, {
+      code: 0,
+      msg: "",
+      data: {
+        batch_id: body.batchId ?? null,
+        accepted: result.accepted,
+        duplicates: result.duplicates,
+      },
+    });
+    return true;
+  }
+
+  return false;
+}

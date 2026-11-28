@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { registerProviderAppIconCases } from "./provider-app-icon-cases.mjs";
 
 export function registerProviderPresentationCases(getEnvironment) {
-  registerProviderAppIconCases(getEnvironment);
   for (const [width, locale, theme] of [
     [390, "zh-CN", "light"],
     [1200, "en-US", "dark"],

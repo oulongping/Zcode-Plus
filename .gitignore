@@ -80,3 +80,11 @@ __pycache__/
 
 # CR-01：afterPack 生成的 NSIS helper define，按架构命名，不得入库
 packages/desktop/build/generated/
+
+# 本地临时文件与工具产物，不得入库：
+# 根目录临时文件（形如 _tmp_<pid>_<hash>，调试/工具留下的空文件或草稿）
+/_tmp_*
+# tsup 加载 TS 配置时自动生成的打包副本（tsup.config.bundled_<hash>.mjs）
+**/tsup.config.bundled_*.mjs
+# HTML 分享/预览工具生成的产物目录
+.trae-html-share-packages/
