@@ -59,7 +59,7 @@ git remote add upstream https://github.com/zai-org/ZCode.git
 pnpm sync:upstream
 ```
 
-脚本会检查工作区、fetch 上游 `main` 与标签，把本地 `main` 快进到上游并推送到 `origin`；只允许快进，不会把官方提交合并进 release 分支。常用参数：
+脚本随私有化 release 分支提供，请在 `release/<版本>` 分支上运行。它会检查工作区、fetch 上游 `main` 与标签，把本地 `main` 快进到上游并推送到 `origin`；只允许快进，不会把官方提交合并进 release 分支。常用参数：
 
 - `--no-push`：只 fetch 并更新本地 `main`，不推送
 - `--remote ghfast`：通过镜像拉取上游

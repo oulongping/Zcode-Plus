@@ -238,7 +238,7 @@ After upstream updates:
 pnpm sync:upstream
 ```
 
-The script checks the worktree, fetches upstream `main` and tags, fast-forwards local `main`, and pushes it to `origin`. It only allows fast-forwards and never merges upstream commits into a release branch. Useful flags:
+The script ships with the private release branch, so run it from `release/<version>`. It checks the worktree, fetches upstream `main` and tags, fast-forwards local `main`, and pushes it to `origin`. It only allows fast-forwards and never merges upstream commits into a release branch. Useful flags:
 
 - `--no-push`: fetch and update local `main` without pushing
 - `--remote ghfast`: fetch through the mirror
