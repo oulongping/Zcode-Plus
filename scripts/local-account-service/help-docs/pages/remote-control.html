@@ -1,0 +1,70 @@
+<div><span>核心功能</span></div>
+<h1 id="remote-control">Remote Control<span></span></h1>
+<p><strong>Remote Control</strong> 让你在手机浏览器中查看并操作电脑上的 ZCode：选择电脑、查看任务、继续对话、创建项目和任务，以及使用文件、终端和审查面板。任务仍由所选电脑及其接入的环境执行，手机负责发出操作并显示结果。</p>
+<p>Remote Control 可以和<a href="/help/docs/remote-development">远程开发</a>组合使用：桌面端 ZCode 先接入服务器、WSL 或 Docker，手机再通过这台电脑访问对应项目。手机页面不会另外启动一套独立的 Agent。</p>
+<h2 id="when-to-use">功能概览<span></span></h2>
+<div><table><thead><tr><th>功能</th><th>用途</th></tr></thead><tbody><tr><td><strong>选择电脑</strong></td><td>列出当前账号下的电脑，选择在线的一台接入</td></tr><tr><td><strong>查看任务</strong></td><td>浏览与桌面共用的项目和任务侧栏，按四种视图筛选</td></tr><tr><td><strong>继续对话</strong></td><td>打开已有任务，补充要求并跟进 ZCode Agent 的执行</td></tr><tr><td><strong>创建任务和项目</strong></td><td>新建任务；在已接入的设备上创建项目、选择目录</td></tr><tr><td><strong>文件、终端、审查</strong></td><td>在会话的侧边抽屉中查看文件、运行命令、检查代码变更</td></tr></tbody></table></div>
+<h2 id="prerequisites">连接前准备<span></span></h2>
+<ul>
+<li>电脑和手机登录 <strong>同一个 ZCode 账号</strong>。手机登录页上选择的 <strong>账号区域</strong>（<strong>中国</strong> 或 <strong>全球</strong>）要与电脑端一致。</li>
+<li>电脑上保持 ZCode 运行、网络可用。首次使用请先在桌面端完成模型配置。</li>
+<li>要访问远程项目，需要先在桌面端接入相应设备，见<a href="/help/docs/remote-development">远程开发</a>。</li>
+</ul>
+<p>远控采用账号配对。二维码和链接只用于定位电脑，不是免登录的访问凭证；拿到链接但没有登录同一账号，不能因此获得控制权限。</p>
+<p>ZCode 官方的手机远控是在手机浏览器中打开的网页，不需要安装 App。第三方开发的手机 App 不是官方远控，遇到问题时请先确认使用的是官方网页入口。</p>
+<div><div><div><ol><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg>手机浏览器</span><span>登录同一账号，扫码或选择电脑</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg>桌面端 ZCode</span><span>保持运行并已开启远控</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>项目</span><span>本机项目，或已接入的远端项目</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>原任务继续</span><span>在电脑上执行，结果回到手机</span></div></li></ol></div><div><span>二维码和链接只用来定位电脑，不是免登录凭证；没登录同一账号拿不到控制权限</span></div></div></div>
+<h2 id="phone-qr">扫码连接与选择电脑<span></span></h2>
+<ol>
+<li>点击桌面端左下角的手机图标，打开 <strong>移动端远程控制</strong>。未登录时先按提示登录；已开启时面板会显示当前连接状态。</li>
+<li>用手机相机扫描二维码，或点击 <strong>复制链接</strong>，在手机浏览器中打开。</li>
+<li>手机未登录时，页面显示“登录后继续使用 Web 远程控制”。选择与电脑端相同的 <strong>账号区域</strong>，点击 <strong>通过浏览器授权登录</strong>，在新打开的标签页里完成授权，页面会自动返回并继续连接。</li>
+<li>连接完成后进入任务首页，选择需要的项目或任务。</li>
+</ol>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/desktop-panel-cn.webp" alt="移动端远程控制面板：左侧是连接状态、停止、复制链接和二维码，右侧是微信、飞书、Lark、Telegram 的 Bot Channel 入口和机器人管理"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span><span></span><span>4</span></span></span></span></span>
+<p><span><b>1</b>连接状态</span><span><b>2</b>停止：结束远控访问</span><span><b>3</b>复制链接</span><span><b>4</b>Bot Channel 入口与机器人管理</span></p>
+<p>请使用自己桌面端当前显示的二维码或链接。文档配图里的二维码、电脑和项目名称都是示例，图中二维码不能扫码接入。</p>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/mobile-select-cn.webp" alt="手机端选择电脑页面：当前账号和切换按钮、在线与离线的电脑列表、右上角刷新按钮，底部提示没看到电脑时登录同一账号并开启远程控制后刷新"/></span></div><div><p>你也可以从远控页面进入 <strong>选择电脑</strong>。列表按 <strong>在线</strong> 和 <strong>离线</strong> 展示当前账号下的电脑，选择在线的电脑即可连接；同一台电脑有多个连接时，先选择具体连接。没看到目标电脑时，确认它已登录同一账号并开启远控，再点击右上角的刷新。</p><p>再次打开远控页面时，如果上次使用的电脑仍在线，可能会直接恢复连接。要换电脑，点击任务首页顶部的当前电脑行，进入 <strong>选择电脑</strong>。这里切换的是远控目标；账号不一致时，使用电脑列表上的 <strong>切换</strong> 切换账号。</p></div></div></div>
+<p>桌面面板右侧另有微信、飞书、Lark 和 Telegram 的 <a href="/help/docs/bot-channel">Bot Channel</a> 入口，底部是 <strong>机器人管理</strong>。浏览器扫码远控不需要先配置机器人；需要通过聊天工具访问时，再配置对应的 Bot Channel。</p>
+<h2 id="control">使用手机任务首页<span></span></h2>
+<h3 id="mobile-home">任务首页与筛选视图<span></span></h3>
+<p>任务首页与桌面端共用项目和任务侧栏。顶部显示当前电脑，下方是 <strong>新建任务</strong>、搜索和 <strong>筛选视图</strong>，可以浏览置顶任务、项目和普通任务。任务列表中的未读、执行中或需要处理等状态，帮助你找到下一步要看的内容。</p>
+<p><strong>筛选视图</strong> 提供四种方式，当前视图后面带勾：</p>
+<ul>
+<li><strong>按项目</strong>：任务归在各自的项目下。</li>
+<li><strong>按分组</strong>：按你在桌面端建的任务分组展示。</li>
+<li><strong>最近更新</strong>：按更新时间排列任务。</li>
+<li><strong>按未读</strong>：只列出有未读消息的任务。</li>
+</ul>
+<h3 id="mobile-create">新建任务<span></span></h3>
+<p>点击顶部的 <strong>新建任务</strong>，或项目中的新建入口，进入草稿页。确认输入框上方的项目后，输入要求并发送。模型与权限选项以当前页面实际可用的为准。远程项目还没连接时，先完成重连。</p>
+<div><div><span><span>任务首页与筛选视图</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/mobile-home-cn.webp" alt="手机任务首页：顶部当前电脑、新建任务，任务列表右上角的筛选视图菜单展开，列出按项目（已勾选）、按分组、最近更新、按未读"/></span></span></span><span><span>新任务页：发送前检查项目、模型和权限</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/mobile-create-cn.webp" alt="手机新任务页：输入框上方是项目选择，输入框下方是权限模式和模型选择，右侧是发送按钮"/></span></span></span></div></div>
+<h3 id="mobile-project">创建项目与选择文件夹<span></span></h3>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/mobile-folder-cn.webp" alt="手机端选择文件夹弹层：当前电脑的 ~/projects 路径和其中的项目文件夹、跳转、显示隐藏目录、返回上级、取消和选择文件夹"/></span></div><div><p>点击 <strong>项目</strong> 旁的 <strong>新项目</strong>，选择已接入的设备和源文件夹，再创建项目；已有项目可以通过 <strong>添加到侧栏</strong> 恢复。手机可以在已有设备的权限范围内浏览并选择目录，不限于桌面端已经打开的那几个目录。</p></div></div></div>
+<h3 id="mobile-chat">继续会话<span></span></h3>
+<p>点击已有任务进入会话页，查看回复、执行过程和结果，在底部输入框继续输入。执行期间的补充要求按当前交互模式处理；出现权限请求或问题时，在对应卡片中回应。会话内的停止按钮只中止当前任务的生成。</p>
+<p>点击左上角的返回按钮回到任务首页。手机上选择的任务不会强制桌面端切换到同一个任务。</p>
+<h2 id="side-panel">文件、终端、审查与设置<span></span></h2>
+<p>在会话中点击右上角的侧边面板按钮，会打开覆盖式抽屉。<strong>新标签页</strong> 提供 <strong>文件</strong>、<strong>终端</strong> 和 <strong>审查</strong> 入口：选择文件查看内容，在终端运行命令并查看输出，或检查代码变更与差异。抽屉可以收起，回到会话继续操作。</p>
+<div><div><span><span>会话页</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/mobile-chat-cn.webp" alt="手机端会话页：任务会话标题、主题按钮、已有的对话和回复、侧边面板入口和底部输入区"/></span></span></span><span><span>侧边抽屉：文件、终端、审查</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/mobile-drawer-cn.webp" alt="手机端侧边抽屉的新标签页：文件、终端、审查三个入口，各带打开按钮"/></span></span></span></div></div>
+<p>这些操作作用于当前项目实际的运行环境：</p>
+<div><table><thead><tr><th>项目类型</th><th>执行位置</th></tr></thead><tbody><tr><td>本机</td><td>所选电脑</td></tr><tr><td>SSH</td><td>对应的远程主机</td></tr><tr><td>WSL</td><td>对应的 WSL 发行版</td></tr><tr><td>Docker</td><td>对应的容器</td></tr></tbody></table></div>
+<p>执行命令或修改文件前，先核对当前项目和设备。</p>
+<p>手机首页底部也有设置入口，可以访问当前允许的模型及 Agent 配置，各设置页以实际开放的范围为准；<strong>远程设备</strong> 管理和 <strong>数据同步</strong> 仍在桌面端操作。会话右上角可以选择主题，手机浏览器的主题偏好与桌面端主题相互独立。</p>
+<h2 id="security">连接管理与恢复<span></span></h2>
+<div><table><thead><tr><th>操作或情况</th><th>当前行为</th></tr></thead><tbody><tr><td>关闭桌面远控面板</td><td>只收起面板，远控保持启用。</td></tr><tr><td>桌面面板点击 <strong>停止</strong></td><td>结束远控访问，并清除自动恢复的启用意图。需要再次使用时，重新开启远控。</td></tr><tr><td>会话内点击停止生成</td><td>中止当前任务的生成；与停止远控访问是两回事。</td></tr><tr><td>桌面应用退出或电脑休眠</td><td>手机暂时失去访问入口。恢复电脑、应用和网络后再连接；这不等于远端任务一定停止。</td></tr><tr><td>应用重启前远控处于开启状态</td><td>登录和工作区恢复后可以自动恢复远控，不需要每次都重新开关。</td></tr><tr><td>手机切到后台或网络短暂变化</td><td>页面会尝试恢复连接并重新同步；仍然失败时，按页面提示重试或选择其他设备。</td></tr><tr><td>同一远控连接被另一部手机或另一个标签页占用</td><td>同一连接同时只保留一个手机控制端。关闭多余页面，再在要使用的页面重试。</td></tr></tbody></table></div>
+<p>遇到问题时，根据页面提示登录、重试、选择电脑，或在桌面端恢复远控。链接打不开或提示失效时，从当前桌面端的面板重新扫码或复制链接。手机已连接时，桌面面板上会出现 <strong>拉取手机日志</strong> 按钮，反馈连接问题前可以用它取回手机端的日志。</p>
+<div><table><thead><tr><th>遇到的问题</th><th>建议操作</th></tr></thead><tbody><tr><td>账号不匹配，或无权连接目标电脑</td><td>确认两端账号及渠道一致，必要时切换账号；也可以选择当前账号下的其他电脑。</td></tr><tr><td>电脑离线或未开启远控</td><td>恢复电脑和 ZCode，打开远控后刷新电脑列表。</td></tr><tr><td>电脑已连上，但远程项目未连接</td><td>在项目上对已有连接发起重连。需要补充凭据、安装或更新时，回到桌面端处理。</td></tr><tr><td>页面持续显示连接失败</td><td>检查网络和桌面端状态，按提示重试；需要时选择其他设备，或从当前桌面重新复制链接。</td></tr></tbody></table></div>
+<h2 id="limits">能力边界<span></span></h2>
+<ul>
+<li>手机可以创建任务、在已接入的设备上创建项目和选择目录、继续会话，并使用已开放的文件、终端和审查功能。</li>
+<li>新增 SSH、WSL、Docker 连接和管理远端服务，仍在桌面端完成。</li>
+<li>可用的设备和项目由当前所连的桌面端提供，不代表可以访问账号下所有电脑上的任意文件。</li>
+<li>远控始终需要桌面电脑作为手机的访问入口。远端任务可以在桌面端离线后继续执行，但手机无法绕过离线的桌面直接接入远端服务。</li>
+</ul>
+<h2 id="faq">常见问题<span></span></h2>
+<h3 id="mobile-remote-workspace">手机能新建远程连接吗？<span></span></h3>
+<p>不能。新增 SSH、WSL 或 Docker 连接需要在桌面端完成。对于桌面端已接入、但当前未连接的远程项目，可以在手机上发起重连；需要补充凭据、安装或更新时，仍要回到桌面端处理。</p>
+<h3 id="mobile-open-any">手机能打开桌面端没开过的目录吗？<span></span></h3>
+<p>可以在已接入设备的权限范围内浏览目录并创建项目，见<a href="#mobile-project">创建项目与选择文件夹</a>。手机不能访问当前桌面端没有接入的电脑或环境。</p>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/bot-channel"><div><h4>Bot Channel</h4></div><p>通过微信、飞书等聊天工具长期访问 ZCode。</p></a><a href="/help/docs/remote-development"><div><h4>远程开发</h4></div><p>通过 SSH、WSL 或 Docker 接入设备，再在设备上创建项目。</p></a></div>

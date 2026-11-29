@@ -1,0 +1,75 @@
+<div><span>核心功能</span></div><h1 id="commands">Command<span></span></h1>
+<p>命令（Command）用于把常用的提示词保存下来，在输入框中输入 <code>/</code> 即可快速调用。将代码评审、提交说明、文件讲解、发版检查等重复使用的任务沉淀为命令后，ZCode Agent 每次都会按同一套要求执行。</p>
+<p><span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-commands/commands-cn.webp" alt="命令设置页：按范围查看命令，已安装命令可启用或停用"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span></span></span></span></span></p>
+<p><span><b>1</b>切换查看范围</span><span><b>2</b>导入、刷新与新建</span><span><b>3</b>启用或停用</span></p>
+<blockquote>
+<p><strong>入口</strong>：打开 <strong>设置 → 命令</strong>。</p>
+</blockquote>
+<hr/>
+<h2 id="manage">管理命令<span></span></h2>
+<p>命令页面顶部可切换查看范围：<strong>用户</strong> 范围下的命令对所有项目生效，切换到某个 <strong>工作区</strong> 后可查看该项目专属的命令。列表按来源分组展示：</p>
+<ul>
+<li><strong>已安装</strong>：由你创建或导入的命令，可通过开关启用或停用。停用后，该命令不会出现在对话的 <code>/</code> 菜单中。</li>
+<li><strong>插件提供的命令</strong>：按所属插件分组展示，随插件一同启用或停用，请在 <a href="/help/docs/plugin#manage">插件管理</a> 中操作。</li>
+</ul>
+<p>可通过搜索框按名称、描述或提示词内容查找命令。点击已安装的命令可进入编辑页修改描述、参数提示和提示词；删除命令的入口也位于编辑页中。</p>
+<hr/>
+<h2 id="create-command">新建命令<span></span></h2>
+<p>在命令页面点击 <strong>新建</strong>，填写以下内容后点击 <strong>保存</strong>：</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-commands/new-cn.webp" alt="新建命令编辑页：名称、作用域、描述、参数提示和提示词"/></span></span></span>
+<div><table><thead><tr><th>字段</th><th>说明</th></tr></thead><tbody><tr><td><strong>名称</strong></td><td>命令名，保存后通过 <code>/命令名</code> 调用。仅支持字母、数字、连字符和下划线，长度 1–50 个字符</td></tr><tr><td><strong>作用域</strong></td><td>选择保存到 <strong>用户</strong>（所有项目可用）或某个 <strong>工作区</strong>（仅该项目可用）</td></tr><tr><td><strong>描述</strong></td><td>可选，显示在 <code>/</code> 菜单中的简短说明</td></tr><tr><td><strong>参数提示</strong></td><td>可选，提示调用时需要补充的参数，例如 <code>&lt;file-path&gt;</code></td></tr><tr><td><strong>提示词</strong></td><td>调用命令时发送给 ZCode Agent 的内容</td></tr></tbody></table></div>
+<h3 id="command-file">命令文件<span></span></h3>
+<p>每个命令保存为一个 Markdown 文件，文件名即命令名：</p>
+<div><table><thead><tr><th>范围</th><th>位置</th></tr></thead><tbody><tr><td>用户级（所有项目可用）</td><td><code>~/.zcode/commands/&lt;命令名&gt;.md</code></td></tr><tr><td>项目级（仅当前项目可用）</td><td><code>&lt;项目目录&gt;/.zcode/commands/&lt;命令名&gt;.md</code></td></tr></tbody></table></div>
+<p>ZCode 同时兼容 <code>.agents/commands</code> 目录。也可以直接编写命令文件，保存后在命令页点击刷新即可：</p>
+<pre><code>---
+description: 讲解指定文件的结构、关键逻辑与依赖关系
+argument-hint: &lt;file-path&gt;
+---
+
+阅读 $1，说明它的整体结构、关键逻辑和对外依赖，并指出值得注意的实现细节。
+</code></pre>
+<p>提示词中可以使用以下写法引用调用时传入的参数：</p>
+<div><table><thead><tr><th>写法</th><th>含义</th></tr></thead><tbody><tr><td><code>$ARGUMENTS</code></td><td>命令后输入的全部参数</td></tr><tr><td><code>$1</code>、<code>$2</code> …</td><td>按位置取第 1、第 2 个参数，带空格的参数可用引号括起</td></tr><tr><td><code>!`命令`</code></td><td>发送前在工作区中执行该命令，并把输出插入提示词，例如 <code>!`git diff --stat`</code></td></tr></tbody></table></div>
+<p>如果提示词中没有使用参数占位，调用时输入的参数会附加在提示词末尾。</p>
+<p>以一个 <code>explain-file</code> 命令为例，输入 <code>/explain-file src/app.ts</code> 后，ZCode 会先替换参数、执行 <code>!`…`</code> 里的命令，再把展开后的提示词发给 ZCode Agent：</p>
+<div><div><div><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2"></path><path d="M11 13h4"></path><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect></svg>你输入</span></div><div><span>/explain-file</span><span>src/app.ts</span></div></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="m5 16-3 3 3 3"></path><path d="m9 22 3-3-3-3"></path></svg>命令文件</span></div><div><span>---</span><span>argument-hint: &lt;file-path&gt;</span><span>---</span><span>阅读 <mark>$1</mark>，说明它的结构和关键逻辑。</span><span>项目最近的提交：</span><span><mark>!`git log -3 --oneline`</mark></span></div><div>explain-file.md</div></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg>发给 ZCode Agent 的</span></div><div><span>阅读 <mark>src/app.ts</mark>，说明它的结构和关键逻辑。</span><span>项目最近的提交：</span><span><mark>a1c3f9e 拆分路由</mark></span><span><mark>7be2d10 补错误处理</mark></span><span><mark>52f0a4b 初始化</mark></span></div></div></div><div><span>占位写法</span><span><b>$ARGUMENTS</b>全部参数</span><span><b>$1 $2 …</b>按位置取参数</span><span><b>!`命令`</b>发送前在工作区执行，插入输出</span></div></div></div>
+<p>命令文件开头的 frontmatter 支持以下字段，都可以省略：</p>
+<div><table><thead><tr><th>字段</th><th>说明</th></tr></thead><tbody><tr><td><code>description</code></td><td>显示在 <code>/</code> 菜单中的简短说明；省略时取正文开头的内容</td></tr><tr><td><code>argument-hint</code></td><td>参数提示，例如 <code>&lt;file-path&gt;</code></td></tr><tr><td><code>skills</code></td><td>逗号分隔的技能名。执行命令前，ZCode Agent 会先加载这些<a href="/help/docs/skill">技能</a></td></tr><tr><td><code>model</code></td><td>运行这个命令时使用的模型</td></tr><tr><td><code>allowed-tools</code></td><td>逗号分隔，限制这个命令可以使用的工具</td></tr></tbody></table></div>
+<p>文件里写了不认识的字段时，命令仍可使用，命令页会给出警告。</p>
+<hr/>
+<h2 id="use-in-zcode-agent">在对话中使用<span></span></h2>
+<p>在输入框中输入 <code>/</code>，打开 <strong>命令与能力</strong> 菜单。菜单分为 <strong>命令</strong>、<strong>技能</strong> 和 <strong>子智能体</strong> 三组，继续输入关键字即可筛选：</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-commands/slash-panel-cn.webp" alt="输入 / 后展开的命令与能力菜单：首屏为命令分组，列出 /goal、/workflow、/compact、/init、/plan，向下滚动可看到技能和子智能体"/></span></span></span>
+<p>选中命令后，它会以标签形式出现在输入框中，可在后面继续补充参数或说明，然后发送：</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-commands/custom-command-cn.webp" alt="输入框中以标签形式显示已选中的自定义命令 Demo-Review"/></span></span></span>
+<h3 id="built-in">内置命令<span></span></h3>
+<p>已启用插件提供的命令也在 <strong>命令</strong> 分组里，例如 ZCode Sites 的 <code>/site-deploy</code>、<code>/site-status</code>、<code>/site-logs</code>。下表是 ZCode 自带的命令：</p>
+<div><table><thead><tr><th>命令</th><th>用途</th></tr></thead><tbody><tr><td><code>/goal</code></td><td>设置、替换或恢复当前会话的目标，详见 <a href="/help/docs/goal">目标模式</a></td></tr><tr><td><code>/compact</code></td><td>压缩当前对话上下文，适合长对话继续推进；任务运行中发送会进入队列，按顺序执行</td></tr><tr><td><code>/init</code></td><td>创建或更新工作区的 <code>AGENTS.md</code> 说明</td></tr><tr><td><code>/workflow</code></td><td>为任务设计并启动动态工作流（启用动态工作流时可用），详见 <a href="/help/docs/workflow">动态工作流</a></td></tr><tr><td><code>/plan</code></td><td>开启计划模式，ZCode Agent 先给出计划，确认后再执行</td></tr><tr><td><code>/side</code>、<code>/btw</code></td><td>新建并打开一个辅助对话，不打断当前任务；命令后接文字时，这段文字会作为辅助对话的第一条消息发送</td></tr><tr><td><code>/reload</code></td><td>重新加载当前任务，让修改后的 MCP、插件、技能、钩子、<code>AGENTS.md</code> 等配置立即生效，对话历史保留，详见 <a href="#reload">重新加载当前任务</a></td></tr></tbody></table></div>
+<p>自定义命令不能与内置命令重名。</p>
+<h3 id="reload">重新加载当前任务<span></span></h3>
+<p>新建或启停 MCP 服务器、安装或启停插件、修改技能、钩子、子智能体或 <code>AGENTS.md</code> 后，已经打开的任务不会自动读取这些变化。不想新建会话时，在当前任务的输入框单独发送 <code>/reload</code>，或在任务标题右侧的 <strong>…</strong> 菜单中选择 <strong>重启任务</strong>，即可在当前任务中重新加载。</p>
+<ul>
+<li><strong>重新读取的配置</strong>：MCP 服务器、插件、技能、钩子、<code>AGENTS.md</code> 与项目记忆、子智能体定义。</li>
+<li><strong>保留的内容</strong>：对话历史和当前任务的模型、模式、权限设置，重新加载后可以接着之前的上下文继续。</li>
+<li><strong>会被停止的执行</strong>：正在进行的回复、子智能体、后台命令和动态工作流会被停止，进行中的目标会暂停，排队中尚未发送的消息会被丢弃；已经执行的操作不会回滚，也不会自动重做上一条指令。</li>
+</ul>
+<p><code>/reload</code> 在客户端本地执行，不会发送给模型，也不能附带参数、附件或引用内容。新建任务（尚未发送第一条消息）时没有这个命令；远程工作区未连接时也无法使用。</p>
+<hr/>
+<h2 id="import-from-external-agent">从外部 Agent 导入命令<span></span></h2>
+<p>如果你已在其他 AI 编程工具中积累了命令，可直接导入 ZCode，无需重新创建。在命令页点击 <strong>…</strong> 菜单中的 <strong>导入</strong>，ZCode 会扫描本机已安装工具的命令目录。</p>
+<div><span><span>命令页 · 在 … 菜单中选择导入</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-commands/more-menu-cn.webp" alt="命令页“已安装”右侧的 … 菜单，菜单中为导入"/></span></span></span><span><span>导入窗口 · 勾选命令并选择导入方式</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-commands/import-cn.webp" alt="导入外部 Agent 命令窗口：项目范围下扫描到 Claude Code 的 3 个命令，可选择导入方式和导入目标"/></span></span></span></div>
+<p>目前支持从 Claude Code、Codex CLI、OpenCode、OpenClaw、Augment、Continue、Goose、Qwen Code、Qoder、Windsurf、Trae、Kiro CLI、Roo Code、CodeBuddy 等工具导入。在导入窗口中可以：</p>
+<ul>
+<li>通过 <strong>范围</strong> 选择扫描全局命令或当前项目中的命令。</li>
+<li>勾选需要的命令，或使用 <strong>全选</strong> 批量选择；已存在的同名命令不会被覆盖。</li>
+<li>选择 <strong>导入方式</strong>：<strong>软链</strong> 会链接到原命令文件，原文件的后续修改会同步生效；<strong>直接复制</strong> 会在 ZCode 中保存一份独立副本。</li>
+<li>选择 <strong>导入到全局</strong>（所有项目可用）或 <strong>导入到项目</strong>（仅当前项目可用）。</li>
+</ul>
+<p>导入完成后，命令会出现在 <strong>已安装</strong> 分组中，使用方式与自建命令一致。</p>
+<hr/>
+<h2 id="usage-notes">命令与技能的选择<span></span></h2>
+<p>如果只需保存一段常用提示词，使用命令即可；如果需要一套完整的工作方法，或需要附带脚本、模板、示例文件，建议使用 <a href="/help/docs/skill">Skill</a>。</p>
+<hr/>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/skill"><div><h4>Skill</h4></div><p>将可复用的工作方法沉淀为技能。</p></a><a href="/help/docs/goal"><div><h4>目标模式</h4></div><p>为会话设定可校验的目标，让 ZCode Agent 围绕目标持续推进。</p></a><a href="/help/docs/agents"><div><h4>ZCode Agent</h4></div><p>了解如何在 ZCode 中与 ZCode Agent 对话、选择模型并控制执行模式。</p></a></div>

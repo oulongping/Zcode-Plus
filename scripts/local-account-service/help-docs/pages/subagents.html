@@ -1,0 +1,69 @@
+<div><span>核心功能</span></div><h1 id="subagents">子智能体<span></span></h1>
+<p>子智能体在独立上下文中执行专门任务，并将结果返回 ZCode Agent。对于需要独立处理或并行调研的工作，ZCode Agent 可按需调用子智能体。也可以在输入框中使用 <code>@</code> 指定子智能体。</p>
+<p>ZCode 提供 general-purpose 和 Explore 两个内置子智能体，并支持在 <strong>设置 → 子智能体</strong> 中创建自定义子智能体。</p>
+<h2 id="builtin">内置子智能体<span></span></h2>
+<div><table><thead><tr><th>子智能体</th><th>可用工具</th><th>适用场景</th></tr></thead><tbody><tr><td><strong>general-purpose</strong></td><td>全部工具（默认）</td><td>独立执行文件读写、命令运行等任务</td></tr><tr><td><strong>Explore</strong></td><td>只有读取和搜索类工具，不会改动任何文件</td><td>代码检索、调用链分析和变更风险评估</td></tr></tbody></table></div>
+<p>例如，使用以下指令指定 Explore 执行代码调研：</p>
+<pre><code>请先用 Explore 调研这个模块的调用链，再总结修改入口和风险点。
+</code></pre>
+<hr/>
+<h2 id="in-session">查看运行状态<span></span></h2>
+<p>子智能体启动后，对话里会出现对应的子智能体卡片，输入框上方出现一个状态胶囊，显示正在运行或已完成的数量。下图是 Explore 与 general-purpose 并行执行时的样子。</p>
+<div><span><span>对话里的子智能体卡片</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261122-subagents/running-cn.webp" alt="对话中的两张子智能体卡片：Explore 梳理 index.html 结构与交互，General Purpose 核对 README 与 package.json 一致性，下方显示工作中"/></span></span></span><span><span>点开状态胶囊：每个子智能体的状态和用时</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261122-subagents/status-cn.webp" alt="点开输入框上方的已完成 2 胶囊：两个子智能体都已完成，分别用时 3 分 19 秒和 2 分 51 秒"/></span></span></span></div>
+<ul>
+<li><strong>子智能体卡片</strong>：显示子智能体类型和交给它的任务。</li>
+<li><strong>状态胶囊</strong>：有子智能体在运行时显示“活跃中”，全部结束后显示“已完成”；点开可查看每个子智能体的状态（运行中、已完成、失败、已取消等）和用时。</li>
+<li><strong>子智能体目录</strong>：按“正在运行 / 已结束”列出当前会话调用过的子智能体。</li>
+</ul>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261122-subagents/pane-cn.webp" alt="右侧打开的子智能体会话：顶部显示正在使用 智谱 GLM/GLM-5.4，下面是只读调研任务的指令和执行结果"/></span></div><div><p>在状态胶囊的列表里点击某个子智能体，会在右侧打开它的完整会话：顶部显示所用模型，下面是 ZCode Agent 交给它的任务指令、执行过程和结果。</p><p>子智能体返回结果后，ZCode Agent 继续处理，并把结论汇总到主对话。</p></div></div></div>
+<p>后台任务卡片还会显示启动、后台运行与输出同步、结果回传等阶段，便于跟踪任务进度。</p>
+<hr/>
+<h2 id="manage">管理子智能体<span></span></h2>
+<p>打开 <strong>设置 → 子智能体</strong>，查看和管理当前可用的子智能体。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261122-subagents/list-cn.webp" alt="子智能体设置页的已安装分组：code-reviewer（继承默认、5 个工具）、doc-writer（GLM-5.4、全部工具）、test-writer（继承默认、全部工具），右侧是启用开关和删除"/></span></span></span>
+<h3 id="scope">选择作用域<span></span></h3>
+<p>通过左上角的作用域菜单切换用户级或工作区级配置。两种作用域的存储位置和适用范围如下。</p>
+<div><table><thead><tr><th></th><th>用户级</th><th>工作区级</th></tr></thead><tbody><tr><td><strong>位置</strong></td><td><code>~/.zcode/agents/</code></td><td><code>&lt;项目&gt;/.zcode/agents/</code></td></tr><tr><td><strong>范围</strong></td><td>本机打开的任何项目</td><td>仅当前项目</td></tr><tr><td><strong>归属</strong></td><td>保存在本机用户目录</td><td>可随仓库提交并由团队共享</td></tr><tr><td><strong>适合</strong></td><td>跨项目使用的代码审查、写作等角色</td><td>遵循项目规范的代码审查、发布检查等角色</td></tr></tbody></table></div>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261122-subagents/scope-cn.webp" alt="作用域菜单：本机下的用户（已选中）和项目"/></span></div><div><p>作用域菜单分为 <strong>用户</strong> 和 <strong>项目</strong>，项目子菜单列出当前已打开的工作区。选择工作区后，列表显示该项目的子智能体，新建配置也保存在对应目录。内置子智能体仅在“用户”作用域下列出，但可用于所有项目。</p></div></div></div>
+<p>列表按来源分为三组：</p>
+<ul>
+<li><strong>已安装</strong>：创建或手动添加到配置目录的子智能体，支持编辑、启用、停用和删除。</li>
+<li><strong>插件提供的子智能体</strong>：由已启用插件提供，每个插件以自己的名称单独成组。定义内容只读，支持单独指定模型和推理强度。</li>
+<li><strong>内置子智能体</strong>：general-purpose 与 Explore。不支持编辑定义、删除或停用，支持单独指定模型和推理强度。</li>
+</ul>
+<p>名称后的标签显示当前模型与工具配置。<strong>继承默认</strong> 表示使用 ZCode Agent 当前模型；<strong>全部工具</strong> 表示继承主会话的全部工具，自定义工具配置显示工具数量。自定义子智能体可通过右侧开关启用或停用；停用后不再接受 ZCode Agent 调用。</p>
+<hr/>
+<h2 id="create-subagent">新建子智能体<span></span></h2>
+<p>点击 <strong>已安装</strong> 分组右侧的 <strong>新建</strong>，配置以下字段。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261122-subagents/create-cn.webp" alt="新建子智能体表单：名称 security-auditor、颜色标记、模型继承默认、描述，可用工具选自定义并只勾选 Read、Grep、Glob、WebFetch、WebSearch，下方是系统提示词和注入 AGENTS.md 开关"/></span></span></span>
+<div><table><thead><tr><th>字段</th><th>说明</th></tr></thead><tbody><tr><td><strong>作用域</strong></td><td>选择用户或工作区，决定配置文件的存储位置；保存后不可更改。</td></tr><tr><td><strong>名称</strong></td><td>只能用字母、数字和连字符，长度 3–50 个字符，例如 <code>code-reviewer</code>。</td></tr><tr><td><strong>颜色标记</strong></td><td>用于在列表和会话中识别子智能体，不影响执行行为。</td></tr><tr><td><strong>模型</strong></td><td>默认“继承默认”，使用 ZCode Agent 当前模型；也可以指定一个具体模型。</td></tr><tr><td><strong>推理强度</strong></td><td>指定具体模型后显示，可选档位由该模型决定。</td></tr><tr><td><strong>描述</strong></td><td>说明子智能体的职责和适用场景，供 ZCode Agent 判断是否调用。</td></tr><tr><td><strong>可用工具</strong></td><td>“默认所有权限”继承全部工具；“自定义可用工具”逐个勾选，可写工具会有标记提示。</td></tr><tr><td><strong>系统提示词</strong></td><td>这个子智能体的角色、边界和规则。</td></tr><tr><td><strong>注入 AGENTS.md</strong></td><td>控制是否注入用户级与工作区 AGENTS.md，默认开启。</td></tr></tbody></table></div>
+<p>保存后，配置写入 <code>&lt;作用域目录&gt;/&lt;name&gt;.md</code>。文件使用 Markdown 格式，frontmatter 保存配置字段，正文保存系统提示词。<strong>配置在新建会话中生效</strong>，不会自动更新已打开的会话；已打开的任务可发送 <a href="/help/docs/commands#reload"><code>/reload</code></a> 重新加载。</p>
+<hr/>
+<h2 id="adjust">编辑与停用<span></span></h2>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261122-subagents/edit-cn.webp" alt="编辑 doc-writer：展开模型下拉，智谱 GLM 供应商下的 GLM-5.4，另有继承默认和管理模型"/></span></span></span>
+<ul>
+<li><strong>自定义子智能体</strong>：点击列表项编辑配置，或直接修改对应的 Markdown 文件。修改后需新建会话，或在当前任务中发送 <code>/reload</code>。</li>
+<li><strong>插件与内置子智能体</strong>：通过行尾控件调整模型与推理强度，定义内容保持只读。</li>
+<li><strong>停用</strong>：关闭自定义子智能体的启用开关，停止后续调用并保留配置文件。</li>
+</ul>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261122-subagents/builtin-cn.webp" alt="内置子智能体分组：general-purpose（全部工具）和 Explore（7 个工具），行尾是模型下拉，当前为继承默认"/></span></span></span>
+<hr/>
+<h2 id="inheritance">继承关系<span></span></h2>
+<p>子智能体的模型、工具和项目指令按以下规则继承。</p>
+<div><div><div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>默认继承</span></div><ul><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>模型：未指定时跟随 ZCode Agent 当前模型</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>推理配置：继承模型时一并继承</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>全部工具，包括已连接的 MCP 工具</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>用户级和工作区的 <code>AGENTS.md</code></span></li></ul></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg><span>不会带上</span></div><ul><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg><span>主会话运行中途才连上的 MCP 服务</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg><span>改成自定义工具列表后的 MCP 工具（需手写全名）</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg><span>内置 Explore 不注入 <code>AGENTS.md</code></span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg><span>再调用其他子智能体</span></li></ul></div></div></div></div>
+<ul>
+<li><strong>模型</strong>：“继承默认”就是 ZCode Agent 当前模型；主会话切换模型后，未指定模型的子智能体在后续调用中使用新模型。指定了具体模型的子智能体不受影响。</li>
+<li><strong>推理强度</strong>：只在指定了具体模型时生效；继承模型时也一并继承 ZCode Agent 的推理配置。</li>
+<li><strong>工具</strong>：“默认所有权限”继承主会话的全部工具，<strong>包括已连接的 MCP 工具</strong>。改成自定义列表后，只有勾选的内置工具可用，MCP 工具全部不可用；确需保留个别 MCP 工具，可手工把全名 <code>mcp__&lt;服务名&gt;__&lt;工具名&gt;</code> 写进定义文件的 <code>tools</code>，通配写法无效。</li>
+<li><strong>MCP 连接</strong>：子智能体仅可使用主会话<strong>启动时</strong>已连接的 MCP 服务，不包含会话运行期间新增的连接。</li>
+<li><strong>项目指令</strong>：默认注入用户级 <code>~/.zcode/AGENTS.md</code> 与工作区 AGENTS.md，和 ZCode Agent 一致；内置的 Explore 不注入。</li>
+<li><strong>嵌套调用</strong>：子智能体不支持继续调用其他子智能体。</li>
+</ul>
+<p>手动编辑定义文件时，可使用以下 frontmatter 字段。字段名采用 camelCase，区分大小写；未识别的字段会被忽略。</p>
+<div><table><thead><tr><th>字段</th><th>说明</th></tr></thead><tbody><tr><td><code>model</code> / <code>thoughtLevel</code></td><td>具体模型与思考档位；<code>thoughtLevel</code> 仅在设置 <code>model</code> 时生效</td></tr><tr><td><code>tools</code> / <code>disallowedTools</code></td><td>可用 / 禁用工具列表</td></tr><tr><td><code>maxTurns</code></td><td>单次调用的最大轮数</td></tr><tr><td><code>background</code></td><td>允许 ZCode Agent 作为后台任务调用</td></tr><tr><td><code>injectAgentsMd</code></td><td>是否注入 AGENTS.md，默认 <code>true</code></td></tr><tr><td><code>mcpServers</code></td><td>依赖的 MCP 服务名列表，未连接时调用直接失败</td></tr></tbody></table></div>
+<hr/>
+<h2 id="background">前台与后台执行<span></span></h2>
+<div><table><thead><tr><th></th><th>前台执行</th><th>后台执行</th></tr></thead><tbody><tr><td><strong>主任务</strong></td><td>等待子智能体完成后继续</td><td>不等待子智能体，可继续执行或结束当前回合</td></tr><tr><td><strong>结果</strong></td><td>子智能体完成后统一汇总</td><td>完成后自动返回主对话，由 ZCode Agent 继续处理</td></tr><tr><td><strong>适合</strong></td><td>主任务依赖执行结果的调研</td><td>可与主任务独立推进的耗时工作</td></tr></tbody></table></div>
+<p>ZCode Agent 根据任务决定执行方式。后台运行的 Explore 同样仅可使用只读工具。终端命令的后台执行方式参见 <a href="/help/docs/ADE-tools">智能体开发环境工具</a>。</p>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/agents"><div><h4>ZCode Agent</h4></div><p>了解 ZCode Agent 的交互方式和模型适配。</p></a><a href="/help/docs/plugin"><div><h4>Plugin</h4></div><p>把技能、命令、子智能体和 MCP 服务器打包成一个扩展。</p></a></div>

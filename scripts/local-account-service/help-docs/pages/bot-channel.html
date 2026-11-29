@@ -1,0 +1,144 @@
+<div><span>核心功能</span></div><h1 id="bot-channel">Bot Channel<span></span></h1>
+<p>Bot Channel 把聊天工具接入 ZCode。接入后，你可以在微信或飞书里和机器人私聊，用一句话把事情交给 ZCode Agent，比如“帮我写个小游戏”，然后在聊天里看进度、收结果。</p>
+<p>机器人只是入口。活儿仍然是电脑上的 ZCode Agent 在干，文件也保存在电脑上；所以电脑上的 ZCode 需要保持运行并联网。</p>
+<p>开始之前，先确认三件事：</p>
+<ul>
+<li>电脑上的 ZCode 已经配置好可用的模型。机器人用的就是桌面端的模型配置。</li>
+<li>要操作的项目已经在 ZCode 里打开过。机器人只能进入桌面端已有的工作区。</li>
+<li>手机上装有微信或飞书。</li>
+</ul>
+<p>两个渠道的接入方式和使用体验不同：</p>
+<div><table><thead><tr><th></th><th>微信</th><th>飞书</th></tr></thead><tbody><tr><td><strong>接入方式</strong></td><td>扫码连接，再发第一条消息激活</td><td>扫码创建应用，再发送绑定命令</td></tr><tr><td><strong>聊天对象</strong></td><td>微信里的 <strong>微信ClawBot</strong></td><td>你创建的飞书智能体应用</td></tr><tr><td><strong>回复形式</strong></td><td>文字消息，详细程度分三档</td><td>流式卡片，在同一张卡片里持续更新</td></tr><tr><td><strong>选择方式</strong></td><td>带编号的文字菜单，回复数字</td><td>卡片上的按钮，直接点</td></tr></tbody></table></div>
+<p>本页的配对步骤、微信对话和飞书聊天截图来自实际操作。图中的二维码已替换为示例码，不能用于连接；绑定码是一次性的，早已失效。手机上的几张整页截图，中间的大片空白做了折叠，折叠处用虚线示意。切换模型和思考级别的几张卡片沿用早先的演示项目。</p>
+<hr/>
+<h2 id="channels">新建机器人<span></span></h2>
+<p>入口在侧栏底部的 <strong>移动端远程控制</strong>。弹窗右侧列出聊天工具，底部的 <strong>机器人管理</strong> 打开 <strong>机器人</strong> 弹窗；在里面点击 <strong>新建机器人</strong>，再选择渠道。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/channels-cn.webp" alt="机器人弹窗：点击新建机器人后，右侧列出渠道，第一行是微信和飞书"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span></span></span></span></span>
+<p><span><b>1</b>新建机器人</span><span><b>2</b>微信：扫码登录，首条消息激活</span><span><b>3</b>飞书：扫码创建应用，再发消息绑定</span></p>
+<hr/>
+<h2 id="wechat">接入微信<span></span></h2>
+<p>微信把这项能力称为 <strong>OpenClaw</strong>，连接后你在微信里对话的对象叫 <strong>微信ClawBot</strong>。一个微信号同一时间只能连接一个 OpenClaw；再连接新的，原有的连接会被解除，微信会在确认页上提示这一点。</p>
+<h3 id="wechat-qr">1. 扫码并确认连接<span></span></h3>
+<p>选择 <strong>微信</strong> 后，面板显示二维码和 <strong>等待扫码</strong>。用手机微信扫码，微信打开“将 OpenClaw 连接到微信”页面；点击页面底部的 <strong>连接</strong>，轻触即视为同意页面上列出的使用条款。</p>
+<div><div><span><span>ZCode · 生成二维码</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/zcode-wechat-qr-cn.webp" alt="微信机器人的关联面板：二维码、等待扫码状态和扫码按钮"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span></span></span></span></span><span><span>微信 · 扫码后点击连接</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/wechat-connect-cn.webp" alt="微信里的确认页：将 OpenClaw 连接到微信，页面底部是使用条款提示和连接按钮；中间的空白已折叠"/><span><span></span><span>4</span></span></span></span></span></div></div>
+<p><span><b>1</b>用手机微信扫这个二维码</span><span><b>2</b>等待扫码</span><span><b>3</b>过期后点这里重新生成</span><span><b>4</b>点击连接</span></p>
+<p>二维码 120 秒内有效。过期后面板显示“二维码已过期，请重新开始。”，需要再点一次 <strong>扫码</strong> 生成新的，它不会自动刷新；微信那边超时同样会提示“二维码已过期”。</p>
+<p>如果这个微信号已经连接过别的 OpenClaw，确认页会改为提示“当前微信已连接一个 OpenClaw，继续连接将解除原有的连接。”，按钮是 <strong>继续连接</strong>。</p>
+<h3 id="wechat-activate">2. 发第一条消息激活<span></span></h3>
+<p>确认后，微信自动进入 <strong>微信ClawBot</strong> 的聊天。ZCode 这边显示 <strong>微信长轮询运行中</strong> 和 <strong>已连通</strong>，并提示去微信里发一条消息。</p>
+<p>在微信里随便发一条消息，机器人回复“微信 Bot 已激活”和命令列表。这条消息只用于激活，不会当作任务执行；从下一条开始，你发的话才会交给 ZCode Agent 去做。</p>
+<div><div><span><span>ZCode · 已连通，等第一条消息</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/zcode-wechat-linked-cn.webp" alt="微信机器人连接成功后的面板：已连通，并提示在微信里向 Bot 发送任意消息"/><span><span></span><span>1</span><span></span><span>2</span></span></span></span></span><span><span>微信 · 随便发一条消息</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/wechat-activate-cn.webp" alt="微信ClawBot 聊天：发送你好后，机器人回复微信 Bot 已激活和命令列表"/><span><span></span><span>3</span><span>4</span></span></span></span></span></div></div>
+<p><span><b>1</b>已连通</span><span><b>2</b>还差一步：去微信里发任意一条消息</span><span><b>3</b>发任意一条消息</span><span><b>4</b>机器人回复激活提示和命令列表</span></p>
+<hr/>
+<h2 id="feishu">接入飞书<span></span></h2>
+<p>飞书需要先创建一个智能体应用，再把你的私聊绑定到这个应用上。</p>
+<h3 id="feishu-qr">1. 扫码创建应用<span></span></h3>
+<p>选择 <strong>飞书</strong> 后，面板显示二维码和一组配对代码，提示“用飞书扫码并确认创建应用。”。</p>
+<p>用手机飞书扫码，进入飞书开放平台的“创建飞书智能体应用”页面。可以更换头像、修改应用名称，然后点击 <strong>立即创建</strong>。</p>
+<p>飞书随后弹出 <strong>操作安全提示</strong>：请确认这是你本人从 ZCode 发起的操作，而不是别人转发来的二维码或链接；创建成功后，ZCode 会获取这个应用的 App ID 和 App Secret。确认无误后点击 <strong>继续创建</strong>，看到 <strong>创建成功</strong> 即完成。</p>
+<div><div><span><span>ZCode · 生成二维码</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/zcode-feishu-qr-cn.webp" alt="飞书机器人的关联面板：二维码和配对代码"/><span><span></span><span>1</span><span></span><span>2</span></span></span></span></span><span><span>飞书 · 改好名称，立即创建</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/feishu-create-cn.webp" alt="飞书开放平台的创建飞书智能体应用页面：头像选择、应用名称和页面底部的立即创建按钮；中间的空白已折叠"/><span><span></span><span>3</span><span></span><span>4</span></span></span></span></span><span><span>飞书 · 确认是本人发起</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/feishu-security-cn.webp" alt="飞书的操作安全提示：确认访问渠道，以及创建后该渠道将获取 App ID 和 App Secret"/><span><span></span><span>5</span></span></span></span></span><span><span>飞书 · 创建成功</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/feishu-created-cn.webp" alt="飞书显示创建成功，页面底部是打开应用按钮；中间的空白已折叠"/><span><span></span><span>6</span></span></span></span></span></div></div>
+<p><span><b>1</b>用手机飞书扫这个二维码</span><span><b>2</b>本次配对的代码</span><span><b>3</b>应用名称可以修改，之后会成为机器人的名字</span><span><b>4</b>立即创建</span><span><b>5</b>继续创建</span><span><b>6</b>打开应用，进入和机器人的私聊</span></p>
+<h3 id="feishu-bind">2. 发送绑定命令<span></span></h3>
+<p>创建成功后，ZCode 里这个机器人的名称自动变成应用名称，并出现 <strong>绑定命令</strong> 面板：一条 <code>/bind</code> 加 6 位代码的命令。</p>
+<p>在飞书的创建成功页点击 <strong>打开应用</strong>，进入和它的私聊，把面板上当前的绑定命令发过去。机器人回复“绑定成功。发送 /帮助 查看可用命令。”并列出命令。</p>
+<div><div><span><span>ZCode · 复制绑定命令</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/zcode-feishu-bind-cn.webp" alt="飞书机器人的绑定命令面板：/bind 命令、刷新绑定码、三步说明和倒计时"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span></span></span></span></span><span><span>飞书 · 发给机器人</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/feishu-bind-chat-cn.webp" alt="飞书私聊：发送同一条 /bind 命令后，机器人回复绑定成功和命令列表"/><span><span></span><span>4</span><span></span><span>5</span></span></span></span></span></div></div>
+<p><span><b>1</b>当前的绑定命令</span><span><b>2</b>刷新绑定码</span><span><b>3</b>剩余有效时间</span><span><b>4</b>把同一条命令发给机器人</span><span><b>5</b>绑定成功</span></p>
+<p>绑定码 30 秒内有效，面板开着时过期会自动换新，也可以点击 <strong>刷新绑定码</strong>。发出去的必须是面板上当前显示的那一条；过期的会收到“绑定码无效或已过期，请在 zcode UI 重新生成。”。</p>
+<p>绑定只能在 <strong>私聊</strong> 中完成。绑定命令是限时的动态值，不要转发绑定码或二维码。</p>
+<h3 id="feishu-bound">3. 确认连接状态<span></span></h3>
+<p>绑定完成后，ZCode 显示 <strong>飞书 WebSocket 运行中</strong> 和 <strong>已连通</strong>，表示可以接收这个私聊里的指令。</p>
+<span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-bot-channel/feishu-bound-cn.webp" alt="飞书机器人绑定成功后的设置面板：运行状态、已连通与解绑、回复颗粒度、项目访问范围和已绑定群聊"/></span>
+<p><span><b>1</b>运行状态</span><span><b>2</b>已连通，可以解绑</span><span><b>3</b>回复固定为流式卡片</span><span><b>4</b>项目访问范围</span><span><b>5</b>已绑定群聊</span></p>
+<h3 id="feishu-group">在飞书群里使用<span></span></h3>
+<p>绑定完成后，飞书机器人也可以在群聊里使用。把机器人拉进群，由已绑定的用户在群里 @机器人 发送 <strong>/enable</strong>，这个群就启用了；之后群成员在话题里 @机器人 提交需求，回复会同步回群里的话题。</p>
+<div><table><thead><tr><th>命令</th><th>作用</th></tr></thead><tbody><tr><td><strong>/enable</strong></td><td>在当前群启用机器人</td></tr><tr><td><strong>/disable</strong></td><td>在当前群停用机器人；已经接收的任务保留在桌面端</td></tr><tr><td><strong>/history on</strong>、<strong>/history off</strong></td><td>开启或关闭话题历史读取。默认开启；关闭后只提交当前需求和明确引用的内容</td></tr></tbody></table></div>
+<p>使用前请留意：</p>
+<ul>
+<li><strong>需要应用权限</strong>：群启用不代表应用权限已经开通。请应用管理员在飞书开放平台后台为机器人应用开通消息读取权限，包括 <code>im:message.group_msg</code>（获取用户群消息）。缺少话题历史读取权限时，话题任务不会执行。可选开通 <code>im:chat.members:read</code>（查看群成员），用于显示发送者用户名。</li>
+<li><strong>工作区是共享的</strong>：同一个群里的成员共享工作区文件，多人同时提需求时可能发生并发修改。</li>
+<li><strong>逐群开关</strong>：启用过的群会出现在机器人设置面板的 <strong>已绑定群聊</strong> 里，可以逐个开启或关闭。机器人关闭时不能修改群开关。</li>
+</ul>
+<span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-bot-channel/feishu-groups-empty-cn.webp" alt="飞书机器人设置面板里的已绑定群聊卡片：还没有群启用时，提示在群中 @机器人发送 /enable"/></span>
+<hr/>
+<h2 id="manage-bots">管理机器人<span></span></h2>
+<p>创建后的机器人出现在 <strong>机器人</strong> 弹窗左侧的列表里，可以同时保留多个，比如微信和飞书各一个。每个机器人可以单独设置：</p>
+<ul>
+<li><strong>启用 / 停用</strong>：右上角开关。停用后不再接收消息。</li>
+<li><strong>关联机器人</strong>：查看连通状态，或点击 <strong>解绑</strong>。解绑会立即生效，没有二次确认；微信解绑后需要重新扫码连接，飞书解绑后重新发送一次绑定命令即可。</li>
+<li><strong>机器人回复颗粒度</strong>：控制回复内容的详细程度。</li>
+<li><strong>项目访问范围</strong>：限制这个机器人能打开哪些工作区。</li>
+<li><strong>删除机器人</strong>：移除这个机器人及其配置、凭据和绑定状态。</li>
+</ul>
+<h3 id="reply-granularity">回复颗粒度<span></span></h3>
+<p>微信有三档，默认是 <strong>标准回复</strong>：</p>
+<div><table><thead><tr><th>档位</th><th>会发什么</th></tr></thead><tbody><tr><td><strong>标准回复</strong></td><td>ZCode Agent 说的话：过程中的说明和最终结果。不发工具调用的过程</td></tr><tr><td><strong>完整回复</strong></td><td>在标准回复之外，还会发工具调用的进度</td></tr><tr><td><strong>摘要回复</strong></td><td>只在任务结束时发最终结果，过程中不打扰</td></tr></tbody></table></div>
+<p>飞书固定使用 <strong>流式卡片</strong>，没有这三档可选。</p>
+<p>微信的档位既可以在机器人面板里改，也可以在微信里发送 <strong>/回复</strong>，再回复对应的数字：</p>
+<div><div><div><span><span>ZCode · 微信机器人</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/wechat-settings-cn.webp" alt="微信机器人的回复颗粒度与项目访问范围设置"/><span><span></span><span>1</span><span></span><span>2</span></span></span></span></span><span><span>ZCode · 飞书机器人</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-bot-channel/feishu-streaming-cn.webp" alt="飞书机器人的回复颗粒度固定为流式卡片"/></span></span></span></div><span><span>微信 · 发送 /回复</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/wechat-reply-cn.webp" alt="微信里发送 /回复 后返回的三档选项：标准回复、完整回复、摘要回复"/><span><span></span><span>4</span><span>5</span></span></span></span></span></div></div>
+<p><span><b>1</b>微信：三档回复可选</span><span><b>2</b>项目访问范围</span><span><b>3</b>飞书：固定为流式卡片</span><span><b>4</b>在微信里发送 /回复</span><span><b>5</b>回复 1、2、3 选择档位，回复 0 取消</span></p>
+<h3 id="workspace-scope">项目访问范围<span></span></h3>
+<p>默认 <strong>所有项目</strong>，机器人可以打开桌面端已配置的任何工作区。改成 <strong>指定项目</strong> 后，列表里起初只勾选你当前所在的工作区，按需逐个勾选其他的；聊天里的 <strong>/项目</strong> 列表只会出现被允许的工作区。</p>
+<hr/>
+<h2 id="chat-usage">在聊天里使用<span></span></h2>
+<p>接入之后，像平时聊天一样把要做的事发给机器人就行，不需要特别的格式。截图、文件也可以直接发给它。</p>
+<h3 id="example">先看一个例子<span></span></h3>
+<p>在微信里发一句：</p>
+<blockquote>
+<p>帮我写个小游戏，先问问我想玩哪种</p>
+</blockquote>
+<p>ZCode Agent 没有马上动手，而是先反问你想玩哪种，并列出几个选项。回复数字就是选择，也可以直接回一句话，当作你自己的答案。</p>
+<p>选了贪吃蛇之后，它开始干活。过程中说的话会一条条发过来，做完再发最终结果。</p>
+<div><div><span><span>你说一句，它先问你</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/wechat-question-cn.webp" alt="微信里发送帮我写个小游戏，先问问我想玩哪种，机器人列出贪吃蛇、2048、打砖块、记忆翻牌几个选项，用户回复 1"/><span><span></span><span>1</span><span>2</span><span></span><span>3</span></span></span></span></span><span><span>它边做边说，做完给结果</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/wechat-task-cn.webp" alt="微信里收到的几条过程说明，以及贪吃蛇做好了的最终结果和功能一览（消息较长，只截了上半截）"/><span><span></span><span>4</span><span>5</span></span></span></span></span></div></div>
+<p><span><b>1</b>一句大白话，说清想做什么</span><span><b>2</b>它列出选项来问你</span><span><b>3</b>回复数字选择</span><span><b>4</b>过程中的几条说明</span><span><b>5</b>最终结果</span></p>
+<p>游戏做好后，文件保存在电脑上的项目文件夹里，用浏览器打开就能玩：</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/snake-game-cn.webp" alt="贪吃蛇游戏画面：左侧棋盘上蛇正朝苹果移动，右侧显示得分、最高分、长度、用时和速度，下方是操作说明和暂停、重开按钮"/></span></span></span>
+<p>哪里不满意，接着说一句就行，比如“把页面做得更精致一些”。这句话在微信里接着发，或者回到电脑在 ZCode 桌面端的这条任务里说，都会接在同一条任务后面，见 <a href="#desktop-sync">与桌面端同步</a>。在飞书里也是一样的用法，只是提问和回复以卡片的形式出现，见 <a href="#feishu-streaming-card">飞书的流式卡片</a>。</p>
+<h3 id="commands">常用命令<span></span></h3>
+<p>除了直接说要做什么，还可以用斜杠命令切换项目、查看状态。发送 <strong>/帮助</strong> 可以随时查看命令说明。中英文命令等价，下面以中文为例：</p>
+<div><table><thead><tr><th>命令</th><th>作用</th></tr></thead><tbody><tr><td><strong>/帮助</strong></td><td>查看命令说明</td></tr><tr><td><strong>/状态</strong></td><td>查看当前工作区、模型、任务和执行状态</td></tr><tr><td><strong>/项目</strong></td><td>列出可用工作区并切换</td></tr><tr><td><strong>/新建</strong></td><td>开始一个新的任务草稿，不影响已有任务；也可以写成 <code>/clear</code></td></tr><tr><td><strong>/task</strong></td><td>列出当前工作区最近的任务并切换，回到之前的任务接着聊；只有英文写法</td></tr><tr><td><strong>/模型</strong></td><td>先选供应商，再选模型</td></tr><tr><td><strong>/思考</strong></td><td>切换当前模型的思考级别</td></tr><tr><td><strong>/回复</strong></td><td>切换回复颗粒度（微信）</td></tr><tr><td><strong>/停止</strong></td><td>停止当前任务的生成</td></tr><tr><td><strong>/取消</strong></td><td>关闭当前的选择或提问</td></tr><tr><td><strong>/重连</strong></td><td>当前工作区是已断开的远程工作区时，重新连接</td></tr></tbody></table></div>
+<p><strong>/task</strong>、<strong>/停止</strong>、<strong>/取消</strong> 和 <strong>/重连</strong> 不在 <strong>/帮助</strong> 的列表里，但同样可用。打错的命令会收到“未知命令”的回复。</p>
+<h3 id="project-and-task">选择项目和任务<span></span></h3>
+<p>电脑上有多个项目时，先用 <strong>/项目</strong> 选好在哪个项目里干活，再说要做什么。</p>
+<p>微信里，<strong>/项目</strong> 返回带编号的文字菜单，回复数字选择，回复 <strong>0</strong> 取消；注意 <strong>0</strong> 只在有菜单等待选择时才表示取消。飞书里，同样的命令返回带按钮的卡片，直接点选，选完后这张卡片会原地变成当前状态。<strong>/模型</strong>、<strong>/思考</strong>、<strong>/回复</strong>、<strong>/task</strong> 也都是这两种形式。</p>
+<div><div><span><span>微信 · 回复数字选择</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/wechat-project-cn.webp" alt="微信里发送 /项目 后返回三个工作区的编号菜单，回复 2 后显示当前工作区和模型"/><span><span></span><span>1</span><span>2</span><span></span><span>3</span><span>4</span></span></span></span></span><span><span>飞书 · 点按钮选择</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/feishu-project-cn.webp" alt="飞书里发送 /项目 后返回的卡片：三个工作区按钮和取消"/><span><span></span><span>5</span><span></span><span>6</span></span></span></span></span></div></div>
+<p><span><b>1</b>发送 /项目</span><span><b>2</b>带编号的工作区列表</span><span><b>3</b>回复数字选择</span><span><b>4</b>切换后的工作区、模型和任务状态</span><span><b>5</b>飞书里同样发送 /项目</span><span><b>6</b>点选工作区，带“当前”的是正在用的那个</span></p>
+<p>在同一个项目里，一段对话就是一条任务。要另起一条，发送 <strong>/新建</strong>；要回到之前的某一条接着聊，发送 <strong>/task</strong>，它会列出当前工作区最近的任务，选中之后，后面发的话就接在那条任务后面。</p>
+<div><div><div><span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/feishu-status-cn.webp" alt="飞书里 /状态 返回的卡片：工作区 mini-game、当前模型、任务帮我写个小游戏、已完成和已工作时长"/><span><span></span><span>1</span><span></span><span>2</span></span></span></span></span></div><div><p><strong>/状态</strong> 用来核对当前跟进的是哪个项目和任务：</p><p><span><b>1</b>当前模型</span><span><b>2</b>任务状态与已工作时长</span></p></div></div></div>
+<h3 id="model-and-thinking">切换模型与思考级别<span></span></h3>
+<p><strong>/模型</strong> 分两步：先选供应商，再选该供应商下的模型，选项来自桌面端当前的模型配置。<strong>/思考</strong> 列出当前模型支持的级别，不同模型的级别可能不同。两者都只在任务空闲时可用。</p>
+<div><div><div><div><div><span>/模型</span></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg><span>当前模型 - 选择模型供应商</span></div><span>BigModel API</span><span>OpenRouter</span><span>取消</span></div></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg><span>当前模型 - 选择模型</span></div><span>GLM-5.4</span><span>GLM-5.2</span><span>取消</span></div></div><div><div><span>/思考</span></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg><span>当前思考级别 max · 选择思考级别</span></div><span>low</span><span>medium</span><span>high</span><span>max<em>· <!-- -->当前</em></span><span>取消</span></div></div><div><div><span>/模式</span></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg><span>机器人已锁定 yolo 运行模式，无法切换。</span></div></div></div></div><div><span>怎么选</span><span><b>微信</b>回复选项前的数字</span><span><b>飞书</b>直接点卡片上的按钮</span></div></div></div>
+<h3 id="while-running">任务运行期间<span></span></h3>
+<p>任务运行时，新的普通消息以及 <strong>/新建</strong>、<strong>/项目</strong>、<strong>/模型</strong>、<strong>/思考</strong> 会收到“当前任务正在运行”的提示，不会排队执行；可以等它结束，或先发 <strong>/停止</strong>。<strong>/状态</strong>、<strong>/停止</strong>、<strong>/回复</strong> 和 <strong>/帮助</strong> 随时可用，回答提问也不受影响。</p>
+<h3 id="mode-and-questions">运行模式与提问<span></span></h3>
+<p>机器人发起的任务固定使用 <strong>yolo</strong> 模式，对应桌面端的 <strong>完全访问</strong>。<strong>/帮助</strong> 里列出的 <strong>/模式</strong> 命令在当前版本只会返回锁定提示，因此上面的命令表没有收录它。这意味着 ZCode Agent 改文件、执行命令时不会逐项问你同不同意。控制风险的方式是收窄 <strong>项目访问范围</strong>，并只把你确实希望执行的事交给机器人。</p>
+<p>ZCode Agent 需要你拿主意时，会向你提问，比如上面例子里问你想玩哪种游戏，或者请你确认它的计划。微信里是带编号的文字菜单，回复数字选择。飞书会单独发一张 <strong>提问</strong> 卡片，点选项即可回答，也可以点 <strong>自定义回答</strong> 或直接回复文字；回答之后，这张卡片改为显示问题和你选的答案。这是任务流程中的问答，不是每次操作的授权确认。</p>
+<h3 id="feishu-streaming-card">飞书的流式卡片<span></span></h3>
+<p>飞书的回复在同一张卡片里原地更新：正文按顺序追加，工具调用归入 <strong>工具摘要</strong>，卡片底部显示 <strong>运行中</strong> 或 <strong>已完成</strong>。运行期间，最新一组工具摘要是展开的，可以看到每个工具的名称和状态；更早的几组和已结束的卡片里则是折叠的，点击展开。提问发生时，当前卡片保留当时的内容，你回答后 ZCode Agent 用新的卡片继续。</p>
+<p>把前面例子里的那句话发到飞书，从提问到完成是这样的。这一次 ZCode Agent 写完之后，还在内置浏览器里把游戏实际跑了一遍，所以结果里多了一段验证情况：</p>
+<div><div><span><span>发出那句话，收到提问卡片</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/feishu-question-cn.webp" alt="飞书里发送帮我写个小游戏，先问问我想玩哪种后收到的提问卡片：问题和贪吃蛇、2048、俄罗斯方块、打砖块、自定义回答几个按钮"/><span><span></span><span>1</span><span></span><span>2</span></span></span></span></span><div><span><span>回答之后，卡片接着更新</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/feishu-running-cn.webp" alt="飞书里回答提问后的卡片：提问卡片改为显示问题和答案贪吃蛇，下面的卡片里工具摘要展开，底部显示运行中"/><span><span></span><span>3</span><span></span><span>4</span><span></span><span>5</span></span></span></span></span><span><span>结束后标记已完成</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/feishu-response-cn.webp" alt="飞书里任务结束后的卡片后半段：验证情况，折叠的工具摘要，底部显示已完成"/><span><span></span><span>6</span><span></span><span>7</span></span></span></span></span></div></div></div>
+<p><span><b>1</b>点一个选项回答</span><span><b>2</b>也可以选自定义回答，自己写</span><span><b>3</b>回答过的提问：显示问题和你的答案</span><span><b>4</b>最新一组工具摘要是展开的</span><span><b>5</b>运行中</span><span><b>6</b>结束后工具摘要折叠起来</span><span><b>7</b>已完成</span></p>
+<h3 id="desktop-sync">与桌面端同步<span></span></h3>
+<p>从聊天工具发起的任务会出现在桌面端对应项目的任务列表里，你发的那句话和 ZCode Agent 的回答都在。回到电脑后，可以在桌面端接着这段对话继续。下图是前面那个例子在桌面端的样子：</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261011-bot-channel/zcode-desktop-task-cn.webp" alt="ZCode 桌面端里的同一条任务：微信里发来的那句话、贪吃蛇做好了的回答，以及 1 个文件已更改"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span></span></span></span></span>
+<p><span><b>1</b>聊天里发来的那句话</span><span><b>2</b>ZCode Agent 的回答</span><span><b>3</b>改了哪些文件，可以撤销</span></p>
+<hr/>
+<h2 id="troubleshooting">常见提示与处理<span></span></h2>
+<p>机器人没有按预期回应时，先看它回了什么。下面是聊天里常见的几种情况：</p>
+<div><div><h4>发了消息，机器人没有任何回复</h4><div><p>回到电脑检查三处：ZCode 是否在运行并联网；机器人面板里是否显示 <strong>已连通</strong>；右上角的开关是否开着。电脑休眠或 ZCode 退出期间，机器人不会回复。</p></div></div><div><h4>二维码已过期</h4><div><p>微信的二维码 120 秒内有效，不会自动刷新。回到 ZCode 的机器人面板，再点一次 <strong>扫码</strong> 生成新的，然后重新扫。</p></div></div><div><h4>飞书里收到“当前 bot 未绑定”或“绑定码无效或已过期”</h4><div><p>这个私聊还没有绑定到机器人，或者发出去的绑定码已经超过 30 秒。在机器人面板里找到当前的绑定命令，在私聊中原样发送。</p></div></div><div><h4>收到“当前任务正在运行，稍后再试”</h4><div><p>上一个任务还没结束，新的指令不会排队。等它结束，或先发送 <strong>/停止</strong>，再重新发一次。</p></div></div><div><h4>收到“没有可用 workspace”或“workspace 已不在授权范围内”</h4><div><p><strong>项目访问范围</strong> 设成了 <strong>指定项目</strong>，但没有勾选任何一个，或者之前在用的工作区被取消了。在机器人面板里勾选需要的工作区，再发送 <strong>/项目</strong> 重新选择。</p></div></div><div><h4>收到“无法下载附件”</h4><div><p>文件可能已过期、已撤回，或机器人没有读取权限。重新发送一次附件再试。</p></div></div><div><h4>收到“原任务已删除，已为你新建任务”</h4><div><p>聊天里跟进的那条任务在桌面端被删除了。不需要额外操作：这条消息会在新任务里处理，只是不带之前的对话内容。</p></div></div></div>
+<hr/>
+<h2 id="limits">边界与注意事项<span></span></h2>
+<ul>
+<li><strong>执行位置不变</strong>：命令和文件操作都在桌面端连着的环境里执行，机器人不会另建环境。</li>
+<li><strong>微信一个号只连一个</strong>：同一个微信号再连接新的 OpenClaw，原有连接会被解除。</li>
+<li><strong>只在私聊里绑定飞书</strong>：群聊里发送绑定命令会被拒绝。绑定完成后才能<a href="#feishu-group">在飞书群里使用</a>。</li>
+<li><strong>运行中不能改配置</strong>：任务运行期间不能切换工作区、模型和思考级别，也不能新建草稿或追加普通消息；查看状态、停止任务和切换回复颗粒度不受限制。</li>
+<li><strong>远程工作区断开时</strong>，<strong>/状态</strong> 会显示远端未连接；发送 <strong>/重连</strong> 恢复连接后，再重新发送刚才的指令。</li>
+<li><strong>凭据保存在本机</strong>：ZCode 把应用凭据保存在桌面端；不要把绑定码或二维码发给他人。</li>
+</ul>
+<hr/>
+<h2 id="remote-vs-bot-channel">用扫码还是用 Bot<span></span></h2>
+<p>离开电脑后继续推进任务有两条路，差别在入口形式：</p>
+<div><div><div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg><span>Bot Channel</span></div><ul><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>入口常驻在聊天工具的会话里</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>发消息就能接着推进</span></li></ul><div>适合：长期反复回访同一个工作区</div></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path></svg><span>Remote Control</span></div><ul><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>手机扫码，在浏览器里打开</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>用完即走，不用配置机器人</span></li></ul><div>适合：临时看一眼、处理一下</div></div></div></div></div>
+<p>两者操作的都是桌面端已有的会话，扫码方式详见 <a href="/help/docs/remote-control">Remote Control</a>。要改变代码运行的位置，属于 <a href="/help/docs/remote-development">远程开发</a>。</p>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/remote-control"><div><h4>Remote Control</h4></div><p>通过手机扫码临时接入当前桌面工作区。</p></a><a href="/help/docs/agents"><div><h4>ZCode Agent</h4></div><p>了解 ZCode Agent 如何统一任务、上下文和模型使用。</p></a></div>

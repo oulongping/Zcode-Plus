@@ -1,0 +1,248 @@
+<div><span>核心功能</span></div><h1 id="hooks">Hooks<span></span></h1>
+<p>钩子（Hook）会在特定事件发生时自动执行一条本地命令，例如在会话开始时注入团队约束、在写入文件前检查路径、在 ZCode Agent 准备结束时核对测试结果。它适合需要在任务的各个阶段统一执行检查或策略的项目维护者与插件开发者。</p>
+<blockquote>
+<p><strong>安全提示</strong>：钩子会在本机执行命令，并且可以在沙盒之外运行。启用前请确认钩子的来源与脚本内容。</p>
+</blockquote>
+<p><span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-hooks/hooks-cn.webp" alt="钩子设置页：mini-game 工作区下的已安装钩子与旧版钩子"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span><span></span><span>4</span></span></span></span></span></p>
+<p><span><b>1</b>切换作用域</span><span><b>2</b>刷新与新建</span><span><b>3</b>审核信任与启停</span><span><b>4</b>导入旧版钩子</span></p>
+<blockquote>
+<p><strong>入口</strong>：打开 <strong>设置 → 钩子</strong>。</p>
+</blockquote>
+<hr/>
+<h2 id="how-it-works">钩子怎么工作<span></span></h2>
+<p>每到一个触发时机，ZCode 会把这次事件的信息以 JSON 写进钩子命令的 stdin，再根据它的输出和退出码决定接下来怎么做。以在 <code>PreToolUse</code> 时拦截写入 <code>.env</code> 为例：</p>
+<div><div><div><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg>ZCode Agent 准备调用工具</span></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"></path><path d="m15 5 4 4"></path><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path></svg><b>Write</b><code>.env</code><span>PreToolUse</span></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2"></path><path d="M11 13h4"></path><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect></svg>钩子从 stdin 收到</div><div><span>{</span><span>  &quot;hook_event_name&quot;: &quot;PreToolUse&quot;,</span><span>  &quot;tool_name&quot;: &quot;Write&quot;,</span><span>  &quot;tool_input&quot;: <!-- -->{<!-- --> &quot;file_path&quot;: &quot;.env&quot; <!-- -->}</span><span>}</span></div></div><div>钩子在本机运行一条命令，结果决定这次调用怎么走</div></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>放行</span><span>退出码 0，stdout 为空</span></div></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M4.929 4.929 19.07 19.071"></path></svg>拒绝</span><span>返回 permissionDecision: &quot;deny&quot; 和原因，或退出码 2</span><span>原因会告诉 ZCode Agent</span></div></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"></path><path d="m15 5 4 4"></path><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path></svg>改写后执行</span><span>返回 updatedInput，整体替换这次的工具输入</span></div></div></div></div><div><span>结果合并</span><span><b>多个钩子</b>拒绝 &gt; 询问 &gt; 允许</span><span><b>钩子自身出错</b>默认放行并记录诊断</span></div></div></div>
+<p>各事件能收到哪些字段、能返回什么，见 <a href="#stdin">stdin 输入</a> 和 <a href="#stdout">stdout 与退出码</a>。</p>
+<hr/>
+<h2 id="manage">管理钩子<span></span></h2>
+<p>钩子页面顶部可切换作用域：<strong>用户</strong> 作用域下的钩子对所有项目生效；在 <strong>工作区</strong> 中选择某个项目后，可查看并管理该项目专属的钩子。列表按来源分组：</p>
+<ul>
+<li><strong>已安装</strong>：在 ZCode 中创建或导入的钩子。可通过开关启用或停用；点击某一行可进入编辑页，删除入口也位于编辑页中。</li>
+<li><strong>插件提供的钩子</strong>：按所属插件分组展示，只读，随插件一同启用或停用，请在 <a href="/help/docs/plugin#manage">插件管理</a> 中操作。</li>
+<li><strong>旧版</strong>：从 <code>.claude/settings.json</code>、<code>.agents/settings.json</code> 中读取到的钩子，仅作展示，不会直接执行。点击 <strong>导入</strong> 后，会写入当前作用域的 ZCode 配置并启用。</li>
+</ul>
+<p>可通过搜索框查找钩子。</p>
+<hr/>
+<h2 id="create">新建钩子<span></span></h2>
+<p>在钩子页面点击 <strong>新建</strong>，填写以下内容后点击 <strong>保存</strong>：</p>
+<div><div><span><span>运行方式 · 进程</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-hooks/new-cn.webp" alt="新建钩子表单，运行方式为进程：事件、匹配器、命令、参数与高级选项"/></span></span></span><span><span>运行方式 · Shell 命令</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-hooks/shell-cn.webp" alt="新建钩子表单，运行方式为 Shell 命令：可指定 Shell 并开启后台运行"/></span></span></span></div></div>
+<div><table><thead><tr><th>字段</th><th>说明</th></tr></thead><tbody><tr><td><strong>事件</strong></td><td>钩子的触发时机，详见 <a href="#events">触发事件</a></td></tr><tr><td><strong>运行方式</strong></td><td><strong>进程</strong>：按“命令 + 参数”直接启动，不经过 Shell，参数边界清晰，跨平台更稳定；<strong>Shell 命令</strong>：把整条命令交给系统 Shell 执行，可指定 Shell 并选择后台运行</td></tr><tr><td><strong>作用域</strong></td><td>保存到 <strong>用户</strong>（所有项目生效）或某个 <strong>工作区</strong>（仅该项目生效）。创建后不可修改，如需调整请删除后重新创建</td></tr><tr><td><strong>匹配器</strong></td><td>进一步限定触发条件，例如只在写入文件时执行。留空表示匹配该事件的全部情况，规则见 <a href="#matcher">匹配器</a></td></tr><tr><td><strong>命令</strong> / <strong>参数</strong></td><td>要执行的程序；运行方式为“进程”时，参数每行填写一个</td></tr><tr><td><strong>后台运行</strong></td><td>仅 Shell 命令可用。开启后不等待执行结果，钩子的输出不会影响本次操作</td></tr><tr><td><strong>高级</strong></td><td>超时时间（秒，默认 60）、状态消息，以及需要原样保存的自定义字段 JSON</td></tr></tbody></table></div>
+<p>保存后，新的钩子会在下一个会话中生效。每个会话启动时会读取一次钩子配置，修改配置或启停插件后，请新建会话验证，或在当前任务中发送 <a href="/help/docs/commands#reload"><code>/reload</code></a> 重新加载。</p>
+<hr/>
+<h2 id="trust">审核工作区钩子<span></span></h2>
+<p>工作区钩子写在项目目录中，可能随代码仓库一同被他人修改，因此 ZCode 要求先审核再执行：</p>
+<ul>
+<li>工作区中新增或修改过的钩子会显示 <strong>信任</strong> 按钮，页面顶部也会提示审核。确认命令内容无误后点击 <strong>信任</strong>，该钩子才会在后续会话中执行。</li>
+<li>存在未审核的工作区钩子时，对话照常进行，这些钩子不会执行。输入框的执行模式选择器右侧会出现钩子图标，点击后提示“N 个工作区 Hook 待审核，本会话暂未启用”，可点击 <strong>去审核</strong> 跳到钩子设置页，或点击 <strong>忽略</strong> 隐藏本次提醒。</li>
+<li>用户钩子与插件钩子不需要单独审核。</li>
+</ul>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-hooks/banner-cn.webp" alt="输入框工具栏的钩子图标上方弹出提示：1 个工作区 Hook 待审核，本会话暂未启用，右侧为忽略与去审核"/></span></span></span>
+<hr/>
+<h2 id="events">触发事件<span></span></h2>
+<div><div><div><ol><li><div><span>新会话</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>会话开始</span><span><code><span>Session</span><span><wbr/>Start</span></code></span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span>用户提交</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"></path><path d="m21.854 2.147-10.94 10.939"></path></svg>调用模型前</span><span><code><span>User</span><span><wbr/>Prompt</span><span><wbr/>Submit</span></code></span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span>模型请求工具</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>执行工具前</span><span><code><span>Pre</span><span><wbr/>Tool</span><span><wbr/>Use</span></code><code><span>Permission</span><span><wbr/>Request</span></code></span><span>PermissionRequest 只在需要确认时触发</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span>工具执行后</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"></path></svg>成功 / 失败</span><span><code><span>Post</span><span><wbr/>Tool</span><span><wbr/>Use</span></code><code><span>Post</span><span><wbr/>Tool</span><span><wbr/>Use</span><span><wbr/>Failure</span></code></span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span>模型准备结束</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>结束前检查</span><span><code><span>Stop</span></code></span><span>可让 ZCode Agent 继续一轮，最多连续 3 次</span></div></li></ol></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg><span>一轮里每次调用工具都会再经过一遍 PreToolUse 和 PostToolUse</span></div></div></div>
+<div><table><thead><tr><th>事件</th><th>匹配对象</th><th>主要用途</th></tr></thead><tbody><tr><td><code>SessionStart</code></td><td>会话来源：<code>startup</code> / <code>resume</code></td><td>首轮请求前初始化环境，注入项目约束或操作说明</td></tr><tr><td><code>UserPromptSubmit</code></td><td>不参与匹配，始终执行</td><td>在调用模型前补充上下文，或阻止本次请求；不能改写用户输入</td></tr><tr><td><code>PreToolUse</code></td><td>工具名</td><td>允许、询问或拒绝工具调用，也可替换工具输入</td></tr><tr><td><code>PermissionRequest</code></td><td>工具名</td><td>仅在需要用户确认权限时触发，可自动允许或拒绝</td></tr><tr><td><code>PostToolUse</code></td><td>工具名</td><td>工具成功后补充上下文；不能替换工具输出</td></tr><tr><td><code>PostToolUseFailure</code></td><td>工具名</td><td>工具失败后补充诊断、恢复建议或重试约束</td></tr><tr><td><code>Stop</code></td><td>不参与匹配，始终执行</td><td>准备结束时检查结果；可要求 ZCode Agent 继续一轮，最多连续 3 次</td></tr></tbody></table></div>
+<hr/>
+<h2 id="config-sources">配置文件<span></span></h2>
+<div><table><thead><tr><th>来源</th><th>位置</th><th>说明</th></tr></thead><tbody><tr><td>用户钩子</td><td><code>~/.zcode/cli/config.json</code></td><td>对当前用户的所有项目生效</td></tr><tr><td>工作区钩子</td><td><code>&lt;项目目录&gt;/.zcode/config.json</code> 或 <code>&lt;项目目录&gt;/zcode.json</code></td><td>仅对该项目生效，需先 <a href="#trust">审核</a></td></tr><tr><td>插件钩子</td><td>插件目录下的 <code>hooks/hooks.json</code></td><td>随插件安装、分发与启停</td></tr><tr><td>旧版配置</td><td><code>.claude/settings.json</code>、<code>.agents/settings.json</code></td><td>只读展示，需在设置页导入后才会执行</td></tr></tbody></table></div>
+<p>执行顺序为：用户钩子 → 已审核的工作区钩子 → 已启用插件的钩子；同一来源内按配置中的顺序执行。在设置页启用钩子时会自动写入 <code>hooks.enabled: true</code>，手动编辑配置时也请保留该字段。</p>
+<p>配置示例：</p>
+<pre><code>{
+  &quot;hooks&quot;: {
+    &quot;enabled&quot;: true,
+    &quot;timeoutMs&quot;: 60000,
+    &quot;maxOutputBytes&quot;: 32768,
+    &quot;events&quot;: {
+      &quot;PreToolUse&quot;: [
+        {
+          &quot;matcher&quot;: &quot;Write|Edit&quot;,
+          &quot;hooks&quot;: [
+            {
+              &quot;type&quot;: &quot;process&quot;,
+              &quot;command&quot;: &quot;node&quot;,
+              &quot;args&quot;: [&quot;scripts/check-write.mjs&quot;],
+              &quot;enabled&quot;: true,
+              &quot;timeoutMs&quot;: 10000
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+</code></pre>
+<hr/>
+<h2 id="quickstart">快速上手：第一个插件钩子<span></span></h2>
+<p>以下插件会在新会话开始时为 ZCode Agent 补充一条团队约束。示例需要系统中可用的 <code>node</code>。</p>
+<pre><code>context-guard/
+├── .zcode-plugin/
+│   └── plugin.json
+└── hooks/
+    ├── hooks.json
+    └── context.mjs
+</code></pre>
+<p><code>plugin.json</code>（<code>hooks/hooks.json</code> 位于标准位置，会被自动加载，无需在 manifest 中重复声明）：</p>
+<pre><code>{
+  &quot;name&quot;: &quot;context-guard&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;description&quot;: &quot;在会话开始时注入团队开发约束&quot;
+}
+</code></pre>
+<p><code>hooks/hooks.json</code>：</p>
+<pre><code>{
+  &quot;description&quot;: &quot;Context Guard hooks&quot;,
+  &quot;hooks&quot;: {
+    &quot;SessionStart&quot;: [
+      {
+        &quot;matcher&quot;: &quot;startup|resume&quot;,
+        &quot;hooks&quot;: [
+          {
+            &quot;type&quot;: &quot;process&quot;,
+            &quot;command&quot;: &quot;node&quot;,
+            &quot;args&quot;: [&quot;${ZCODE_PLUGIN_ROOT}/hooks/context.mjs&quot;],
+            &quot;timeoutMs&quot;: 5000
+          }
+        ]
+      }
+    ]
+  }
+}
+</code></pre>
+<p><code>hooks/context.mjs</code>：</p>
+<pre><code>let raw = &quot;&quot;;
+process.stdin.setEncoding(&quot;utf8&quot;);
+for await (const chunk of process.stdin) raw += chunk;
+
+const input = JSON.parse(raw);
+process.stderr.write(&quot;[context-guard] &quot; + input.hook_event_name + &quot;\n&quot;);
+process.stdout.write(JSON.stringify({
+  hookSpecificOutput: {
+    hookEventName: input.hook_event_name,
+    additionalContext: &quot;本项目提交前必须运行类型检查和受影响的测试。&quot;
+  }
+}));
+</code></pre>
+<p>验证步骤：</p>
+<ol>
+<li>在 <strong>设置 → 插件</strong> 中添加本地插件来源，安装并启用该插件。</li>
+<li>打开 <strong>设置 → 钩子</strong>，确认插件分组中出现 <code>SessionStart</code> 钩子；在插件详情页可查看匹配器与来源路径。</li>
+<li>新建会话并发起请求，首轮回复应体现注入的团队约束。</li>
+<li>调试信息请写入 stderr，stdout 只输出协议 JSON，以免诊断文字破坏解析。</li>
+</ol>
+<hr/>
+<h2 id="executors">运行方式、超时与匹配器<span></span></h2>
+<div><table><thead><tr><th>类型</th><th>说明</th><th>建议</th></tr></thead><tbody><tr><td><code>process</code></td><td><code>command</code> + <code>args[]</code>，按参数列表直接执行，不经过 Shell，同步等待结果</td><td>参数边界清晰、跨平台更稳定，推荐用于 Node、Python 或二进制程序</td></tr><tr><td><code>command</code></td><td>将整条字符串交给系统 Shell 执行，可设置 <code>shell</code>、<code>async</code>、<code>timeout</code></td><td>便于兼容已有的 Claude Code 插件；注意不同系统的 Shell 与引号差异</td></tr></tbody></table></div>
+<ul>
+<li><code>timeoutMs</code> 的单位为毫秒，兼容字段 <code>timeout</code> 的单位为秒；两者同时存在时以 <code>timeoutMs</code> 为准。</li>
+<li>默认超时为 60000 ms，默认 stdout 上限为 32768 bytes。</li>
+<li>单条钩子可设置 <code>enabled: false</code>，运行时会跳过该钩子。</li>
+<li><code>command</code> 类型设置 <code>async: true</code> 后在后台运行：当前事件立即继续，其输出不能阻断操作、修改输入或注入上下文。</li>
+<li><code>statusMessage</code> 会在设置页与插件详情中展示。</li>
+<li><code>onError</code> 决定钩子自身出错（非 0 且非 2 的退出码、超时、输出 JSON 字段类型错误）时怎么处理：默认 <code>allow</code>，放行并记录诊断；设为 <code>deny</code> 时仅对 <code>PreToolUse</code> 生效，出错等同于以退出码 2 拒绝这次工具调用。后台运行的钩子不受它影响。工作区钩子加上或去掉 <code>onError: &quot;deny&quot;</code> 后需要重新 <a href="#trust">审核</a>。</li>
+</ul>
+<h3 id="matcher">匹配器<span></span></h3>
+<ul>
+<li>缺省或 <code>*</code>：匹配全部。不要写成空字符串 <code>&quot;&quot;</code>，否则整个配置文件无法加载。</li>
+<li>仅包含字母、数字、下划线和 <code>|</code>：按名称列表精确匹配，例如 <code>Write|Edit</code>。</li>
+<li>包含其他字符：按 JavaScript 正则表达式匹配；表达式无效时视为不匹配。</li>
+<li>工具类事件匹配实际工具名，并兼容别名：<code>Agent</code> 与 <code>Task</code> 互通，<code>ApplyPatch</code> 可被 <code>Write</code>、<code>Edit</code> 匹配。</li>
+<li><code>SessionStart</code> 匹配会话来源；<code>UserPromptSubmit</code> 与 <code>Stop</code> 不参与匹配。</li>
+</ul>
+<hr/>
+<h2 id="stdin">stdin 输入<span></span></h2>
+<p>ZCode 会向每个钩子的 stdin 写入一行 JSON。输入同时提供 camelCase 字段与 Claude Code 风格的 snake_case 字段，已有插件可以继续读取 snake_case。</p>
+<pre><code>{
+  &quot;session_id&quot;: &quot;session-123&quot;,
+  &quot;transcript_path&quot;: &quot;/tmp/zcode-hook/transcript.jsonl&quot;,
+  &quot;cwd&quot;: &quot;/workspace/demo&quot;,
+  &quot;permission_mode&quot;: &quot;default&quot;,
+  &quot;hook_event_name&quot;: &quot;PreToolUse&quot;,
+  &quot;tool_name&quot;: &quot;Write&quot;,
+  &quot;tool_input&quot;: {
+    &quot;file_path&quot;: &quot;src/index.ts&quot;,
+    &quot;content&quot;: &quot;...&quot;
+  },
+  &quot;tool_use_id&quot;: &quot;tool-123&quot;
+}
+</code></pre>
+<div><table><thead><tr><th>事件</th><th>主要字段</th></tr></thead><tbody><tr><td>全部事件</td><td><code>session_id</code>、<code>transcript_path</code>、<code>cwd</code>、<code>permission_mode</code>、<code>hook_event_name</code>、<code>agent_type</code></td></tr><tr><td><code>SessionStart</code></td><td><code>source</code>，可能包含 <code>model</code></td></tr><tr><td><code>UserPromptSubmit</code></td><td><code>prompt</code></td></tr><tr><td><code>PreToolUse</code></td><td><code>tool_name</code>、<code>tool_input</code>、<code>tool_use_id</code></td></tr><tr><td><code>PermissionRequest</code></td><td><code>tool_name</code>、<code>tool_input</code>，有建议时包含 <code>permission_suggestions</code></td></tr><tr><td><code>PostToolUse</code></td><td><code>tool_response</code>，以及工具名、输入和调用 ID</td></tr><tr><td><code>PostToolUseFailure</code></td><td><code>error</code>、<code>error_details</code>、<code>is_interrupt</code>，以及工具字段</td></tr><tr><td><code>Stop</code></td><td><code>stop_hook_active</code>、<code>last_assistant_message</code></td></tr></tbody></table></div>
+<p><code>transcript_path</code> 指向本次执行可读取的临时文件，钩子结束后会被清理，请勿用于长期存储。</p>
+<p>钩子进程还可读取以下环境变量：<code>ZCODE_PROJECT_DIR</code>、<code>ZCODE_SESSION_ID</code>，以及兼容变量 <code>CLAUDE_PROJECT_DIR</code>、<code>CLAUDE_SESSION_ID</code>。</p>
+<hr/>
+<h2 id="stdout">stdout 与退出码<span></span></h2>
+<p>stdout 为空表示执行成功且无附加效果；不是 JSON 的输出会被忽略，不会进入模型上下文。只有去除前导空白后以 <code>{</code> 开头的合法 JSON 才会按协议解析；未知字段会被忽略，字段类型错误或事件名不符时，当前钩子按失败处理，不影响后续钩子。</p>
+<p>补充上下文（推荐写在 <code>hookSpecificOutput</code> 中；也兼容顶层 <code>additionalContext</code> / <code>additional_context</code>）：</p>
+<pre><code>{
+  &quot;hookSpecificOutput&quot;: {
+    &quot;hookEventName&quot;: &quot;SessionStart&quot;,
+    &quot;additionalContext&quot;: &quot;只修改与当前任务相关的文件。&quot;
+  }
+}
+</code></pre>
+<h3 id="pretooluse-output">PreToolUse：修改或拒绝工具调用<span></span></h3>
+<pre><code>{
+  &quot;hookSpecificOutput&quot;: {
+    &quot;hookEventName&quot;: &quot;PreToolUse&quot;,
+    &quot;permissionDecision&quot;: &quot;allow&quot;,
+    &quot;permissionDecisionReason&quot;: &quot;已重定向到允许的目录&quot;,
+    &quot;updatedInput&quot;: {
+      &quot;file_path&quot;: &quot;generated/index.ts&quot;,
+      &quot;content&quot;: &quot;...&quot;
+    },
+    &quot;additionalContext&quot;: &quot;文件已重定向到 generated 目录。&quot;
+  }
+}
+</code></pre>
+<p><code>updatedInput</code> 会完整替换原有输入，ZCode 会按工具的参数定义重新校验。拒绝时返回 <code>permissionDecision: &quot;deny&quot;</code> 并附上 <code>permissionDecisionReason</code>。多个钩子结果合并时，拒绝优先于询问，询问优先于允许。</p>
+<h3 id="permissionrequest-output">PermissionRequest：自动允许或拒绝<span></span></h3>
+<pre><code>{
+  &quot;hookSpecificOutput&quot;: {
+    &quot;hookEventName&quot;: &quot;PermissionRequest&quot;,
+    &quot;decision&quot;: {
+      &quot;behavior&quot;: &quot;deny&quot;,
+      &quot;message&quot;: &quot;生产目录只能在发布流程中修改&quot;
+    }
+  }
+}
+</code></pre>
+<p>允许时将 <code>behavior</code> 设为 <code>allow</code>，并可在 <code>decision</code> 中返回 <code>updatedInput</code>、<code>updatedPermissions</code>（兼容旧字段 <code>permissionUpdates</code>）。</p>
+<h3 id="userpromptsubmit-output">UserPromptSubmit：阻止本次请求<span></span></h3>
+<pre><code>{
+  &quot;continue&quot;: false,
+  &quot;reason&quot;: &quot;请先提供工单号&quot;,
+  &quot;hookSpecificOutput&quot;: {
+    &quot;hookEventName&quot;: &quot;UserPromptSubmit&quot;,
+    &quot;additionalContext&quot;: &quot;该请求被团队策略阻止。&quot;
+  }
+}
+</code></pre>
+<h3 id="stop-output">Stop：让 ZCode Agent 继续一轮<span></span></h3>
+<pre><code>{
+  &quot;decision&quot;: &quot;block&quot;,
+  &quot;reason&quot;: &quot;还没有给出测试命令和结果，请补齐后再结束。&quot;
+}
+</code></pre>
+<p><code>decision: &quot;block&quot;</code> 需要同时提供 <code>reason</code> 或 <code>additionalContext</code> 才会继续；也兼容 <code>continue: true</code> 加 <code>additionalContext</code> 的写法。连续继续 3 次后会强制结束，避免无限循环。</p>
+<h3 id="exit-codes">退出码<span></span></h3>
+<div><table><thead><tr><th>退出码</th><th>含义</th></tr></thead><tbody><tr><td><code>0</code></td><td>成功，解析 stdout</td></tr><tr><td><code>2</code></td><td>阻止：在可阻止的事件中视为拒绝；在 <code>Stop</code> 中视为要求继续一轮</td></tr><tr><td>其他非零值</td><td>当前钩子执行失败，记录诊断，任务继续进行</td></tr></tbody></table></div>
+<hr/>
+<h2 id="plugin-hooks">插件钩子<span></span></h2>
+<ul>
+<li>manifest 查找顺序：<code>.zcode-plugin/plugin.json</code> → <code>.claude-plugin/plugin.json</code> → <code>.codex-plugin/plugin.json</code>。</li>
+<li>标准位置的 <code>hooks/hooks.json</code> 会被自动加载；manifest 中的 <code>hooks</code> 字段也可指向其他 JSON 文件、直接内联配置，或两者组合。请勿重复指向标准文件，重复项会被跳过。</li>
+<li>插件钩子可读取 <code>ZCODE_PLUGIN_ROOT</code>、<code>ZCODE_PLUGIN_DATA</code>、<code>ZCODE_PLUGIN_ID</code>、<code>ZCODE_PLUGIN_NAME</code>，并兼容 <code>CLAUDE_PLUGIN_ROOT</code>、<code>CLAUDE_PLUGIN_DATA</code>；命令与参数中的这些变量会在执行前替换。</li>
+<li>需要长期保存的数据请写入 <code>ZCODE_PLUGIN_DATA</code>，不要写回插件安装目录。</li>
+<li>插件使用 ZCode 不支持的事件时，该钩子会被跳过并记录诊断。</li>
+</ul>
+<hr/>
+<h2 id="troubleshooting">问题排查<span></span></h2>
+<p>钩子没有生效时，请依次确认：</p>
+<ol>
+<li>钩子与所属插件均处于启用状态。</li>
+<li>工作区钩子已在设置页点击 <strong>信任</strong>。</li>
+<li>修改配置后已 <strong>新建会话</strong>，或在当前任务中发送过 <code>/reload</code>；已经开始的会话不会自动读取新配置。</li>
+<li>匹配器与实际工具名或会话来源一致。</li>
+</ol>
+<p>仍未解决时可查看日志 <code>~/.zcode/cli/log/zcode-&lt;日期&gt;.jsonl</code>：钩子执行失败记录为 <code>hook.run.failed</code>（包含来源、事件、匹配器与耗时），工作区钩子待审核记录为 <code>config.project_hooks.pending_trust</code>。</p>
+<hr/>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/plugin"><div><h4>Plugin</h4></div><p>浏览、安装并管理 ZCode 插件，或开发自己的插件。</p></a><a href="/help/docs/commands"><div><h4>Command</h4></div><p>将常用提示词保存为命令，在输入框中通过 / 快速调用。</p></a><a href="/help/docs/mcp-services"><div><h4>MCP</h4></div><p>为 ZCode Agent 接入外部工具能力。</p></a></div>

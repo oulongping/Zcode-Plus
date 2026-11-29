@@ -1,0 +1,74 @@
+<div><span>深度集成</span></div><h1 id="ADE-tools">智能体开发环境工具<span></span></h1>
+<p>ZCode 不只是一个 Agent 输入框，也是一套面向真实开发任务的 <strong>Agent Development Environment</strong>。你可以在一个窗口里管理任务、按工作区组织对话、进入远程开发环境、预览网页、点选页面元素作为上下文，并在审查面板里确认 ZCode Agent 生成的改动。</p>
+<p>下图是一个典型的工作现场：ZCode Agent 刚改完页面，终端里跑着本地预览，右侧内置浏览器实时显示页面效果。点编号可以跳到对应的说明。</p>
+<figure><div><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-ade/overview-cn.webp" alt="ZCode 窗口：中间是 ZCode Agent 改完 index.html 的对话和改动摘要，下方终端运行着本地预览服务，右侧内置浏览器打开 tokyo-trip.localhost:5173 的东京三日行程页面" loading="lazy"/><a href="/help/docs/edit-history#undo-files">1</a><a href="/help/docs/agents#modes">2</a><a href="#terminal-debug">3</a><a href="#browser">4</a><a href="#browser-element-context">5</a><a href="#side-panel">6</a></div><figcaption><a href="/help/docs/edit-history#undo-files"><span>1</span><span><b>对话与改动</b><em>回复、文件卡片和改动摘要，可一键撤销</em></span></a><a href="/help/docs/agents#modes"><span>2</span><span><b>输入框</b><em>项目、权限模式、模型与推理强度</em></span></a><a href="#terminal-debug"><span>3</span><span><b>终端</b><em>在项目目录里运行命令、启动服务</em></span></a><a href="#browser"><span>4</span><span><b>内置浏览器</b><em>预览本地和线上页面，可切换设备尺寸</em></span></a><a href="#browser-element-context"><span>5</span><span><b>选择元素</b><em>点选页面元素，作为上下文发给 Agent</em></span></a><a href="#side-panel"><span>6</span><span><b>新标签页</b><em>打开文件、终端、审查、部署等工具</em></span></a></figcaption></figure>
+<hr/>
+<h2 id="side-panel">侧边面板与新标签页<span></span></h2>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-ade/newtab-cn.webp" alt="侧边面板的新标签页：文件、浏览器、终端、审查、部署、辅助对话，下方是 PDF、演示文稿、电子表格等应用插件"/></span></div><div><p>点击窗口右上角的侧边面板按钮展开右侧面板，再点标签栏的 <strong>+</strong> 打开 <strong>新标签页</strong>。这里集中了 ZCode 的开发工具：</p><ul>
+<li><strong>文件</strong>：从目录中选一个文件打开预览。</li>
+<li><strong>浏览器</strong>：浏览网页、预览本地应用，见 <a href="#browser">内置浏览器</a>。</li>
+<li><strong>终端</strong>：运行命令、查看输出，见 <a href="#terminal-debug">命令行与调试</a>。</li>
+<li><strong>审查</strong>：查看本次任务的代码变更与差异。</li>
+<li><strong>部署</strong>：查看 ZCode Sites 的站点、部署记录和用量，见 <a href="/help/docs/agents#sites">部署为网站</a>。</li>
+<li><strong>辅助对话</strong>：在侧边面板里另开一个对话，不打断当前任务。</li>
+</ul><p>下方还会列出已启用的应用插件，例如 PDF、演示文稿、电子表格和 Word 文档，可以直接在侧边面板中打开。多个标签可以同时开着，用标签栏切换。</p></div></div></div>
+<hr/>
+<h2 id="workspace-file-tree">工作区与任务列表<span></span></h2>
+<p>左侧边栏会跟随当前工作区展示项目和任务。顶部是 <strong>新建任务</strong>、<strong>搜索</strong>、<strong>自动化</strong> 和 <strong>插件市场</strong> 入口，下面按项目与任务分区组织对话。输入框工具条还提供项目、上下文、执行模式、模型和推理强度入口；任务产生改动后会显示 <code>+/-</code> 变更行数，方便快速判断 ZCode Agent 在哪些任务里改了多少内容。</p>
+<p>点击任务列表右上角的 <strong>筛选视图</strong> 按钮可以切换任务的组织方式：<strong>按项目</strong>、<strong>按分组</strong>、<strong>最近更新</strong> 和 <strong>按未读</strong>。</p>
+<span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-tasks/view-filter-cn.webp" alt="任务列表标题栏右侧的筛选视图菜单：按项目、按分组、最近更新、按未读"/></span>
+<p>切换到 <strong>按分组</strong> 视图后，可以点击 <strong>新建分组</strong>，把相关任务整理到自定义分组里，适合按项目、需求或主题把长期任务归拢在一起。</p>
+<hr/>
+<h2 id="archived-tasks">归档任务<span></span></h2>
+<p>不再活跃的任务可以归档，从主列表里收起来。已归档的任务集中在 <strong>设置 → 归档管理</strong>（位于 <strong>数据与统计</strong> 分组）：列表按项目分组，可以搜索、按项目筛选，并按 <strong>更新时间</strong> 或 <strong>创建时间</strong> 排序，每个任务提供 <strong>取消归档</strong> 和 <strong>永久删除</strong> 操作。需要回顾旧任务时可以随时取消归档，确认无用后再永久删除。同一页面还有 <strong>自动归档旧会话</strong> 开关，开启后会把最后活动时间超过保留期的任务自动归档，置顶和运行中的任务不受影响。</p>
+<hr/>
+<h2 id="command-center">命令中心<span></span></h2>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-ade/command-center-cn.webp" alt="命令中心：搜索框，全部、操作、任务、文件四个范围标签，以及建议和面板分组下的操作与快捷键"/></span></div><div><p>按 <code>Command + K</code>（或点击顶部的搜索入口）可以打开命令中心，在一个面板里快速触达常用操作和导航。它同时覆盖操作、任务和文件三类搜索：新任务、打开工作区、搜索文件、设置、上一个 / 下一个任务、查找任务、返回 / 前进、切换主题、MCP 服务器、个性化、切换终端等都能直接执行，不必到处找菜单。</p></div></div></div>
+<hr/>
+<h2 id="remote-development">远程开发（SSH / WSL / Docker）<span></span></h2>
+<p>远程开发适合把 ZCode Agent 接到服务器、开发机或容器环境里工作，让 ZCode Agent 在真实运行环境中读取文件、执行命令和推进任务。</p>
+<p>先在 <strong>设置 → 远程设备</strong> 点击 <strong>新建连接</strong> 添加设备，连接类型包含 <strong>SSH</strong>、<strong>WSL</strong> 和 <strong>Docker</strong>：SSH 适合连接远端服务器或开发机，WSL 用于进入 Windows 上的 Linux 发行版（只在 Windows 桌面端出现），Docker 适合进入本机正在运行的容器。设备连接成功后，点击左侧 <strong>项目</strong> 旁的 <strong>新项目</strong>，选择 <strong>设备</strong> 和 <strong>源文件夹</strong> 创建项目。</p>
+<div><a href="/help/docs/remote-development"><div><h4>远程开发</h4></div><p>查看 SSH、WSL、Docker 的连接方式、连接日志和常见问题。</p></a></div>
+<hr/>
+<h2 id="browser">内置浏览器<span></span></h2>
+<p>ZCode 内置了一个浏览器面板，可以在应用里直接打开本地开发地址或线上页面。它带地址栏和前进、后退、刷新、开发者工具按钮，支持 <code>http</code>、<code>https</code>、<code>file</code> 等协议；地址栏下方可以切换 <strong>手机</strong> 等设备尺寸并 <strong>适应窗口</strong>，方便检查移动端效果。除了你自己浏览，ZCode Agent 也可以驱动它去访问和操作网页。浏览器面板 <strong>仅桌面端可用</strong>。</p>
+<h3 id="browser-element-context">把页面元素选成上下文<span></span></h3>
+<p>打开浏览器标签、输入页面地址后，点击工具栏里的元素选择按钮进入点选模式。选择元素需要启用内置的 <strong>设计</strong> 插件（默认关闭）；没有启用时会提示“需要 Design 插件”，点击 <strong>前往安装</strong> 打开插件页面打开它。</p>
+<p>点击页面里的按钮、卡片、标题或其他元素，ZCode 会采集页面标题、URL、元素文本、选择器、位置和安全的 HTML 摘要，把它作为一个标签加入输入框，页面上被选中的元素也会加上选框：</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-ade/pick-cn.webp" alt="内置浏览器里选中了页面顶部的“12–16°C”天气标签，元素外出现选框，左侧输入框里多了一个同名的元素标签"/></span></span></span>
+<p>这样你可以直接说“把这个标签换成橙色”或“优化这个按钮文案”，不用描述它在页面的哪个位置。部分情况下，浏览器里还会弹出这个元素的调整面板，显示布局、外观、文字等属性；面板只能查看，想改仍然在输入框里告诉 ZCode Agent。</p>
+<h3 id="browser-use">让 ZCode Agent 操作网页<span></span></h3>
+<p>开启内置浏览器控制后，ZCode Agent 可以自己打开网址、点击、填表并验证结果，过程在面板里实时可见。开关、登录态导入和数据清理都在 <strong>设置 → 浏览器控制</strong>，完整说明见 <a href="/help/docs/browser-use">浏览器自动化</a>。</p>
+<h2 id="computer-use">Computer Use：桌面应用控制<span></span></h2>
+<p>除了只在内置浏览器面板里操作网页，ZCode 还提供 <strong>Computer Use</strong>，让 ZCode Agent 在获得授权后观察并操作桌面上的可见应用和窗口。它适合浏览器之外的原生桌面流程，例如打开系统工具、读取窗口状态、点击控件和完成跨应用验证。</p>
+<p>在客户端里进入 <strong>设置 → 电脑控制</strong> 查看当前状态。macOS 上首次使用需要授予 <strong>Accessibility（辅助功能）</strong> 和 <strong>Screen Recording（屏幕录制）</strong> 权限；ZCode 会通过独立的 <code>ZCode Computer Use.app</code> 引导授权，而不是把高权限直接交给普通渲染进程。权限缺失时先完成引导，再让 ZCode Agent 重试。开关、权限与使用限制的完整说明见 <a href="/help/docs/computer-use">电脑控制</a>。</p>
+<div><div><div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg><span>Browser Use</span></div><ul><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>ZCode 内置浏览器里的网页与元素</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>打开网址、点击、填表、读取 DOM</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>过程在侧边面板里实时可见</span></li></ul><div>验证网页、跑通前端流程</div></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"></path><path d="M20.054 15.987H3.946"></path></svg><span>Computer Use</span></div><ul><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>本机桌面上可见的应用和窗口</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>操作原生应用、读取屏幕状态</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>需要辅助功能和屏幕录制权限</span></li></ul><div>浏览器之外的桌面流程</div></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"></rect><rect width="20" height="8" x="2" y="14" rx="2" ry="2"></rect><line x1="6" x2="6.01" y1="6" y2="6"></line><line x1="6" x2="6.01" y1="18" y2="18"></line></svg><span>SSH / WSL / Docker</span></div><ul><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>远程主机、WSL 发行版或容器</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>在目标环境读写文件、跑命令和测试</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>只决定代码和命令在哪里运行</span></li></ul><div>在真实运行环境里开发</div></div></div></div></div>
+<p>这三者不是同一条通道：打开远程工作区只决定代码和命令在哪台机器上运行，不会自动把本机桌面控制能力转移到 SSH 主机或容器。Computer Use 具有更高的桌面权限，只应在可信任务和可信应用范围内启用；不需要桌面级操作时，优先使用文件、终端、MCP 或 Browser Use。</p>
+<hr/>
+<h2 id="preview">文件与内容预览<span></span></h2>
+<p>点击文件树里的文件会在右侧预览面板打开，除了代码，几类常见格式也能直接看。</p>
+<p><strong>PDF</strong> 支持翻页、跳页和缩放（<code>Command</code> / <code>Ctrl</code> + 滚轮可以按指针位置连续缩放），文字能选中复制。它是只读的，不提供编辑和批注。</p>
+<p><strong>HTML 文件</strong> 在文件树里右键选择 <strong>用内置浏览器打开</strong>，会在浏览器面板里新开一个标签渲染它。这个菜单项只在本地工作区出现，远程工作区不提供。在 <strong>设置 → 浏览器控制</strong> 里开启 <strong>单击 HTML 文件时在内置浏览器中打开</strong> 后，在文件树中单击本地 <code>.html</code> 文件也会直接在内置浏览器中打开。</p>
+<p>对话里的内容也有对应的查看方式：</p>
+<ul>
+<li><strong>Mermaid 图表</strong>：回复里的 <code>mermaid</code> 代码块会直接渲染成图，点右上角的放大按钮或双击图表可以打开大图，支持缩放、拖拽平移，<code>Esc</code> 关闭。消息还在输出时会先显示源码，写完才切换成图。</li>
+<li><strong>图片</strong>：Markdown 图片可以点开预览，连续多张会自动排成图集，用左右箭头或方向键翻看，支持缩放、拖拽和 <strong>下载</strong>当前这张。</li>
+<li><strong>表格</strong>：Markdown 表格自带工具栏，可以 <strong>复制</strong>成 Markdown、<strong>下载</strong>成 CSV，或者打开一个更大的预览窗口（滚动时表头吸顶）。很宽的表格还能展开滚动区域，让它横向占用更多空间，再点一次收回。</li>
+</ul>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-ade/table-cn.webp" alt="对话里的 Markdown 表格：列出三天的主题、交通方式、交通花费和当天预计花费，右上角是复制、下载和放大三个按钮"/></span></span></span>
+<hr/>
+<h2 id="terminal-debug">命令行与调试<span></span></h2>
+<p>右上角的终端按钮或 <code>Command + J</code> 可以打开命令行面板。你可以在同一个工作区里运行构建、测试、启动服务、查看日志，再把结果继续交给 ZCode Agent 分析。命令行面板也集成在预览面板中，可以边看预览边执行命令。</p>
+<p>内置浏览器也提供调试工具入口，适合前端项目在预览页面的同时检查 DOM、控制台输出和样式问题。</p>
+<h3 id="background-commands">后台执行长命令<span></span></h3>
+<p>启动开发服务器、跑一整套测试这类耗时命令，ZCode Agent 可以放到后台执行：命令继续跑，当前回合不必等它结束，你可以接着提问或让 ZCode Agent 做别的事，需要时再回来查看输出。<a href="/help/docs/subagents#background">子智能体</a> 同样支持后台执行。</p>
+<h3 id="native-search">增强的 Find 和 Grep<span></span></h3>
+<p>在大仓库里搜东西容易慢，而且结果还取决于你机器上装的是哪个版本的 <code>find</code> 和 <code>grep</code>。ZCode 自带了更快的替代品，ZCode Agent 默认就用它们，搜得更快，各台机器上的表现也一致。</p>
+<p>这项设置在 <strong>设置 → 行为与工具 → 增强 Find 和 Grep</strong>，默认开启。改完要 <strong>新建会话才生效</strong>，正在进行的会话保持原样；Windows 上只替换 <code>grep</code>，<code>find</code> 保持系统原样。远程工作区（WSL / SSH / Docker）暂不适用。</p>
+<hr/>
+<h2 id="remote-access">远程接入<span></span></h2>
+<p>ZCode 的远程接入分两类。<strong>远程开发</strong> 决定代码和命令在哪台机器上跑；<strong>Remote Control</strong> 和 <strong>Bot Channel</strong> 则是你人不在电脑前时的操作入口，控制的都是桌面端已有的会话。</p>
+<div><a href="/help/docs/remote-development"><div><h4>远程开发</h4></div><p>通过 SSH 主机、WSL 发行版或 Docker 容器打开项目，让 ZCode Agent 在目标环境里执行。</p></a><a href="/help/docs/remote-control"><div><h4>Remote Control</h4></div><p>通过手机扫码接入当前 ZCode 工作区。</p></a><a href="/help/docs/bot-channel"><div><h4>Bot Channel</h4></div><p>通过 Bot Channel 从聊天工具打开工作区。</p></a></div>
+<hr/>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/keyboard-shortcuts"><div><h4>快捷键表</h4></div><p>掌握常用快捷键，提升操作效率。</p></a><a href="/help/docs/qa"><div><h4>常见问题解答</h4></div><p>快速解决您在使用中遇到的问题。</p></a></div>

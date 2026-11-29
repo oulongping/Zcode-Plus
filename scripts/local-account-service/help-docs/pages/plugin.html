@@ -1,0 +1,290 @@
+<div><span>核心功能</span></div><h1 id="plugin">Plugin<span></span></h1>
+<p>Plugin 用来扩展 ZCode 的能力。一个插件可以把技能、命令、子智能体、MCP 服务器等能力打包在一起，让团队把可复用的工具沉淀成统一的扩展包，在同一个工作台里一键启用。</p>
+<p>ZCode 提供 <strong>插件市场</strong>，支持在同一页面浏览官方插件、社区插件及自行添加的插件市场，一键安装并统一管理已安装插件。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-plugins/store-cn.webp" alt="ZCode 插件市场：公开、社区、个人三个分段；应用插件里有 PDF、演示文档、电子表格、Word文档、Jupyter Notebook、Typst 工作台、Zotero 和 ZCode Sites，下面是开发者工具分组"/></span></span></span>
+<blockquote>
+<p><strong>入口</strong>：点击左侧边栏的 <strong>插件市场</strong>，或在 <strong>设置 → 插件</strong> 中点击 <strong>浏览插件市场</strong>。使用插件市场前需先打开项目。</p>
+</blockquote>
+<hr/>
+<h2 id="contents">插件里有什么<span></span></h2>
+<p>一个插件可以同时包含多种能力。ZCode 会根据插件目录里的内容自动识别它包含哪些组件，并在列表中以标签或数量的形式展示：</p>
+<div><table><thead><tr><th>组件</th><th>说明</th></tr></thead><tbody><tr><td><strong>Skill（技能）</strong></td><td>教 ZCode Agent 如何完成特定任务的技能文件</td></tr><tr><td><strong>Command（命令）</strong></td><td>可通过 <code>/</code> 调用的快捷命令</td></tr><tr><td><strong>Agent（子智能体）</strong></td><td>随插件一起注册的子智能体</td></tr><tr><td><strong>MCP 服务器</strong></td><td>随插件注册的外部工具服务，在 MCP 列表中按所属插件分组展示</td></tr><tr><td><strong>Hook（钩子）</strong></td><td>在特定事件触发的自动化钩子</td></tr></tbody></table></div>
+<p>启用插件后，它附带的可运行组件——技能、命令和 MCP 服务器——会注册到当前工作台；停用后这些组件也会一起停用。</p>
+<hr/>
+<h2 id="marketplace">插件市场<span></span></h2>
+<p>插件市场包含三个分段，可通过顶部搜索框在当前分段内检索插件：</p>
+<ul>
+<li><strong>公开</strong>：由 ZCode 官方上架的插件。<strong>应用插件</strong> 排在最前，此类插件可在对话旁的侧边面板中打开交互界面，例如 PDF、演示文档、Jupyter Notebook；其余插件按开发者工具、实用工具、生产力、金融、游戏/3D 等类别分组展示。卡片上带 <strong>编程套餐</strong> 标签的插件，搭配编程套餐使用效果更好。</li>
+<li><strong>社区</strong>：由第三方开发者开发和维护、收录在 ZCode 官方插件市场中的插件。</li>
+<li><strong>个人</strong>：用户自行添加的插件市场。ZCode 已预置 <strong>Claude Code 插件</strong> 市场，可直接浏览和安装。</li>
+</ul>
+<p>点击插件卡片上的 <strong>安装</strong> 即可完成安装，安装后插件能力立即可用。已安装插件可通过卡片上的开关启用或停用，卸载操作位于卡片的 <strong>…</strong> 菜单中；有新版本时，卡片上会显示 <strong>更新</strong>。点击右上角的 <strong>刷新</strong> 可重新获取所有市场的插件列表，并检查已安装插件是否有可用更新。</p>
+<p>公开与社区分段中的插件由 ZCode 官方插件市场统一提供，插件列表会自动更新，新上架的插件无需等待客户端升级。官方插件市场不支持移除。</p>
+<h3 id="community-plugins">社区插件与安全<span></span></h3>
+<p>插件市场提供 <strong>社区</strong> 分类。进入 <strong>插件市场 → 社区</strong> 浏览社区插件，并用顶部搜索框搜索当前分段。没有可展示的社区插件时，页面显示 <strong>暂无社区插件</strong>。自行添加的第三方插件市场归入 <strong>个人</strong>，不会因为由社区维护就出现在 <strong>社区</strong> 中。</p>
+<blockquote>
+<p><strong>安全提示</strong>：社区插件由第三方开发和维护，ZCode 不保证其完全没有安全风险。安装前请核实来源，阅读插件说明与源码，确认所需权限和可能执行的命令。请仅在可信项目中使用；发现问题时，先停用或卸载插件，再通过 <a href="/help/docs/feedback">用户反馈与支持</a> 反馈。</p>
+</blockquote>
+<p>安装前可打开插件详情，查看 <strong>组件</strong> 和 <strong>信息</strong>，了解其 MCP 服务器、技能、命令、子智能体、Hooks，以及开发者和网站。这些内容用于了解插件能力；涉及外部服务授权或本地命令时，还应核对插件说明和源码。</p>
+<p>更新也可能改变插件能力。点击 <strong>更新</strong> 前，建议重新检查插件说明、所需权限与执行命令，尤其留意新增或变更的 MCP 服务器、技能、命令和 Hooks；更新提示为 <strong>将在新会话中生效</strong>。</p>
+<p>需要停止使用时，可关闭插件卡片或 <strong>插件管理</strong> 中对应的开关，也可在插件详情页选择 <strong>… → 停用</strong>；需要移除时选择 <strong>… → 卸载</strong>。卸载确认弹窗会提示“将删除该插件的缓存文件、数据目录以及已保存的配置。此操作无法撤销。”确认前请先保留需要的数据。</p>
+<h3 id="plugin-detail">插件详情<span></span></h3>
+<p>点击任意插件卡片可进入详情页，在安装前了解插件提供的能力：</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-plugins/detail-cn.webp" alt="ZCode Sites 的插件详情页：返回、打开按钮、顶部的示例提示词“把这个项目部署成网站”，以及 MCP 服务器 sites、技能 site-deploy 和命令列表"/></span></span></span>
+<ul>
+<li><strong>组件</strong>：插件包含的 MCP 服务器、技能、命令、子智能体和 Hooks。</li>
+<li><strong>信息</strong>：开发者、类别、版本、网站等。</li>
+<li><strong>立即试用</strong>：仅对已安装插件显示。点击后将新建一个关联该插件的任务，补充需求后即可发送。部分插件还会在页面顶部提供效果图和示例提示词，可直接点击示例开始使用。</li>
+<li><strong>更新</strong>：已安装插件有新版本时，详情页会给出更新提示，更新内容在新会话中生效；已打开的任务可发送 <a href="/help/docs/commands#reload"><code>/reload</code></a> 重新加载。</li>
+</ul>
+<h3 id="custom-marketplace">添加自己的插件市场<span></span></h3>
+<p>除官方插件外，ZCode 也支持接入团队或社区维护的插件市场。点击右上角 <strong>添加 → 添加插件市场</strong>，填写插件市场的来源：</p>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-plugins/add-marketplace-cn.webp" alt="添加插件市场弹窗：风险提示、GitHub 仓库 / Git URL / 文件或目录输入框，以及需要勾选的风险确认"/></span></div><div><ul>
+<li>GitHub 仓库，例如 <code>owner/repo</code></li>
+<li>Git 仓库地址</li>
+<li><code>marketplace.json</code> 文件的网址</li>
+<li>本地插件市场目录：可拖入弹窗，或点击 <strong>选择目录</strong> 选择</li>
+</ul></div></div></div>
+<p>弹窗会提示“非官方插件市场可能包含恶意插件，损害设备。请先核实来源并做好风险防范，再添加。”核实来源后勾选“我已了解风险，并已核实来源、做好风险防范。”这一项，才能点击 <strong>添加插件市场</strong>。</p>
+<p>添加成功后，该市场中的插件将显示在 <strong>个人</strong> 分段，浏览和安装方式与其他插件一致。</p>
+<p>点击右上角的商店图标可打开 <strong>市场源</strong> 面板，查看各插件市场收录的插件数量和最近更新时间，并对单个市场执行刷新或移除。官方插件市场与 Claude Code 插件市场仅支持刷新，不支持移除。</p>
+<blockquote>
+<p>如需开发插件或搭建团队插件市场，请参阅下文 <a href="#develop">开发自己的插件</a>，也可以通过 <strong>添加 → 创建插件</strong>，使用内置的插件创建器完成开发。</p>
+</blockquote>
+<hr/>
+<h2 id="recommended">推荐插件<span></span></h2>
+<p>插件市场已上架数十款插件。以下按使用场景挑出一部分，供初次使用时参考；点击 ZCode Sites 可查看部署网站的用法。</p>
+<div><section><h4>开发与部署</h4><div><a href="/help/docs/agents#sites"><img src="/help/docs/assets/content/docs/v2/plugin-icons/zcode-site.webp" alt="" width="36" height="36"/><span><span>ZCode Sites<em>内置</em></span><span>把网页项目发布成站点，拿到预览或分享链接</span></span></a><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/github.webp" alt="" width="36" height="36"/><span><span>GitHub</span><span>处理提交、Pull Request、Issue、Release 与 Actions</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/gitlab.webp" alt="" width="36" height="36"/><span><span>GitLab</span><span>处理 Merge Request、Issue、CI/CD 与 Release</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/mimosa.webp" alt="" width="36" height="36"/><span><span>代码安全防护</span><span>写入和提交前做安全检查，任务结束时复查</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/alibaba-cloud-cli.webp" alt="" width="36" height="36"/><span><span>阿里云 CLI</span><span>配置凭证，安全地查询和操作云资源</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/cloudbase-skills.webp" alt="" width="36" height="36"/><span><span>Cloudbase Skills</span><span>腾讯云 CloudBase 的开发、部署与排障</span></span></div></div></section><section><h4>文档与研究</h4><div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/jupyter-notebook.webp" alt="" width="36" height="36"/><span><span>Jupyter Notebook</span><span>在对话旁打开 Notebook，一起编辑并运行单元格</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/typst-workbench.webp" alt="" width="36" height="36"/><span><span>Typst 工作台</span><span>实时预览 Typst 文档，改完即更新，可导出 PDF</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/zotero.webp" alt="" width="36" height="36"/><span><span>Zotero</span><span>检索文库和批注，在 PDF 中标出依据并生成引用</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/obsidian.webp" alt="" width="36" height="36"/><span><span>Obsidian</span><span>写 Obsidian 风格笔记、Bases 视图和 Canvas 白板</span></span></div></div></section><section><h4>办公协作</h4><div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/lark-cli.webp" alt="" width="36" height="36"/><span><span>飞书 CLI</span><span>读写文档、表格、多维表格、日历与消息</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/wecom-cli.webp" alt="" width="36" height="36"/><span><span>企业微信 CLI</span><span>消息、文档、表格、邮件、日历与待办</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/dingtalk-cli.webp" alt="" width="36" height="36"/><span><span>钉钉 CLI</span><span>授权钉钉组织账号，按需安装官方技能</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/tencent-meeting-cli.webp" alt="" width="36" height="36"/><span><span>腾讯会议 CLI</span><span>管理会议、录制，查询参会报告</span></span></div></div></section><section><h4>图片与视频</h4><div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/image-generation.webp" alt="" width="36" height="36"/><span><span>Seedream<em>编程套餐</em></span><span>用文字生成图片，或按参考图改图</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/video-generation.webp" alt="" width="36" height="36"/><span><span>Seedance<em>编程套餐</em></span><span>用文字、参考素材或首尾帧生成短视频</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/happyhorse-video.webp" alt="" width="36" height="36"/><span><span>HappyHorse<em>编程套餐</em></span><span>按文字或参考图生成广告和社媒短片</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/video-agent.webp" alt="" width="36" height="36"/><span><span>Video Agent Kit<em>编程套餐</em></span><span>转录、抽帧、时间线剪辑、预览渲染和配音</span></span></div></div></section><section><h4>3D 与游戏</h4><div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/blender.webp" alt="" width="36" height="36"/><span><span>Blender</span><span>在 Blender 里逐轮建模，看图后继续调整</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/godot.webp" alt="" width="36" height="36"/><span><span>Godot</span><span>用 Godot 开发游戏，在编辑器里查看每轮效果</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/unity.webp" alt="" width="36" height="36"/><span><span>Unity</span><span>搭场景、写 C# 脚本，运行并调试原型</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/unreal-engine.webp" alt="" width="36" height="36"/><span><span>Unreal Engine</span><span>编辑关卡和场景物体，创建并调试蓝图</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/meshy-3d.webp" alt="" width="36" height="36"/><span><span>Meshy<em>编程套餐</em></span><span>文字或图片生成 3D 模型，支持绑骨和动画</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/tripo-3d.webp" alt="" width="36" height="36"/><span><span>Tripo 3D</span><span>生成带贴图的模型，导出用于游戏或 3D 打印</span></span></div></div></section><section><h4>金融</h4><div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/wind.webp" alt="" width="36" height="36"/><span><span>Wind 万得<em>编程套餐</em></span><span>股票、基金、债券、宏观与研报数据</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/hexin.webp" alt="" width="36" height="36"/><span><span>同花顺<em>编程套餐</em></span><span>股票、指数、基金与债券数据</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/tianyancha.webp" alt="" width="36" height="36"/><span><span>天眼查<em>编程套餐</em></span><span>企业工商信息查询</span></span></div><div><img src="/help/docs/assets/content/docs/v2/plugin-icons/equity-research.webp" alt="" width="36" height="36"/><span><span>权益研究<em>编程套餐</em></span><span>深度研报、行业分析与估值模型；同组还有固收、基金、尽调等</span></span></div></div></section></div>
+<p>部分插件依赖本机已安装的对应软件（如 Blender、Typst、Zotero）或需要登录相应账号，具体要求请以插件详情页说明为准。</p>
+<hr/>
+<h2 id="built-in">内置插件<span></span></h2>
+<p>ZCode 随客户端内置 16 个官方插件，其中大部分默认启用：</p>
+<div><table><thead><tr><th>插件</th><th>说明</th><th>默认状态</th></tr></thead><tbody><tr><td><strong>交互视图</strong></td><td>在对话中生成可交互的图表、讲解与设计预览</td><td>关闭</td></tr><tr><td><strong>浏览器操作</strong></td><td>操作 ZCode 内置浏览器，检查网页并验证交互</td><td>启用</td></tr><tr><td><strong>Word文档</strong> / <strong>PDF</strong> / <strong>演示文档</strong> / <strong>电子表格</strong></td><td>创建、编辑和审阅对应格式的文件，并支持在侧边面板中预览</td><td>启用</td></tr><tr><td><strong>搜图</strong></td><td>检索插图与参考图片</td><td>启用</td></tr><tr><td><strong>插件创建器</strong></td><td>用于开发和调试自定义插件</td><td>启用</td></tr><tr><td><strong>技能创建器</strong></td><td>用于创建和完善自定义技能</td><td>启用</td></tr><tr><td><strong>ZCode 使用指南</strong></td><td>解答 ZCode 配置问题，并诊断插件、技能、MCP 等配置</td><td>启用</td></tr><tr><td><strong>Android 模拟器</strong> / <strong>iOS 模拟器</strong></td><td>由 ZCode Agent 驱动模拟器，完成构建、安装与界面验证（iOS 仅支持 macOS）</td><td>关闭</td></tr><tr><td><strong>电脑控制</strong></td><td>由 ZCode Agent 操作桌面应用，代为完成实际任务</td><td>关闭</td></tr><tr><td><strong>ZCode Sites</strong></td><td>把网页项目发布成站点，得到预览或分享链接，并在 <strong>部署</strong> 面板管理，见 <a href="/help/docs/agents#sites">部署为网站</a></td><td>启用</td></tr><tr><td><strong>设计</strong></td><td>做网页设计稿、原型和演示稿，结果保存为工作区文件</td><td>关闭</td></tr><tr><td><strong>恢复旧版会话</strong></td><td>将旧版客户端的会话恢复为 ZCode 任务与会话记录</td><td>关闭</td></tr></tbody></table></div>
+<p>默认关闭的插件可在插件市场或插件管理中手动启用。</p>
+<hr/>
+<h2 id="manage">管理插件<span></span></h2>
+<p>在插件市场右上角点击 <strong>插件管理</strong>，可查看本机的全部插件，按 <strong>已安装</strong> 与 <strong>内置</strong> 分组展示。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-plugins/manage-cn.webp" alt="插件管理页：范围菜单、插件数量、刷新、浏览插件市场与添加按钮，空的已安装分组，以及内置插件列表和开关"/></span></span></span>
+<ul>
+<li>通过每行右侧的开关启用或停用插件，修改即时生效。</li>
+<li>有新版本的插件会显示 <strong>更新</strong> 按钮；卸载操作位于 <strong>…</strong> 菜单中。</li>
+<li>通过左上角的范围菜单切换到指定工作区，可单独为该工作区启用或停用插件，不影响其他项目。</li>
+</ul>
+<blockquote>
+<p><strong>停用与卸载的区别</strong>：停用仅暂时关闭插件，可随时重新启用；卸载会删除插件及其已保存的配置。内置插件卸载后不会随应用升级自动恢复，如需继续使用，可在插件市场中重新安装。</p>
+</blockquote>
+<p>使用 SSH 或 WSL 远程工作区时，本机插件不会自动同步至远端。可在 <strong>设置 → 数据同步</strong> 中完成同步，也可通过任务标题旁 <strong>更多</strong> 菜单中的 <strong>同步插件</strong> 进入，详见 <a href="/help/docs/remote-development#remote-sync">远程开发 → 把本地配置同步到远端</a>。</p>
+<hr/>
+<h2 id="configure">配置插件<span></span></h2>
+<p>部分插件需要先完成配置才能使用，例如默认设备或文件路径。在 <strong>插件管理</strong> 中打开插件详情，展开 <strong>高级信息</strong>，在 <strong>配置</strong> 区域填写后点击 <strong>保存配置</strong>。API 密钥等敏感信息以密码框填写，默认隐藏内容，可切换显示或清除已保存的密钥。</p>
+<hr/>
+<h2 id="using">装好的插件怎么用<span></span></h2>
+<p>插件启用后，它带来的能力会自动出现在客户端对应位置，无需额外设置：</p>
+<div><table><thead><tr><th>能力</th><th>在哪里用</th></tr></thead><tbody><tr><td><strong>技能</strong></td><td>合适时机会自动触发；也可在输入框输入 <code>/</code>，从“技能”分组手动选用。在 <strong>设置 -&gt; 技能</strong> 中按所属插件分组展示。</td></tr><tr><td><strong>命令</strong></td><td>在输入框输入 <code>/</code>，从“命令”分组选用，可输入关键词搜索命令或技能。</td></tr><tr><td><strong>子智能体</strong></td><td>会话中可被自动调度执行任务；在 <strong>设置 -&gt; 子智能体</strong> 中按所属插件分组展示（来自插件，定义内容只读）。</td></tr><tr><td><strong>MCP 服务器</strong></td><td>在 <strong>设置 -&gt; MCP 服务器</strong> 中按所属插件分组展示，随插件启停自动加载。</td></tr></tbody></table></div>
+<hr/>
+<h2 id="develop">开发自己的插件<span></span></h2>
+<p>只需会写 JSON 和 Markdown，不用改 ZCode 本体。做好后，通过上面的 <a href="#custom-marketplace">添加自己的插件市场</a> 把本地目录加进来，即可在客户端里直接安装测试。</p>
+<h3 id="structure">一个插件长什么样<span></span></h3>
+<p>插件就是一个文件夹：根目录放一份清单 <code>plugin.json</code>，再按需放各类组件目录（全部可选）。</p>
+<div><div><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg><code>my-plugin/</code></span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg><code>.zcode-plugin/</code></span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><code>plugin.json</code><span>唯一必需</span></span><span>清单</span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg><code>commands/</code></span><span>斜杠命令，每个一个 <code>.md</code></span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg><code>skills/</code></span><span>技能，每个子目录含 <code>SKILL.md</code></span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg><code>agents/</code></span><span>子智能体 <code>.md</code></span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><code>hooks/hooks.json</code></span><span>钩子</span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><code>.mcp.json</code></span><span>MCP 服务声明</span></div></div><div><span>除了清单，其余目录都按需放</span></div></div></div>
+<p>清单位置按优先级查找：<code>.zcode-plugin/plugin.json</code>（推荐）→ <code>.claude-plugin/plugin.json</code>（兼容 Claude Code）。</p>
+<p>五种组件的写法：</p>
+<div><table><thead><tr><th>组件</th><th>格式与位置</th></tr></thead><tbody><tr><td><strong>命令</strong></td><td><code>commands/*.md</code>，YAML frontmatter + 正文；正文用 <code>$ARGUMENTS</code> 接收参数</td></tr><tr><td><strong>技能</strong></td><td><code>skills/&lt;名&gt;/SKILL.md</code>，frontmatter 写清 <code>name</code> / <code>description</code>，描述越准越易被自动触发</td></tr><tr><td><strong>子智能体</strong></td><td><code>agents/*.md</code>，frontmatter 必填 <code>name</code> / <code>description</code>，正文即其 system prompt</td></tr><tr><td><strong>Hooks</strong></td><td><code>hooks/hooks.json</code>，在特定事件时机自动执行；随插件启停，详见 <a href="/help/docs/hooks">Hooks</a></td></tr><tr><td><strong>MCP 服务</strong></td><td>根目录 <code>.mcp.json</code> 或清单 <code>mcpServers</code>，接入外部工具，键名自动加命名空间避免冲突</td></tr></tbody></table></div>
+<p>最小清单只需要一个 <code>name</code>：</p>
+<pre><code>{
+  &quot;name&quot;: &quot;hello-world&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;description&quot;: &quot;我的第一个插件&quot;
+}
+</code></pre>
+<h3 id="plugin-json">plugin.json 字段速查<span></span></h3>
+<div><table><thead><tr><th>字段</th><th>必填</th><th>含义</th></tr></thead><tbody><tr><td><code>name</code></td><td>✅</td><td>插件名，须匹配 <code>^[a-z0-9][a-z0-9._-]{0,127}$</code>（小写字母 / 数字开头，可含 <code>. _ -</code>，1–128 字符）</td></tr><tr><td><code>version</code></td><td></td><td>版本号，缺省 <code>0.0.0</code>，建议语义化版本</td></tr><tr><td><code>description</code></td><td></td><td>一句话描述，显示在插件管理界面</td></tr><tr><td><code>author</code></td><td></td><td>作者，可写字符串或对象 <code>{ name, email, url }</code></td></tr><tr><td><code>homepage</code> / <code>repository</code></td><td></td><td>主页与仓库地址</td></tr><tr><td><code>license</code></td><td></td><td>许可证，如 <code>MIT</code></td></tr><tr><td><code>keywords</code></td><td></td><td>关键词数组</td></tr><tr><td><code>commands</code> / <code>skills</code> / <code>hooks</code> / <code>mcpServers</code> / <code>agents</code></td><td></td><td>各类组件声明，可写目录路径字符串、路径数组或内联对象</td></tr><tr><td><code>dependencies</code></td><td></td><td>依赖的其他插件，写 <code>name@market</code> 或同市场内裸 <code>name</code></td></tr><tr><td><code>userConfig</code></td><td></td><td>用户可配置项（见下表）</td></tr></tbody></table></div>
+<blockquote>
+<p>清单里写了 <code>channels</code> / <code>lspServers</code> / <code>outputStyles</code> / <code>settings</code> 这几个字段时，当前运行时<strong>仅登记、不执行</strong>，会给出诊断提示，不影响其它组件加载。</p>
+</blockquote>
+<p><code>userConfig</code> 里的每一项都会出现在插件详情的 <strong>配置</strong> 区，供用户在界面里填写：</p>
+<div><table><thead><tr><th>字段</th><th>含义</th></tr></thead><tbody><tr><td><code>type</code></td><td>类型：<code>string</code> / <code>number</code> / <code>boolean</code> / <code>directory</code> / <code>file</code></td></tr><tr><td><code>title</code></td><td>界面上显示的标题</td></tr><tr><td><code>description</code></td><td>配置项说明</td></tr><tr><td><code>default</code></td><td>默认值</td></tr><tr><td><code>required</code></td><td>布尔；是否必填，界面标“必填”</td></tr><tr><td><code>sensitive</code></td><td>布尔；敏感值，界面以密码框显示，默认隐藏内容</td></tr></tbody></table></div>
+<p>敏感配置（<code>sensitive</code>）的值可以在 MCP 声明里用 <code>${user_config.键}</code> 引用。</p>
+<h3 id="marketplace-json">marketplace.json 字段速查<span></span></h3>
+<p>“插件市场”是一份目录清单，告诉客户端有哪些插件可装、各自在哪。</p>
+<p><strong>顶层字段：</strong></p>
+<div><table><thead><tr><th>字段</th><th>必填</th><th>含义</th></tr></thead><tbody><tr><td><code>name</code></td><td>✅</td><td>市场名，命名规则同插件名</td></tr><tr><td><code>description</code></td><td></td><td>市场描述</td></tr><tr><td><code>plugins</code></td><td>✅</td><td>插件条目数组（见下表）</td></tr><tr><td><code>pluginRoot</code></td><td></td><td>解析各条目 <code>source</code> 时的基准目录，相对市场根目录</td></tr><tr><td><code>allowCrossMarketplaceDependenciesOn</code></td><td></td><td>允许跨市场依赖的市场名数组</td></tr></tbody></table></div>
+<p><strong><code>plugins[]</code> 每个条目：</strong></p>
+<div><table><thead><tr><th>字段</th><th>必填</th><th>含义</th></tr></thead><tbody><tr><td><code>name</code></td><td>✅</td><td>插件名</td></tr><tr><td><code>source</code></td><td></td><td>插件代码在哪。最常用是相对路径字符串，也可写对象（见下表）</td></tr><tr><td><code>description</code> / <code>version</code></td><td></td><td>展示用描述与版本</td></tr><tr><td><code>category</code> / <code>tags</code></td><td></td><td>分类（字符串）与标签（字符串数组），便于检索</td></tr><tr><td><code>dependencies</code></td><td></td><td>依赖的其他插件，写 <code>name@market</code> 或同市场内裸 <code>name</code></td></tr><tr><td><code>strict</code></td><td></td><td>布尔；对该条目做更严格的校验</td></tr></tbody></table></div>
+<p><strong><code>source</code> 的几种写法：</strong></p>
+<div><table><thead><tr><th>写法</th><th>含义</th></tr></thead><tbody><tr><td><code>&quot;./plugins/hello&quot;</code></td><td>最常用。相对市场根目录的子目录（插件与市场同仓库）</td></tr><tr><td><code>{ &quot;source&quot;: &quot;directory&quot;, &quot;path&quot;: &quot;/abs/path&quot; }</code></td><td>本地绝对路径目录</td></tr><tr><td><code>{ &quot;source&quot;: &quot;github&quot;, &quot;repo&quot;: &quot;owner/repo&quot;, &quot;path&quot;: &quot;subdir&quot;, &quot;ref&quot;: &quot;main&quot; }</code></td><td>从 GitHub 仓库取，可指定子目录与分支</td></tr><tr><td><code>{ &quot;source&quot;: &quot;git&quot;, &quot;url&quot;: &quot;https://...git&quot;, &quot;path&quot;: &quot;subdir&quot;, &quot;ref&quot;: &quot;...&quot; }</code></td><td>从任意 Git 仓库取</td></tr><tr><td><code>{ &quot;source&quot;: &quot;file&quot;, &quot;path&quot;: &quot;...&quot; }</code></td><td>读取一个本地清单文件</td></tr><tr><td><code>{ &quot;source&quot;: &quot;url&quot;, &quot;url&quot;: &quot;https://.../marketplace.json&quot; }</code></td><td>指向一个 JSON 文件的 HTTP 地址，可带 <code>headers</code></td></tr><tr><td><code>{ &quot;source&quot;: &quot;npm&quot;, &quot;package&quot;: &quot;...&quot; }</code></td><td>从 npm 包取</td></tr></tbody></table></div>
+<h3 id="command-frontmatter">命令 .md 字段速查<span></span></h3>
+<p><code>commands/*.md</code> 的 frontmatter 支持以下字段：</p>
+<div><table><thead><tr><th>字段</th><th>必填</th><th>含义</th></tr></thead><tbody><tr><td><code>description</code></td><td>✅</td><td>命令描述（或正文非空即可）</td></tr><tr><td><code>argument-hint</code></td><td></td><td>参数提示，如 <code>&quot;[topic]&quot;</code></td></tr><tr><td><code>allowed-tools</code></td><td></td><td>逗号分隔，限制该命令可用的工具</td></tr><tr><td><code>model</code></td><td></td><td>覆盖默认模型</td></tr><tr><td><code>skills</code></td><td></td><td>逗号分隔，自动挂载的技能</td></tr><tr><td><code>disable-noninteractive</code></td><td></td><td>布尔；是否在非交互模式下禁用</td></tr></tbody></table></div>
+<p>正文里 <code>$ARGUMENTS</code> 代表用户传入的全部参数，<code>$1</code> / <code>$2</code> 代表位置参数。命令名取自文件名，须匹配 <code>^[a-z0-9][a-z0-9_:-]{0,63}$</code>。</p>
+<h3 id="skill-frontmatter">技能 SKILL.md 字段速查<span></span></h3>
+<p><code>skills/&lt;名&gt;/SKILL.md</code> 的 frontmatter 支持以下字段：</p>
+<div><table><thead><tr><th>字段</th><th>必填</th><th>含义</th></tr></thead><tbody><tr><td><code>name</code></td><td>✅</td><td>技能名，缺省取所在目录名</td></tr><tr><td><code>description</code></td><td>✅</td><td>触发说明，写清“什么时候用”；最长 1024 字符，越准越易被自动调用</td></tr><tr><td><code>when_to_use</code></td><td></td><td>补充触发时机描述</td></tr><tr><td><code>license</code></td><td></td><td>许可证</td></tr><tr><td><code>metadata</code></td><td></td><td>对象，可放 <code>author</code> / <code>version</code> 等附加信息</td></tr></tbody></table></div>
+<p>其余非白名单字段（如 <code>homepage</code>）会被忽略，不影响加载。</p>
+<h3 id="examples">完整 JSON 用例<span></span></h3>
+<h4 id="example-plugin-json">plugin.json（全字段）<span></span></h4>
+<pre><code>{
+  &quot;name&quot;: &quot;ios-simulator&quot;,
+  &quot;version&quot;: &quot;1.2.0&quot;,
+  &quot;description&quot;: &quot;iOS 模拟器开发循环：技能 + 命令 + MCP + 钩子&quot;,
+  &quot;author&quot;: { &quot;name&quot;: &quot;你的名字&quot;, &quot;email&quot;: &quot;you@example.com&quot;, &quot;url&quot;: &quot;https://example.com&quot; },
+  &quot;homepage&quot;: &quot;https://example.com/ios-simulator&quot;,
+  &quot;repository&quot;: &quot;https://github.com/your-team/ios-simulator&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;keywords&quot;: [&quot;ios&quot;, &quot;simulator&quot;, &quot;mobile&quot;],
+  &quot;commands&quot;: &quot;commands&quot;,
+  &quot;skills&quot;: [&quot;skills&quot;, &quot;extra-skills&quot;],
+  &quot;agents&quot;: &quot;agents&quot;,
+  &quot;hooks&quot;: &quot;hooks/hooks.json&quot;,
+  &quot;mcpServers&quot;: &quot;.mcp.json&quot;,
+  &quot;dependencies&quot;: [&quot;skill-creator@zcode-plugins-official&quot;],
+  &quot;userConfig&quot;: {
+    &quot;api_key&quot;: {
+      &quot;title&quot;: &quot;API 密钥&quot;,
+      &quot;description&quot;: &quot;访问第三方服务用&quot;,
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;required&quot;: true,
+      &quot;sensitive&quot;: true
+    },
+    &quot;default_device&quot;: { &quot;title&quot;: &quot;默认设备&quot;, &quot;type&quot;: &quot;string&quot;, &quot;default&quot;: &quot;iPhone 16&quot; },
+    &quot;max_retries&quot;: { &quot;type&quot;: &quot;number&quot;, &quot;default&quot;: 3 },
+    &quot;verbose&quot;: { &quot;type&quot;: &quot;boolean&quot;, &quot;default&quot;: false },
+    &quot;workspace_dir&quot;: { &quot;type&quot;: &quot;directory&quot; },
+    &quot;config_file&quot;: { &quot;type&quot;: &quot;file&quot; }
+  }
+}
+</code></pre>
+<p><code>commands</code> / <code>skills</code> / <code>hooks</code> / <code>mcpServers</code> / <code>agents</code> 三种写法均可——目录字符串（如 <code>&quot;commands&quot;</code>）、路径数组（如 <code>[&quot;skills&quot;, &quot;extra-skills&quot;]</code>）、或直接内联对象。上例分别演示了字符串、数组与文件路径。</p>
+<h4 id="example-marketplace-json">marketplace.json（全字段 + 所有 source 写法）<span></span></h4>
+<pre><code>{
+  &quot;name&quot;: &quot;my-market&quot;,
+  &quot;description&quot;: &quot;团队内部插件市场&quot;,
+  &quot;pluginRoot&quot;: &quot;plugins&quot;,
+  &quot;allowCrossMarketplaceDependenciesOn&quot;: [&quot;zcode-plugins-official&quot;],
+  &quot;plugins&quot;: [
+    {
+      &quot;name&quot;: &quot;hello-world&quot;,
+      &quot;source&quot;: &quot;./hello-world&quot;,
+      &quot;description&quot;: &quot;打招呼插件&quot;,
+      &quot;version&quot;: &quot;0.1.0&quot;,
+      &quot;category&quot;: &quot;demo&quot;,
+      &quot;tags&quot;: [&quot;starter&quot;, &quot;demo&quot;],
+      &quot;strict&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;from-github&quot;,
+      &quot;source&quot;: { &quot;source&quot;: &quot;github&quot;, &quot;repo&quot;: &quot;your-team/another&quot;, &quot;path&quot;: &quot;plugins/x&quot;, &quot;ref&quot;: &quot;main&quot; },
+      &quot;dependencies&quot;: [&quot;hello-world&quot;, &quot;skill-creator@zcode-plugins-official&quot;]
+    },
+    {
+      &quot;name&quot;: &quot;from-git&quot;,
+      &quot;source&quot;: { &quot;source&quot;: &quot;git&quot;, &quot;url&quot;: &quot;https://git.example.com/x.git&quot;, &quot;path&quot;: &quot;sub&quot;, &quot;ref&quot;: &quot;v1.0&quot; }
+    },
+    {
+      &quot;name&quot;: &quot;from-dir&quot;,
+      &quot;source&quot;: { &quot;source&quot;: &quot;directory&quot;, &quot;path&quot;: &quot;/abs/path/to/plugin&quot; }
+    },
+    {
+      &quot;name&quot;: &quot;from-url&quot;,
+      &quot;source&quot;: { &quot;source&quot;: &quot;url&quot;, &quot;url&quot;: &quot;https://example.com/plugin-manifest.json&quot;, &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer xxx&quot; } }
+    },
+    {
+      &quot;name&quot;: &quot;from-npm&quot;,
+      &quot;source&quot;: { &quot;source&quot;: &quot;npm&quot;, &quot;package&quot;: &quot;@scope/plugin&quot; }
+    }
+  ]
+}
+</code></pre>
+<p>设了 <code>pluginRoot</code> 后，相对 <code>source</code>（如 <code>&quot;./hello-world&quot;</code>）以它为基准解析，即 <code>plugins/hello-world</code>。</p>
+<h4 id="example-hooks-json">hooks/hooks.json<span></span></h4>
+<pre><code>{
+  &quot;hooks&quot;: {
+    &quot;SessionStart&quot;: [
+      {
+        &quot;matcher&quot;: &quot;startup|resume&quot;,
+        &quot;hooks&quot;: [
+          {
+            &quot;type&quot;: &quot;command&quot;,
+            &quot;command&quot;: &quot;\&quot;${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\&quot; start&quot;,
+            &quot;async&quot;: false,
+            &quot;shell&quot;: true,
+            &quot;timeout&quot;: 30,
+            &quot;statusMessage&quot;: &quot;初始化中…&quot;
+          }
+        ]
+      }
+    ],
+    &quot;PreToolUse&quot;: [
+      {
+        &quot;matcher&quot;: &quot;Bash&quot;,
+        &quot;hooks&quot;: [
+          {
+            &quot;type&quot;: &quot;process&quot;,
+            &quot;command&quot;: &quot;node&quot;,
+            &quot;args&quot;: [&quot;${CLAUDE_PLUGIN_ROOT}/hooks/check.js&quot;],
+            &quot;timeoutMs&quot;: 5000,
+            &quot;statusMessage&quot;: &quot;校验命令…&quot;
+          }
+        ]
+      }
+    ],
+    &quot;PostToolUse&quot;: [
+      { &quot;hooks&quot;: [ { &quot;type&quot;: &quot;command&quot;, &quot;command&quot;: &quot;echo done&quot; } ] }
+    ],
+    &quot;Stop&quot;: [
+      { &quot;hooks&quot;: [ { &quot;type&quot;: &quot;command&quot;, &quot;command&quot;: &quot;\&quot;${CLAUDE_PLUGIN_ROOT}/hooks/cleanup.sh\&quot;&quot;, &quot;async&quot;: true } ] }
+    ]
+  }
+}
+</code></pre>
+<p>当前支持 <code>SessionStart</code>、<code>UserPromptSubmit</code>、<code>PreToolUse</code>、<code>PermissionRequest</code>、<code>PostToolUse</code>、<code>PostToolUseFailure</code>、<code>Stop</code> 七个事件。每个事件下是 matcher 组数组；<code>process</code> 使用 argv 执行，<code>command</code> 使用 shell 字符串并支持 <code>async</code>。标准位置 <code>hooks/hooks.json</code> 会自动发现，不要再在 manifest 中重复指向同一文件。插件启用后 Hook 才进入新 session，完整语义见 <a href="/help/docs/hooks">Hooks</a>。</p>
+<h4 id="example-mcp-json">.mcp.json（stdio + http + sse）<span></span></h4>
+<pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;ios-simulator&quot;: {
+      &quot;type&quot;: &quot;stdio&quot;,
+      &quot;command&quot;: &quot;node&quot;,
+      &quot;args&quot;: [&quot;${CLAUDE_PLUGIN_ROOT}/dist/mcp/server.js&quot;],
+      &quot;cwd&quot;: &quot;${CLAUDE_PROJECT_DIR}&quot;,
+      &quot;env&quot;: {
+        &quot;IOS_SIM_ROOT&quot;: &quot;${CLAUDE_PLUGIN_ROOT}&quot;,
+        &quot;IOS_SIM_DEVICE&quot;: &quot;${user_config.default_device}&quot;
+      },
+      &quot;enabled&quot;: true,
+      &quot;timeoutMs&quot;: 60000
+    },
+    &quot;remote-http&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://mcp.example.com/api&quot;,
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${user_config.api_key}&quot; },
+      &quot;enabled&quot;: true,
+      &quot;timeoutMs&quot;: 30000
+    },
+    &quot;remote-sse&quot;: {
+      &quot;type&quot;: &quot;sse&quot;,
+      &quot;url&quot;: &quot;https://mcp.example.com/sse&quot;,
+      &quot;headers&quot;: { &quot;X-Token&quot;: &quot;${user_config.api_key}&quot; }
+    }
+  }
+}
+</code></pre>
+<p><code>type</code> 可省略——有 <code>command</code> 默认 <code>stdio</code>，有 <code>url</code> 默认 <code>http</code>。可用模板变量：</p>
+<div><table><thead><tr><th>变量</th><th>含义</th></tr></thead><tbody><tr><td><code>${CLAUDE_PLUGIN_ROOT}</code></td><td>插件根目录，亦可写 <code>${ZCODE_PLUGIN_ROOT}</code></td></tr><tr><td><code>${CLAUDE_PLUGIN_DATA}</code></td><td>插件数据目录</td></tr><tr><td><code>${CLAUDE_PROJECT_DIR}</code></td><td>当前工作目录</td></tr><tr><td><code>${user_config.键}</code></td><td>引用 <code>userConfig</code> 中对应配置项的值</td></tr></tbody></table></div>
+<p>服务键名会自动加命名空间 <code>plugin:&lt;插件名&gt;:&lt;服务名&gt;</code> 避免冲突。</p>
+<h3 id="local-testing">在客户端本地测试<span></span></h3>
+<ol>
+<li>本地建好插件目录，再写一份 <code>marketplace.json</code>，<code>plugins[].source</code> 用相对路径指向插件目录。</li>
+<li>打开 <strong>插件市场</strong>，点右上角 <strong>添加 → 添加插件市场</strong>，填该目录的本地路径（本地路径需真实存在）。</li>
+<li>在 <strong>个人</strong> 分段找到它，点 <strong>安装</strong> 并启用，在会话里触发组件验证；改完代码回到 <strong>市场源</strong> 面板刷新该市场即可。</li>
+</ol>
+<h3 id="distribute">做一个市场分发给团队<span></span></h3>
+<p>把插件放进市场仓库的 <code>plugins/</code> 目录，根目录写 <code>marketplace.json</code> 列出条目，推到 GitHub。</p>
+<div><div><div><ol><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>放进市场仓库</span><span>插件放在 <code>plugins/</code> 目录下</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 12.5 8 15l2 2.5"></path><path d="m14 12.5 2 2.5-2 2.5"></path></svg>写 marketplace.json</span><span>根目录列出全部条目；发新版时同步改 <code>version</code></span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6a9 9 0 0 0-9 9V3"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle></svg>推到 GitHub</span><span>仓库就是市场地址</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg>队友添加市场</span><span>添加 → 添加插件市场，填仓库地址，一次拿到全部插件</span></div></li></ol></div></div></div>
+<p>发布新版本时，请同步更新 <code>marketplace.json</code> 中对应插件的 <code>version</code>。客户端会将其与已安装插件 <code>plugin.json</code> 中的版本进行比较，以判断是否提示更新。队友在插件市场点 <strong>添加 → 添加插件市场</strong> 填仓库地址，即可一次拿到全部插件。</p>
+<blockquote>
+<p>自带的官方插件是最好的范例（skill-creator 最简，ios-simulator / android-emulator 最完整）。从纯技能插件起步，跑通后再加命令、Hooks、MCP。</p>
+</blockquote>
+<p><strong>安全提示</strong>：启用插件就是授予代码执行信任。已启用的第三方市场插件与官方插件一样，可以执行本地进程并读取继承的 ZCode Agent 环境变量。启用前请审查来源、<code>hooks/hooks.json</code> 和脚本，不信任时停用或卸载插件。</p>
+<hr/>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/hooks"><div><h4>Hooks</h4></div><p>事件、输入输出契约与退出码的完整开发参考。</p></a><a href="/help/docs/commands"><div><h4>Command</h4></div><p>了解 ZCode Agent 的内置命令，以及如何新建自定义命令。</p></a><a href="/help/docs/skill"><div><h4>Skill</h4></div><p>通过 Skill 让 ZCode Agent 掌握特定的工作方式。</p></a><a href="/help/docs/mcp-services"><div><h4>MCP</h4></div><p>为 ZCode Agent 接入外部工具能力。</p></a></div>

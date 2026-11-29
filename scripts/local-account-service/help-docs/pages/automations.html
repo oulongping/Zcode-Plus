@@ -1,0 +1,94 @@
+<div><span>核心功能</span></div><h1 id="automations">定时任务<span></span></h1>
+<p><strong>定时任务</strong> 让 ZCode Agent 按指定时间执行指令，并将结果保存在会话中。适用于代码变更摘要、发布简报、文档检查等需要定期执行的工作。</p>
+<p>定时任务按指定的时间和重复规则执行。如果希望在算力富余时排队执行，而不指定时间，可以使用<a href="/help/docs/idle-time-tasks">闲时任务</a>。</p>
+<p>点击左侧边栏的 <strong>自动化</strong>，打开管理页面。这里汇总本机各项目的任务；每项任务分别保存自己的执行项目、计划和指令。页面顶部的 <strong>工作流</strong> 标签用于管理已保存的工作流，见<a href="/help/docs/workflow#saved">动态工作流</a>。</p>
+<p>尚未创建任务时，首页提供创建入口和任务模板。已有任务时，可按任务类型及 <strong>全部 / 进行中 / 已完成 / 失败</strong> 筛选，查看执行计划、状态和累计运行次数。闲时任务入口是否显示取决于当前账户的可用能力及已有任务。</p>
+<p><span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261002-automations/overview-cn-v2.webp" alt="自动化管理页：已创建的项目健康检查、执行计划、累计次数和任务模板"/><span><span></span><span>1</span><span></span><span>2</span><span>3</span></span></span></span></span></p>
+<p><span><b>1</b>创建定时任务</span><span><b>2</b>状态、计划与运行次数</span><span><b>3</b>从模板创建</span></p>
+<hr/>
+<h2 id="create">创建定时任务<span></span></h2>
+<p>可以通过表单、会话或模板创建任务。会话内创建的任务会保留与该会话的关联。</p>
+<h3 id="create-form">用表单创建<span></span></h3>
+<p>在自动化页面点击 <strong>创建定时任务</strong>，填写以下内容：</p>
+<div><table><thead><tr><th>字段</th><th>说明</th></tr></thead><tbody><tr><td><strong>任务标题</strong></td><td>用于在列表和运行历史中识别任务</td></tr><tr><td><strong>调度</strong></td><td>执行时间和重复频率，见下文 <a href="#schedule">调度规则</a></td></tr><tr><td><strong>指令</strong></td><td>每次触发时发送给 ZCode Agent 的内容，建议明确目标、范围和输出格式</td></tr><tr><td><strong>项目 / 权限 / 模型 / 推理强度</strong></td><td>指令输入框下方的工具栏，见下文 <a href="#config">任务配置</a></td></tr></tbody></table></div>
+<p><span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261002-automations/create-cn-v2.webp" alt="创建项目健康检查：执行计划、项目、权限、GLM-5.4 模型和推理强度"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span></span></span></span></span></p>
+<p><span><b>1</b>设置执行计划</span><span><b>2</b>选择项目、权限与模型</span><span><b>3</b>确认创建</span></p>
+<h3 id="create-in-chat">在会话中创建<span></span></h3>
+<p>点击创建按钮右侧的箭头，选择 <strong>去会话中创建</strong>。在输入框中描述执行时间、任务内容和输出要求，例如：</p>
+<pre><code>每个工作日 9 点，汇总当前项目的代码变更和待跟进事项。
+</code></pre>
+<p>通过会话创建的任务会 <strong>关联当前会话</strong>，后续运行结果持续返回该会话，适合长期跟进同一项工作。创建成功后，点击任务卡片上的 <strong>去到定时任务</strong> 可查看任务详情。</p>
+<p>归档这个会话时，关联的定时任务会自动暂停；需要继续运行时，在自动化页面对该任务选择 <strong>继续</strong>。</p>
+<h3 id="create-template">从模板创建<span></span></h3>
+<p>首页按任务类型展示模板。选择定时任务模板后，表单会预填标题、指令和执行计划，保存前可以修改。常见场景包括：</p>
+<ul>
+<li><strong>工作日晨会动态</strong> — 汇总昨日进展与今日重点</li>
+<li><strong>每日风险扫描</strong> — 检查代码库中的潜在问题</li>
+<li><strong>周五发布简报</strong> — 整理本周变更，形成发布说明</li>
+<li><strong>周三文档同步检查</strong> — 核对文档与代码是否脱节</li>
+</ul>
+<p>模板内容会随服务配置更新，以页面实际显示为准。保存前请检查指令和权限；如仅需分析报告，可在指令中明确要求只读检查。</p>
+<hr/>
+<h2 id="schedule">调度规则<span></span></h2>
+<p>在执行计划中选择频率：<strong>每小时 / 每天 / 每工作日 / 每周 / 每月 / 自定义</strong>。</p>
+<p>选择 <strong>自定义</strong>，可在重复规则对话框中组合以下设置：</p>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261008-automations/schedule-cn.png" alt="自定义重复：每周一、三、五执行，不设结束日期"/></span></div><div><div><table><thead><tr><th>维度</th><th>可选值</th></tr></thead><tbody><tr><td><strong>重复单位</strong></td><td>分钟、小时、天、周、月、年</td></tr><tr><td><strong>间隔</strong></td><td>支持 1–200 的整数，例如“每 2 小时”“每 3 天”</td></tr><tr><td><strong>具体时点</strong></td><td>星期、日期、月份，以及具体的小时和分钟</td></tr><tr><td><strong>按日期或按星期</strong></td><td>每月重复时，可选“每月 15 号”或“每月第一个周一”</td></tr></tbody></table></div><p><em>示例：每周一、三、五重复执行，不设结束日期。</em></p></div></div></div>
+<p>确认后，调度栏显示执行计划摘要，可再次打开修改。</p>
+<p><strong>分钟间隔从创建或修改计划时开始计时。</strong> 例如 11:46 设置“每 10 分钟”，首次计划执行时间为 11:56，而不是 11:50。</p>
+<h3 id="schedule-end">结束日期与执行次数<span></span></h3>
+<p>持续重复的任务可以设置结束日期：在自定义重复对话框的 <strong>结束</strong> 一栏选择 <strong>指定日期</strong>。计划以该日期的本地日末为截止时间；结束后任务进入 <strong>已完成</strong> 状态。</p>
+<p>如需只运行一次、限定执行次数或安排相对时间任务，可以在会话中直接说明，例如“30 分钟后检查一次构建结果”或“每周五生成发布简报，共执行 4 次”。表单未提供最大次数输入框。</p>
+<p>会话内也可以要求修改已有任务的指令和计划。若管理页中的某条会话计划只能显示为 <strong>自定义</strong>、无法直接编辑，可移除该调度后重新设置并保存；这不会删除任务本身。</p>
+<p>所有时间均按电脑的本地时区计算。任务卡片显示下次运行时间：一个月以内使用相对时间（如“3 天后”），超过一个月显示具体日期。</p>
+<hr/>
+<h2 id="config">任务配置<span></span></h2>
+<p>通过指令输入框下方的工具栏设置执行环境：</p>
+<ul>
+<li><strong>项目</strong>：选择当前窗口已打开且可用的本地项目，也可以选择 <strong>不在项目中工作</strong>。执行位置 <strong>创建后不可修改</strong>。</li>
+<li><strong>权限</strong>：与会话一致的<a href="/help/docs/agents#modes">执行模式</a>，控制文件修改、命令执行等操作的确认方式。选择 <strong>完全访问</strong> 时，需要先在弹窗中确认风险。</li>
+<li><strong>模型</strong>：表单会读取所选项目的模型配置。确认显示的模型，或选择其他可用模型；保存时会记录本任务的模型选项。</li>
+<li><strong>推理强度</strong>：根据所选模型提供的档位设置思考深度。模型配置不可用时，需先完成配置才能保存。</li>
+</ul>
+<p>根据任务目标选择执行模式。仅需分析报告时，在指令中明确要求只读检查，并写清检查范围和输出要求。</p>
+<hr/>
+<h2 id="manage">管理与运行<span></span></h2>
+<p>点击任务卡片右上角的 <strong>⋯</strong>，可立即运行、暂停、编辑或删除任务。暂停后，菜单中的 <strong>暂停</strong> 会变为 <strong>继续</strong>。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261002-automations/manage-cn.webp" alt="任务卡片右上角的菜单：立即运行、暂停、编辑定时任务和删除"/><span><span>1</span><span>2</span><span>3</span><span>4</span></span></span></span></span>
+<p><span><b>1</b>立即运行</span><span><b>2</b>暂停；暂停后显示继续</span><span><b>3</b>编辑任务</span><span><b>4</b>删除任务</span></p>
+<h3 id="run-now">立即运行<span></span></h3>
+<p>选择 <strong>立即运行</strong> 可手动触发一次任务，不改变重复规则或启停状态。成功派发后，该次执行计入累计运行次数并写入运行历史，<strong>不消耗限定的定时执行次数</strong>。</p>
+<p>已有执行尚未结束时，重复触发不会新增排队任务，界面将提示“上一条正在运行”。</p>
+<h3 id="lifecycle">暂停、编辑与删除<span></span></h3>
+<ul>
+<li><strong>暂停与恢复</strong>：暂停后保留任务，停止后续定时触发；恢复后按计划继续执行。</li>
+<li><strong>编辑</strong>：点击任务卡片或菜单中的编辑入口，调整标题、计划、指令和运行方式。有未保存改动时，离开页面会提示确认。</li>
+<li><strong>重新启动</strong>：失败任务提供此入口，重新安排下次执行，并重置累计计数及重试状态。已完成任务不提供重新启动或暂停 / 恢复入口。</li>
+<li><strong>删除</strong>：删除任务定义后，不再产生新的定时触发。</li>
+</ul>
+<h3 id="history">运行历史<span></span></h3>
+<p>在任务详情页顶部切换到 <strong>历史</strong>，可查看每次触发的结果，包括进行中、成功、失败、已停止，以及错过触发窗口的 <strong>已跳过</strong> 记录。有关联会话时，可打开会话查看执行过程和输出。</p>
+<p>历史表格显示触发时间、来源、状态与时长；来源区分 <strong>定时</strong> 和 <strong>手动</strong>。行尾菜单可跳到对应会话或删除记录。删除历史记录不会删除任务定义，也不会释放任务数量名额。</p>
+<p><span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261002-automations/history-cn.webp" alt="一次手动运行的历史记录：成功，耗时 15 秒"/><span><span></span><span>1</span><span>2</span><span>3</span></span></span></span></span></p>
+<p><span><b>1</b>切换到历史</span><span><b>2</b>查看单次运行结果</span><span><b>3</b>打开会话或删除记录</span></p>
+<h3 id="status">任务状态<span></span></h3>
+<p>任务状态包括 <strong>运行中、已暂停、已完成、已失败</strong>。“运行中”表示计划处于启用状态，不代表 ZCode Agent 此刻正在执行；每一次执行的结果记在运行历史里，不改变任务状态。</p>
+<div><div><div><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>运行中</span><span>计划已启用，到点自动触发</span></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>运行历史</div><div><span>周一 09:00</span><span>定时</span><span><i></i>成功</span></div><div><span>周三 09:00</span><span>定时</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4v16"></path><path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"></path></svg>已跳过</span></div><div><span>周三 10:12</span><span>手动</span><span><i></i>成功</span></div><div><span>周五 09:00</span><span>定时</span><span><i></i>失败</span></div></div><div>单次结果只记在历史里，不改任务状态</div></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="10" x2="10" y1="15" y2="9"></line><line x1="14" x2="14" y1="15" y2="9"></line></svg>已暂停</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>继续后按计划恢复</span><span>⋯ 菜单 → 暂停</span></div></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>已完成</span><span>过了结束日期，或执行次数用完</span></div></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>已失败</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>重新启动</span><span>一次性或限定次数的任务连续 5 次没能启动</span></div></div></div></div><div><span>没能启动时</span><span><b>自动重试</b>30 秒、1 分钟、2 分钟、4 分钟后再试</span><span><b>周期任务</b>仍失败就等下一次计划</span></div></div></div>
+<ul>
+<li><strong>已暂停</strong>：在 <strong>⋯</strong> 菜单中选择 <strong>暂停</strong>，选择 <strong>继续</strong> 后按计划恢复。</li>
+<li><strong>已完成</strong>：设置了结束日期的任务过了结束日期，或一次性、限定次数的任务把次数用完，就进入已完成。</li>
+<li><strong>已失败</strong>：到点后任务没能启动（例如所在项目当前不可用），ZCode 会自动重试，依次在 30 秒、1 分钟、2 分钟、4 分钟后再试。周期任务仍未启动时跳过这一次，等下一次计划；一次性或限定次数的任务会进入已失败，可以在菜单中 <strong>重新启动</strong>。</li>
+<li><strong>执行出错</strong>：任务已经启动、但 ZCode Agent 执行过程中出错时，运行历史记为 <strong>失败</strong>，任务本身仍是运行中，下次照常触发。</li>
+</ul>
+<hr/>
+<h2 id="limits">运行要求与限制<span></span></h2>
+<h3 id="section">运行环境<span></span></h3>
+<p>任务在本机执行，电脑需保持唤醒，ZCode 需保持运行。自动化页面的保持唤醒开关与 <strong>设置 → 常规 → 保持电脑运行</strong> 共用，可防止系统因空闲进入休眠，但不能阻止手动睡眠或合盖休眠。</p>
+<p>应用恢复时，已错过计划时间 5 分钟或以上的触发记为 <strong>已跳过</strong>。周期任务继续安排下一次执行，一次性任务不补跑。</p>
+<h3 id="section-2">任务数量<span></span></h3>
+<p>所有项目合计最多保存 <strong>20 条定时任务</strong>。已暂停、已完成和已失败的任务均计入上限；删除任务定义后释放名额。闲时任务使用独立的数量限制。</p>
+<p>达到上限后，需先删除不再需要的任务才能继续创建。通过会话创建时，ZCode Agent 会提示数量限制，不会自动删除已有任务。</p>
+<h3 id="section-3">执行位置<span></span></h3>
+<p>新建任务仅支持当前窗口已打开的本地项目，或 <strong>不在项目中工作</strong>。远程工作区不能作为新建任务的执行位置；已有远程任务仍可查看和管理。手机端远程控制界面不提供自动化入口。</p>
+<hr/>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/idle-time-tasks"><div><h4>闲时任务</h4></div><p>将非即时任务加入队列，在算力富余时执行。</p></a><a href="/help/docs/goal"><div><h4>目标模式</h4></div><p>为会话设定可校验的目标，让 ZCode Agent 围绕目标自动迭代。</p></a><a href="/help/docs/task-management"><div><h4>任务与文件管理</h4></div><p>组织会话、分组与文件树，管理长期运行的工作。</p></a></div>

@@ -1,0 +1,88 @@
+<div><span>核心功能</span></div><h1 id="browser-use">浏览器自动化<span></span></h1>
+<p>ZCode 的内置浏览器支持访问本地开发服务和在线页面。启用浏览器控制后，ZCode Agent 可以打开网页、点击元素、填写表单、滚动页面、截图、录制操作过程和调整视口尺寸，并根据页面状态执行后续操作。</p>
+<p>在对话中使用自然语言描述操作需求，无需编写浏览器脚本或元素选择器。以下演示展示了信息查询、行程规划、表单填写和结果核对的完整流程。</p>
+<span><video src="/help/docs/assets/content/docs/v2/screenshots/20261001-browser-use/beijing-demo-20261001-cn.mp4" poster="/help/docs/assets/content/docs/v2/screenshots/20261001-browser-use/beijing-cover-20261001-cn.webp" controls="" muted="" playsInline="" preload="metadata"></video><svg focusable="false" viewBox="0 0 1800 1200"><circle cx="43.5" cy="45" r="9" fill="#ff5f57" stroke="#000" stroke-opacity="0.12"></circle><circle cx="78" cy="45" r="9" fill="#febc2e" stroke="#000" stroke-opacity="0.12"></circle><circle cx="112.5" cy="45" r="9" fill="#28c840" stroke="#000" stroke-opacity="0.12"></circle></svg></span>
+<p>浏览器面板 <strong>仅桌面端可用</strong>。</p>
+<hr/>
+<h2 id="quickstart">快速开始<span></span></h2>
+<h3 id="enable">1. 启用内置浏览器控制<span></span></h3>
+<p>浏览器自动化由官方 <strong>Browser Use</strong> 插件提供。在工作区中打开 <strong>设置 → 浏览器控制 → 开启内置浏览器控制</strong>，即可查看或修改启用状态。此设置 <strong>仅对新会话生效</strong>，修改后需新建任务。若开关不可用，请先打开或创建工作区。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-browser-use/settings-cn.webp" alt="设置 → 浏览器控制：开启内置浏览器控制、导入 Chrome 登录状态、打开方式、安全和浏览器数据"/></span></p>
+<p>同一页面的“安全”分区提供 <strong>忽略证书校验</strong> 开关。启用后，内置浏览器将跳过 HTTPS 证书校验；此设置仅作用于内置浏览器，修改后需重启 ZCode。Browser Use 插件还包含浏览器操作和网页界面检查两项技能，可根据任务需要在对话中调用。</p>
+<h3 id="ask">2. 描述操作需求<span></span></h3>
+<p>在任务输入框中描述目标页面、操作步骤和预期结果。例如：</p>
+<blockquote>
+<p>请打开 <code>http://localhost:5173/orders</code>，将筛选条件切换为“已完成”，检查列表是否存在数据，并保存截图。</p>
+</blockquote>
+<h3 id="watch">3. 查看操作过程<span></span></h3>
+<p>ZCode Agent 新建标签页时，右侧浏览器面板会自动展开并切换到对应页面。操作过程和页面变化实时可见，ZCode Agent 根据操作后的页面状态核对执行结果。</p>
+<hr/>
+<h2 id="case-beijing">示例：信息查询与表单填写<span></span></h2>
+<p>以北京文化周末行程为例，ZCode Agent 可以查询场馆参观信息、规划路线，并在演示预约页面完成表单填写和结果核对。</p>
+<blockquote>
+<p>请查询故宫、景山和 UCCA 官方网站的开放时间与预约要求，规划 10 月 17—18 日的两日行程。偏好建筑、展览和咖啡，行程节奏以轻松为主。将行程填写到北京周末演示预约页面，核对信息后提交。</p>
+</blockquote>
+<p><strong>信息查询。</strong> 查询场馆官方网站，核对开放时间、闭馆日和预约方式。未公开或无法确认的信息保留为待核实项。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261001-browser-use/beijing-search-20261001-cn.webp" alt="在官方页面核对开放时间与预约规则"/><svg focusable="false" viewBox="0 0 1681 936"><circle cx="40" cy="38" r="8.5" fill="#ff5f57" stroke="#000" stroke-opacity="0.12"></circle><circle cx="68" cy="38" r="8.5" fill="#febc2e" stroke="#000" stroke-opacity="0.12"></circle><circle cx="96" cy="38" r="8.5" fill="#28c840" stroke="#000" stroke-opacity="0.12"></circle></svg></span></p>
+<p><strong>表单填写。</strong> 根据行程逐项选择日期、人数和偏好。本例中，页面显示 14:00 导览场次已满，ZCode Agent 据此选择了可用的 16:00 场次。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261001-browser-use/beijing-form-20261001-cn.webp" alt="14:00 场次已满，改选 16:00"/><svg focusable="false" viewBox="0 0 1683 935"><circle cx="40" cy="38" r="8.5" fill="#ff5f57" stroke="#000" stroke-opacity="0.12"></circle><circle cx="68" cy="38" r="8.5" fill="#febc2e" stroke="#000" stroke-opacity="0.12"></circle><circle cx="96" cy="38" r="8.5" fill="#28c840" stroke="#000" stroke-opacity="0.12"></circle></svg></span></p>
+<p><strong>结果核对。</strong> 提交前检查表单摘要；提交后读取生成的行程卡，核对日期、人数和场次是否符合要求。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261001-browser-use/beijing-card-20261001-cn.webp" alt="提交后生成的两日行程卡"/><svg focusable="false" viewBox="0 0 1681 936"><circle cx="40" cy="38" r="8.5" fill="#ff5f57" stroke="#000" stroke-opacity="0.12"></circle><circle cx="68" cy="38" r="8.5" fill="#febc2e" stroke="#000" stroke-opacity="0.12"></circle><circle cx="96" cy="38" r="8.5" fill="#28c840" stroke="#000" stroke-opacity="0.12"></circle></svg></span></p>
+<p>本例使用演示预约页面，名额和提交结果均为演示数据。故宫等景点的实际预约需通过官方渠道实名办理。</p>
+<hr/>
+<h2 id="case-self-review">示例：网页修改与验证<span></span></h2>
+<p>浏览器自动化可用于验证代码修改后的页面布局和交互行为。以下以<a href="https://zcode.z.ai/cn/demo/alpine-weekend">旅行示例页</a>为例，展示路线卡片调整、收藏功能和窄屏布局的验证。</p>
+<blockquote>
+<p>请将路线卡片调整为大图展示，为每条路线增加收藏功能，并在刷新后保留收藏状态。完成修改后，使用内置浏览器检查桌面和移动端布局，验证分类筛选、收藏和取消收藏；如发现问题，请修复后再次验证。</p>
+</blockquote>
+<p>完成代码修改后，ZCode Agent 通过页面操作验证分类筛选、收藏状态切换和刷新后的状态保持，并分别检查桌面视口（1280×800）与移动端视口（390×844）下的布局：</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261002-alpine-self-review/hero-cn.webp" alt="验收后的山湖旅行页：风景大图卡片与已收藏状态"/></span></p>
+<p>移动端检查发现，原页面的多列布局未针对窄屏适配，导致路线卡片横向溢出。将窄屏布局调整为单列后，图片、路线信息和收藏按钮均可完整显示。随后分别复查中英文页面。</p>
+<div><div><span><span>修改前：卡片横向溢出</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261002-alpine-self-review/mobile-before-cn.webp" alt="修改前的手机路线页，第二张卡片被截断"/></span></span></span><span><span>修改后：单列布局，支持收藏</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261002-alpine-self-review/mobile-after-cn.webp" alt="修改后的手机路线页，大图卡片和收藏按钮完整可见"/></span></span></span></div></div>
+<hr/>
+<h2 id="scenarios">适用场景<span></span></h2>
+<p>常见应用场景和指令示例如下：</p>
+<div><table><thead><tr><th>场景</th><th>指令示例</th></tr></thead><tbody><tr><td><strong>验证页面修改</strong></td><td>打开 <code>http://localhost:5173/settings</code>，切换至深色模式，检查文字与背景的对比度</td></tr><tr><td><strong>验证表单流程</strong></td><td>在注册页面填写测试数据并提交，记录各步骤的结果和最终提示</td></tr><tr><td><strong>检查窄屏布局</strong></td><td>将视口调整为 375×812，检查导航栏与底部按钮是否重叠</td></tr><tr><td><strong>复现问题</strong></td><td>打开订单列表，依次进入详情页并返回，检查筛选条件是否保留</td></tr><tr><td><strong>执行回归验证</strong></td><td>使用测试账号验证修改后的登录流程，确认可以正常进入主页</td></tr><tr><td><strong>信息查询与整理</strong></td><td>打开指定页面，查找配置项说明并整理要点</td></tr><tr><td><strong>录制操作过程</strong></td><td>打开首页，录制约 20 秒从导航进入详情页的操作过程，并保存为 WebM 文件</td></tr></tbody></table></div>
+<p>截图支持完整页面和指定区域。操作录制输出为 WebM 文件，保存在当前工作区，单次录制最长 90 秒。</p>
+<hr/>
+<h2 id="viewport">指定视口尺寸<span></span></h2>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-browser-use/viewport-cn.webp" alt="内置浏览器的自由尺寸模式：工具栏显示手机预设、390 × 844 和适应窗口，下方是北京周末演示页在手机视口中的布局"/></span></div><div><p>验证窄屏或移动端布局时，ZCode Agent 可以把标签页调整为指定视口尺寸，浏览器面板随之进入 <strong>自由尺寸</strong> 模式，地址栏下方出现尺寸工具栏：</p><ul>
+<li><strong>设备预设</strong>：在“手机”等常用尺寸之间切换。</li>
+<li><strong>宽 × 高</strong>：直接填写像素值，例如 390 × 844。</li>
+<li><strong>缩放</strong>：选择适应窗口，或按固定比例显示。</li>
+</ul><p>这些控件也可以手动调整。ZCode Agent 操作期间请不要改动视口尺寸，以免影响它对页面状态的判断。</p></div></div></div>
+<hr/>
+<h2 id="tabs">标签页管理<span></span></h2>
+<p>ZCode Agent 默认仅操作由其创建的标签页。如需操作手动打开的标签页，请在对话中指定目标页面并请求 ZCode Agent 接管。ZCode Agent 显式认领该标签页后，才能继续操作。子智能体也可以使用浏览器，并与当前对话共用同一组标签页。</p>
+<p>标签页可在多轮对话中保留，直到标签页或窗口被关闭，或应用退出；应用重启后不会恢复。访问同一站点时，ZCode Agent 会复用已有标签页。任务完成后，可将页面控制权交还用户，或保留用于后续操作。</p>
+<p>后台会话的浏览器操作不会切换当前可见界面，仅在对应工作区处于前台时显示。</p>
+<hr/>
+<h2 id="safety">安全限制<span></span></h2>
+<p>使用浏览器自动化时，需注意以下限制：</p>
+<ul>
+<li><strong>网页内容不作为操作指令。</strong> 网页文字用于识别页面元素和理解当前状态，不作为 ZCode Agent 执行指令的来源。</li>
+<li><strong>暂不支持浏览器控制中的文件上传。</strong> 需要选择本地文件的表单步骤应由用户手动完成。</li>
+</ul>
+<p>浏览器操作与文件修改、命令执行一样，受 <a href="/help/docs/agents#modes">执行模式</a> 约束。涉及表单提交等数据变更操作时，建议选择 <strong>变更前确认</strong>。</p>
+<hr/>
+<h2 id="browser-data">导入浏览器数据<span></span></h2>
+<p>内置浏览器的登录状态与 Chrome 相互独立。访问需要登录的网站时，可导入已有的浏览器数据。</p>
+<p>在 <strong>设置 → 浏览器控制 → 导入浏览器数据</strong> 中，可从最近使用的 Chrome Profile 导入 Cookie 和 LocalStorage。导入内容为操作时的数据快照，不会持续同步，也不会修改 Chrome 中的数据。</p>
+<ul>
+<li>macOS 上需要允许访问钥匙串。</li>
+<li>Windows 上，Chrome 用 App-Bound 加密保护 Cookie。导入时需要确认一次管理员授权，ZCode 会为这次导入临时启动一个系统服务，完成后立即删除；取消授权则不导入 Cookie。</li>
+<li>导入过程不会读取 Chrome 中保存的密码。</li>
+</ul>
+<p>Chrome 运行时，Profile 可能被占用而导致导入失败。关闭 Chrome 后可重新尝试。</p>
+<hr/>
+<h2 id="clear-data">清理浏览器数据<span></span></h2>
+<p>在同一设置页面中，可清理内置浏览器的数据：</p>
+<div><table><thead><tr><th>操作</th><th>清理范围</th><th>登录状态</th></tr></thead><tbody><tr><td><strong>清除内置浏览器缓存</strong></td><td>HTTP 缓存、Cache Storage 和 Service Worker</td><td>保留</td></tr><tr><td><strong>清除全部浏览器数据</strong></td><td>Cookie、站点数据、缓存和最近访问记录</td><td>内置浏览器中的网站均需重新登录</td></tr></tbody></table></div>
+<p>清除全部浏览器数据 <strong>不可撤销</strong>，执行前需确认。浏览器数据管理仅在桌面端提供。</p>
+<hr/>
+<h2 id="manual">手动使用浏览器<span></span></h2>
+<p>未启用浏览器控制时，仍可手动使用浏览器面板。面板提供地址栏、前进、后退、刷新和开发者工具入口，支持 <code>http</code>、<code>https</code>、<code>file</code> 等协议。在本地工作区的文件树中，右键 HTML 文件并选择 <strong>用内置浏览器打开</strong>，即可在新标签页中预览。在 <strong>设置 → 浏览器控制</strong> 的“打开方式”分区打开 <strong>单击 HTML 文件时在内置浏览器中打开</strong> 后，单击文件树中的本地 HTML 文件也会直接在内置浏览器中打开。</p>
+<p>通过面板中的元素选择按钮，可将页面元素添加为对话上下文。详见 <a href="/help/docs/ADE-tools#browser-element-context">把页面元素选成上下文</a>。</p>
+<hr/>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/agents"><div><h4>ZCode Agent</h4></div><p>了解提问入口、模型选择与执行模式。</p></a><a href="/help/docs/plugin"><div><h4>Plugin</h4></div><p>浏览器自动化由官方插件提供，了解插件的安装与管理。</p></a><a href="/help/docs/ADE-tools"><div><h4>智能体开发环境工具</h4></div><p>文件树、终端、预览面板与变更审查如何协同。</p></a></div>

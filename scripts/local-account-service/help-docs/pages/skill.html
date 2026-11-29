@@ -1,0 +1,117 @@
+<div><span>核心功能</span></div><h1 id="skill">Skill<span></span></h1>
+<p>技能（Skill）是一组可复用的工作说明，通常以一个 <code>SKILL.md</code> 文件描述适用场景、处理步骤和输出要求。启用后，ZCode Agent 在遇到相应任务时会按技能中的说明执行，使同类工作保持一致的标准。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-skills/skills-cn.webp" alt="技能设置页：按范围查看技能，已安装技能可启用、停用或删除"/></span></p>
+<p><span><b>1</b>切换查看范围</span><span><b>2</b>导入、刷新与新建</span><span><b>3</b>启用、停用或删除</span><span>虚线处省略了第一项</span></p>
+<blockquote>
+<p><strong>入口</strong>：打开 <strong>设置 → 技能</strong>。技能也可以在 <strong>设置 → 插件</strong> 页面的“技能”标签中查看。</p>
+</blockquote>
+<h2 id="how-it-works">技能怎么生效<span></span></h2>
+<p>技能可以来自三个地方：个人目录、项目目录，以及已启用的插件。会话开始时，ZCode Agent 只拿到每个已启用技能的名称和描述；你在输入框用 <code>$</code> 指定某个技能，或任务内容符合某个技能的描述时，它才去读取对应的 <code>SKILL.md</code> 正文，按里面的步骤执行。</p>
+<div><div><div><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg>技能来源</span></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg><b>个人</b><code>~/.zcode/skills/</code></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg><b>项目</b><code>.zcode/skills/</code></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"></path></svg><b>插件</b><span>随插件启停</span></div></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg>ZCode Agent 先看到的</span></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg><code>code-review</code><span>按清单评审改动</span></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg><code>release-notes</code><span>根据提交撰写发版说明</span></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg><code>docx</code><span>创建和编辑 Word 文档</span></div></div><div>只有名称和描述，正文用到时再读</div></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>用到时</span></div><div><span>手动</span><span>$release-notes 写发版说明</span></div><div><span>自动</span><span>任务符合描述</span></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>读取 SKILL.md 正文，按步骤执行</div></div></div><div><span>注意</span><span><b>停用的技能</b>不会提供给 Agent</span><span><b>启用太多</b>描述会被精简，自动调用不够准</span></div></div></div>
+<p>所以 <code>description</code> 决定了技能会不会被自动用上，正文决定了用上之后怎么做。</p>
+<hr/>
+<h2 id="manage">管理技能<span></span></h2>
+<p>技能页面顶部可切换查看范围：<strong>用户</strong> 范围下的技能对所有项目生效，切换到某个 <strong>工作区</strong> 后可查看该项目专属的技能。列表按来源分组展示：</p>
+<ul>
+<li><strong>已安装</strong>：由你创建或导入的技能，可通过开关启用、停用，或将其删除。</li>
+<li><strong>插件提供的技能</strong>：按所属插件分组展示，例如浏览器操作、Word文档、技能创建器。这类技能随插件一同启用或停用，请在 <a href="/help/docs/plugin#manage">插件管理</a> 中操作。</li>
+</ul>
+<p>可通过搜索框按名称筛选技能；点击任意技能可查看其描述、范围、状态和文件位置。</p>
+<div><div><span><span>技能详情 · 描述、范围、状态与文件位置</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-skills/detail-cn.webp" alt="技能详情：描述、范围、状态与文件路径"/></span></span></span><span><span>插件提供的技能 · 按插件分组</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-skills/plugin-groups-cn.webp" alt="插件提供的技能按插件分组：技能创建器、电子表格、交互视图、ZCode 使用指南"/></span></span></span></div></div>
+<blockquote>
+<p>删除技能会从磁盘移除对应的技能目录，且无法撤销。如只是暂时不需要，建议改为停用。</p>
+</blockquote>
+<hr/>
+<h2 id="create">创建技能<span></span></h2>
+<h3 id="create-with-agent">使用技能创建器<span></span></h3>
+<p>在技能页点击 <strong>新建</strong>，ZCode 会新建一个任务，并自动引用内置的 <strong>技能创建器</strong>。在输入框中描述希望沉淀的工作方法后发送，ZCode Agent 将协助完成技能的编写与验证。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-skills/new-skill-cn.webp" alt="点击新建后，输入框中已引用技能创建器"/></span></span></span>
+<h3 id="create-manually">手动编写<span></span></h3>
+<p>一个技能对应一个目录，目录中包含 <code>SKILL.md</code> 文件，目录名即技能名。技能可存放在以下位置：</p>
+<div><table><thead><tr><th>范围</th><th>目录</th></tr></thead><tbody><tr><td>用户级（所有项目可用）</td><td><code>~/.zcode/skills/&lt;技能名&gt;/SKILL.md</code></td></tr><tr><td>项目级（仅当前项目可用）</td><td><code>&lt;项目目录&gt;/.zcode/skills/&lt;技能名&gt;/SKILL.md</code></td></tr></tbody></table></div>
+<p>ZCode 同时兼容 <code>.agents/skills</code> 目录。</p>
+<p>技能目录里除了 <code>SKILL.md</code>，还可以放脚本、参考资料和模板，在正文中用相对路径引用，ZCode Agent 需要时再读取：</p>
+<div><div><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg><code>release-notes/</code></span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><code>SKILL.md</code><span>必需</span></span><span>名称、描述和执行步骤</span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg><code>scripts/</code></span><span>可选，比如整理提交记录的脚本</span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg><code>references/</code></span><span>可选，比如版本号规则、术语表</span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg><code>templates/</code></span><span>可选，比如发版说明模板</span></div></div><div><span>目录名即技能名；只有 SKILL.md 是必需的</span></div></div></div>
+<p>一个最小可用的 <code>SKILL.md</code> 示例：</p>
+<pre><code>---
+name: code-review-checklist
+description: Review code changes with a focused checklist for correctness, regressions, tests, and maintainability.
+---
+
+# Code Review Checklist
+
+Use this skill when reviewing a pull request, merge request, or local diff.
+
+Focus on correctness, regressions, missing tests, risky API changes, and maintainability.
+</code></pre>
+<p>创建或修改完成后，在技能页点击 <strong>刷新</strong>，确认技能已出现在列表中并处于启用状态。</p>
+<h3 id="section">编写建议<span></span></h3>
+<ul>
+<li><strong><code>name</code> 与 <code>description</code> 为必填项</strong>，缺少任一项时技能不会被加载，技能页会显示诊断提示。<code>name</code> 只能用小写字母、数字和连字符，例如 <code>release-notes</code>。</li>
+<li><strong><code>description</code> 应写清适用场景</strong>，长度不超过 1024 字符。ZCode Agent 依据描述判断何时使用该技能，描述越具体，自动调用越准确；详细说明请写在正文中。</li>
+<li><strong>只启用常用技能</strong>。已启用技能的名称和描述会提供给 ZCode Agent 作为参考，启用数量过多时描述会被精简，可能影响技能的自动调用。</li>
+</ul>
+<p>如果技能在 <code>/</code> 菜单中可见，但 ZCode Agent 不主动使用，可按以下顺序排查：</p>
+<ol>
+<li>启用的技能是否过多，可停用不常用的技能后重试。</li>
+<li><code>description</code> 是否写清了适用场景。</li>
+<li>若在子智能体中使用，确认子智能体的工具设置允许调用技能。</li>
+<li>技能所属插件是否已停用。</li>
+</ol>
+<h3 id="writing-tips">技能没有加载<span></span></h3>
+<p>技能目录有问题时，技能页顶部会显示 <strong>技能加载诊断</strong>，展开后可以看到具体原因：</p>
+<div><table><thead><tr><th>诊断提示</th><th>处理方法</th></tr></thead><tbody><tr><td><strong>缺少 YAML frontmatter</strong> / <strong>frontmatter 格式不合法</strong></td><td>在 <code>SKILL.md</code> 开头补上由 <code>---</code> 包起来的 frontmatter，检查缩进和冒号</td></tr><tr><td><strong>frontmatter 缺少 name 字段</strong> / <strong>缺少 description 字段</strong></td><td>补上 <code>name</code> 和 <code>description</code></td></tr><tr><td><strong>name 字段不符合命名规范</strong></td><td>改成小写字母、数字和连字符的组合</td></tr><tr><td><strong>description 超过 1024 字符</strong></td><td>描述只写适用场景，详细步骤移到正文</td></tr><tr><td><strong>同名技能已被忽略</strong></td><td>两个目录里有同名技能，只会加载其中一个；重命名或删除多余的那个</td></tr><tr><td><strong>SKILL.md 体积过大已截断</strong></td><td>把长篇参考资料拆到同目录的其他文件，正文里按需引用</td></tr><tr><td><strong>存在未识别的 frontmatter 字段</strong></td><td>这是警告，技能仍可使用；删掉不需要的字段即可</td></tr></tbody></table></div>
+<h3 id="diagnostics">分发技能<span></span></h3>
+<p>如需将一组技能分享给团队，可将其打包为 <a href="/help/docs/plugin">插件</a>，通过插件市场分发。插件中的技能需放在 <code>skills/&lt;技能名&gt;/SKILL.md</code> 这一层级，嵌套在更深目录中的技能不会被识别。</p>
+<hr/>
+<h2 id="distribute">从外部 Agent 导入技能<span></span></h2>
+<p>如果你已在其他 AI 编程工具中积累了技能，可直接导入 ZCode，无需重新创建。在技能页点击 <strong>…</strong> 菜单中的 <strong>导入</strong>（技能列表为空时也可直接点击 <strong>导入</strong>），ZCode 会扫描本机已安装工具的技能目录。</p>
+<div><span><span>技能页 · 在 … 菜单中选择导入</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-skills/more-menu-cn.webp" alt="技能页“已安装”右侧的 … 菜单，菜单中为导入"/></span></span></span><span><span>导入窗口 · 勾选技能并选择导入方式</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-skills/import-cn.webp" alt="导入外部 Agent 技能窗口：全选、Claude Code 与 Codex CLI 两个来源、导入方式和导入按钮"/></span></span></span></div>
+<p>目前支持从 Claude Code、Codex CLI、OpenCode、OpenClaw、Augment、Continue、Goose、Qwen Code、Qoder、Windsurf、Trae、Kiro CLI、Roo Code、CodeBuddy 等工具导入。</p>
+<p>在导入窗口中可以：</p>
+<ul>
+<li>通过 <strong>范围</strong> 选择扫描全局技能或当前项目中的技能。</li>
+<li>勾选需要的技能，或使用 <strong>全选</strong> 批量选择；与现有技能同名的不会重复导入。</li>
+<li>选择 <strong>导入方式</strong>：<!-- -->
+<ul>
+<li><strong>软链</strong>：链接到原技能目录，原目录的后续修改会同步生效，但需保持原目录可用。</li>
+<li><strong>直接复制</strong>：在 ZCode 中保存一份独立副本，与原目录互不影响。</li>
+</ul>
+</li>
+<li>选择 <strong>导入到全局</strong>（所有项目可用）或 <strong>导入到项目</strong>（仅当前项目可用）。</li>
+</ul>
+<p>导入完成后，技能会出现在 <strong>已安装</strong> 分组中，使用方式与自建技能一致。</p>
+<hr/>
+<h2 id="import-from-external-agent">在对话中使用<span></span></h2>
+<p>在输入框中输入 <code>$</code>，即可从列表中选择技能。选中的技能会以标签形式出现在输入框中，可继续补充具体需求：</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-skills/composer-cn.webp" alt="输入框中引用 release-notes 技能并补充需求"/></span></span></span>
+<pre><code>$code-review-checklist 检查当前改动
+</code></pre>
+<pre><code>$release-notes 根据本次提交撰写发版说明
+</code></pre>
+<p>输入 <code>/</code> 打开的 <strong>命令与能力</strong> 菜单中同样包含“技能”分组，可与命令、子智能体一起检索。</p>
+<p>即使未手动选择，ZCode Agent 也会在任务符合技能描述时自动调用相应技能。</p>
+<hr/>
+<h2 id="usage">内置技能<span></span></h2>
+<p>ZCode 通过内置插件提供一组常用技能，其中大部分默认启用，在技能页中按插件分组展示。例如：</p>
+<ul>
+<li><strong>技能创建器</strong>：协助创建、编辑和验证技能。</li>
+<li><strong>ZCode 使用指南</strong>：说明技能、命令、MCP、Hooks、插件和 <code>AGENTS.md</code> 的配置位置与生效范围，并提供诊断技能，用于排查技能未识别、命令无法调用、MCP 连接失败、Hooks 未触发、插件无法安装等问题。</li>
+</ul>
+<pre><code>$zcode-configuration-guide 我想为这个项目添加一个仅在本仓库生效的命令，应该放在哪里
+</code></pre>
+<p>完整的内置插件列表见 <a href="/help/docs/plugin#built-in">插件 → 内置插件</a>。</p>
+<hr/>
+<h2 id="builtin">同步技能到远程主机<span></span></h2>
+<p>用户级技能保存在本机，远程工作区中的 ZCode Agent 默认无法使用。连接 SSH 或 WSL 远程工作区后，可在任务标题的 <strong>…</strong> 菜单中选择 <strong>同步技能到该设备</strong>，将本机的用户级技能同步到远端。详见 <a href="/help/docs/remote-development#remote-sync">远程开发 → 把本地配置同步到远端</a>。</p>
+<hr/>
+<h2 id="remote-sync">适合沉淀为技能的内容<span></span></h2>
+<ul>
+<li>有固定流程的任务，例如代码评审、接口排查、发版说明、测试报告。</li>
+<li>对输出格式有统一要求的任务。</li>
+<li>需要附带背景知识、检查清单、模板或示例的任务。</li>
+<li>在多个项目或多次对话中重复使用的能力。</li>
+</ul>
+<p>如果只需保存一句常用提示词，建议使用 <a href="/help/docs/commands">Command</a>；如果需要一套完整的工作方法，则更适合沉淀为技能。</p>
+<h2 id="best-practices">下一步<span></span></h2>
+<div><a href="/help/docs/commands"><div><h4>Command</h4></div><p>将常用提示词保存为可重用的快捷命令。</p></a><a href="/help/docs/plugin"><div><h4>Plugin</h4></div><p>通过插件市场获取技能，或将技能打包分发给团队。</p></a><a href="/help/docs/mcp-services"><div><h4>MCP</h4></div><p>为 ZCode Agent 接入文件系统、浏览器等外部工具。</p></a></div>

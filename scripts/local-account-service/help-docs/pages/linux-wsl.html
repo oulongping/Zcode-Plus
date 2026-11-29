@@ -1,0 +1,185 @@
+<div><span>帮助</span></div><h1 id="linux-wsl">Linux / WSL 排查指南<span></span></h1>
+<p>本文是 <a href="/help/docs/qa#linux-wsl-faq">常见问题解答 (Q&amp;A)</a> 中 Linux / WSL 问题的完整排查指南，适用于在 Linux 桌面或 Windows WSLg 环境中使用 ZCode Linux 版的用户。如果遇到 AppImage 无法启动、登录后没有自动回到 ZCode、中文输入法无法使用、或 WSLg 下首个中文字符不显示等问题，可以按本文步骤逐项检查。</p>
+<hr/>
+<h2 id="recommended-usage">推荐使用方式<span></span></h2>
+<ul>
+<li>请使用普通用户启动 ZCode，不建议使用 <code>sudo</code> 启动。</li>
+<li>deb 和 AppImage 建议选择一种安装方式使用，避免多个版本互相覆盖系统打开方式。</li>
+<li>如果使用 AppImage，建议放在固定路径（例如 <code>~/Applications/ZCode.AppImage</code>），不要在登录前后移动文件。</li>
+<li>在 WSLg 中使用时，建议从同一个 WSL/Linux 环境内启动 ZCode 和浏览器。</li>
+<li>中文输入法建议使用系统中已经配置好的 IBus 或 Fcitx5。</li>
+</ul>
+<hr/>
+<h2 id="appimage-startup">AppImage 无法启动<span></span></h2>
+<h3 id="libfuse2">缺少 libfuse2<span></span></h3>
+<p>部分较新的 Linux 发行版默认只安装 FUSE 3，而 AppImage 可能需要 <code>libfuse.so.2</code>。常见报错：</p>
+<pre><code>dlopen(): error loading libfuse.so.2
+AppImages require FUSE to run.
+</code></pre>
+<p>Ubuntu / Debian 用户可尝试：</p>
+<pre><code>sudo apt update
+sudo apt install libfuse2
+</code></pre>
+<p>如果当前发行版仓库不提供 <code>libfuse2</code>，请参考发行版官方文档安装 FUSE 2 兼容包。</p>
+<h3 id="appimage-no-response">点击图标无反应<span></span></h3>
+<p>如果从应用菜单点击无反应，请先从终端启动一次，查看具体错误：</p>
+<pre><code>~/Applications/ZCode.AppImage
+</code></pre>
+<p>建议优先使用 deb 安装版。</p>
+<h3 id="gpu-issues">NVIDIA / GPU 相关启动问题<span></span></h3>
+<p>如果终端中出现 GPU 进程不可用、NVIDIA 或渲染相关错误，可以尝试用软件渲染方式启动：</p>
+<pre><code>~/Applications/ZCode.AppImage \
+  --disable-gpu \
+  --disable-software-rasterizer \
+  --use-gl=swiftshader
+</code></pre>
+<p>如果仍无法启动，可再临时加上 <code>--no-sandbox</code> 验证：</p>
+<pre><code>~/Applications/ZCode.AppImage \
+  --no-sandbox \
+  --disable-gpu \
+  --disable-software-rasterizer \
+  --use-gl=swiftshader
+</code></pre>
+<p><code>--no-sandbox</code> 仅建议用于定位或临时绕过启动问题。长期使用前，请优先尝试 deb 安装版。</p>
+<hr/>
+<h2 id="appimage-placement">建议的 AppImage 放置方式<span></span></h2>
+<p>建议将 AppImage 放到固定目录：</p>
+<pre><code>mkdir -p ~/Applications
+mv ~/Downloads/ZCode*.AppImage ~/Applications/ZCode.AppImage
+chmod +x ~/Applications/ZCode.AppImage
+</code></pre>
+<p>之后从固定路径启动：</p>
+<pre><code>~/Applications/ZCode.AppImage
+</code></pre>
+<p>如果需要固定启动参数，可以创建一个简单的启动脚本：</p>
+<pre><code>cat &gt; ~/Applications/zcode-launcher.sh &lt;&lt; &#x27;EOF&#x27;
+#!/usr/bin/env bash
+exec &quot;$HOME/Applications/ZCode.AppImage&quot; \
+  --disable-gpu \
+  --disable-software-rasterizer \
+  --use-gl=swiftshader \
+  &quot;$@&quot;
+EOF
+chmod +x ~/Applications/zcode-launcher.sh
+</code></pre>
+<p>之后使用：</p>
+<pre><code>~/Applications/zcode-launcher.sh
+</code></pre>
+<p>如果你的环境必须使用 <code>--no-sandbox</code> 才能启动，可以临时把它加入启动脚本。</p>
+<hr/>
+<h2 id="login-callback">登录后没有回到 ZCode<span></span></h2>
+<p>ZCode 登录完成后，浏览器需要把结果交回 ZCode。如果系统没有正确关联 ZCode，或者当前运行的版本和系统关联的版本不一致，就可能出现浏览器登录完成但 ZCode 没反应。</p>
+<p>请先确认 ZCode 是普通用户启动：</p>
+<pre><code>id -u
+</code></pre>
+<p>如果输出是 <code>0</code>，说明当前是 root 用户。请关闭 ZCode 后用普通用户重新启动。</p>
+<p>继续检查系统是否能找到 ZCode 的打开方式：</p>
+<pre><code>xdg-mime query default x-scheme-handler/zcode
+</code></pre>
+<p>正常情况下应能看到与 ZCode 相关的 desktop 文件，例如：</p>
+<pre><code>zcode.desktop
+</code></pre>
+<p>如果没有输出，或输出明显不是 ZCode，请先重新启动一次 ZCode。AppImage 用户建议从固定路径重新启动：</p>
+<pre><code>~/Applications/ZCode.AppImage
+</code></pre>
+<p>然后再次执行：</p>
+<pre><code>xdg-mime query default x-scheme-handler/zcode
+</code></pre>
+<h3 id="appimage-callback-notes">AppImage 登录回调注意事项<span></span></h3>
+<p>下面这些情况容易导致登录完成后无法回到 ZCode：</p>
+<ul>
+<li>AppImage 启动后被移动、重命名或删除。</li>
+<li>同时安装了 deb 版和 AppImage 版。</li>
+<li>曾经用 <code>sudo</code> 启动过 AppImage。</li>
+<li>系统仍然关联到旧版本 ZCode。</li>
+</ul>
+<p>建议处理方式：</p>
+<ol>
+<li>关闭所有 ZCode 窗口。</li>
+<li>将 AppImage 放到固定目录。</li>
+<li>从固定路径重新启动 ZCode。</li>
+<li>重新检查系统打开方式：</li>
+</ol>
+<pre><code>xdg-mime query default x-scheme-handler/zcode
+</code></pre>
+<p>如果你使用了自定义启动脚本，也可以确认桌面文件是否指向该脚本：</p>
+<pre><code>grep -n &quot;Exec=&quot; ~/.local/share/applications/zcode.desktop 2&gt;/dev/null || true
+</code></pre>
+<h3 id="deb-notes">deb 用户注意事项<span></span></h3>
+<p>如果使用 deb 安装版，请尽量不要同时运行 AppImage 版。若之前用过 AppImage，建议先关闭所有 ZCode 窗口，再从系统应用菜单或命令行启动 deb 版：</p>
+<pre><code>zcode
+</code></pre>
+<p>如果登录仍无法回到 ZCode，请把下面命令的输出通过 <a href="/help/docs/feedback">用户反馈渠道</a> 发给我们：</p>
+<pre><code>xdg-mime query default x-scheme-handler/zcode
+ps -ef | grep -i &#x27;[Z]Code&#x27; || true
+</code></pre>
+<h2 id="login-failed">一直提示登录失败<span></span></h2>
+<p>在没有系统钥匙串的 Linux（含 WSL）环境中，3.18.2 之前的版本可能一直登录失败，请升级到 3.18.2 或更高版本。如果点击“浏览器授权登录”后浏览器没有打开，可在登录等待界面点击 <strong>浏览器没打开？</strong> → <strong>复制登录链接</strong>，粘贴到浏览器中打开。其他排查步骤见 <a href="/help/docs/qa#login-failed">常见问题 → 登录失败</a>。</p>
+<hr/>
+<h2 id="input-method">中文输入法无法使用<span></span></h2>
+<p>如果在 ZCode 中只能输入英文，通常和当前 Linux/WSLg 会话的输入法环境有关。请先确认输入法服务是否正常：</p>
+<pre><code>echo &quot;$GTK_IM_MODULE&quot;
+echo &quot;$QT_IM_MODULE&quot;
+echo &quot;$XMODIFIERS&quot;
+ibus engine 2&gt;/dev/null || true
+fcitx5-remote 2&gt;/dev/null || true
+</code></pre>
+<h3 id="ibus">IBus 用户<span></span></h3>
+<p>可以尝试从已配置 IBus 的 shell 中启动 ZCode：</p>
+<pre><code>export GTK_IM_MODULE=ibus
+export QT_IM_MODULE=ibus
+export XMODIFIERS=@im=ibus
+ibus-daemon -drx
+~/Applications/ZCode.AppImage
+</code></pre>
+<p>如果你使用 deb 版，把最后一行替换为：</p>
+<pre><code>zcode
+</code></pre>
+<h3 id="fcitx5">Fcitx5 用户<span></span></h3>
+<p>可以尝试：</p>
+<pre><code>export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
+export XMODIFIERS=@im=fcitx
+fcitx5 -d
+~/Applications/ZCode.AppImage
+</code></pre>
+<p>如果你使用 deb 版，把最后一行替换为：</p>
+<pre><code>zcode
+</code></pre>
+<hr/>
+<h2 id="wslg-first-char">WSLg 下首个中文字符不显示<span></span></h2>
+<p>部分 WSLg + IBus 环境中，可能出现首次切换到中文输入时，第一个字符没有立即显示，需要先输入一个英文字符，后续中文才正常显示。</p>
+<p>这是 WSLg 输入法链路中的已知兼容性问题。当前可以尝试以下方式缓解：</p>
+<ul>
+<li>从已经配置好输入法环境变量的 shell 启动 ZCode。</li>
+<li>尝试切换到 Fcitx5。</li>
+<li>切换输入法后先输入一个占位字符再删除。</li>
+</ul>
+<hr/>
+<h2 id="feedback-info">反馈问题时请提供的信息<span></span></h2>
+<p>如果按以上步骤仍无法解决，请把以下信息通过 <a href="/help/docs/feedback">用户反馈渠道</a> 发给我们：</p>
+<pre><code>echo &quot;WSL_DISTRO_NAME=$WSL_DISTRO_NAME&quot;
+echo &quot;XDG_SESSION_TYPE=$XDG_SESSION_TYPE&quot;
+echo &quot;DISPLAY=$DISPLAY&quot;
+echo &quot;WAYLAND_DISPLAY=$WAYLAND_DISPLAY&quot;
+echo &quot;BROWSER=$BROWSER&quot;
+
+id -u
+which xdg-open || true
+which xdg-mime || true
+xdg-mime query default x-scheme-handler/zcode || true
+grep -n &quot;Exec=&quot; ~/.local/share/applications/zcode.desktop 2&gt;/dev/null || true
+ps -ef | grep -i &#x27;[Z]Code&#x27; || true
+
+echo &quot;GTK_IM_MODULE=$GTK_IM_MODULE&quot;
+echo &quot;QT_IM_MODULE=$QT_IM_MODULE&quot;
+echo &quot;XMODIFIERS=$XMODIFIERS&quot;
+ibus engine 2&gt;/dev/null || true
+fcitx5-remote 2&gt;/dev/null || true
+</code></pre>
+<p>如果使用 AppImage，也请补充：</p>
+<pre><code>ls -l ~/Applications/ZCode.AppImage 2&gt;/dev/null || true
+</code></pre>
+<hr/>
+<h2 id="next">了解更多<span></span></h2>
+<div><a href="/help/docs/install"><div><h4>安装</h4></div><p>下载并安装 ZCode 桌面应用。</p></a><a href="/help/docs/feedback"><div><h4>用户反馈与支持</h4></div><p>遇到问题时，了解如何提供有效反馈。</p></a><a href="/help/docs/qa"><div><h4>常见问题解答 (Q&amp;A)</h4></div><p>查看安装、配置与使用中的常见疑问。</p></a></div>

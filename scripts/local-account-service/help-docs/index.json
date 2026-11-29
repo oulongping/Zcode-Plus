@@ -1,0 +1,147 @@
+{
+  "source": "https://zcode.z.ai/cn/docs",
+  "syncedAt": "2026-11-29T09:21:54.063Z",
+  "groups": [
+    {
+      "title": "开始使用",
+      "pages": [
+        {
+          "slug": "welcome",
+          "title": "ZCode for GLM-5.4"
+        },
+        {
+          "slug": "install",
+          "title": "安装"
+        },
+        {
+          "slug": "configuration",
+          "title": "连接模型"
+        },
+        {
+          "slug": "feedback",
+          "title": "用户反馈与支持"
+        }
+      ]
+    },
+    {
+      "title": "核心功能",
+      "pages": [
+        {
+          "slug": "agents",
+          "title": "ZCode Agent"
+        },
+        {
+          "slug": "goal",
+          "title": "目标模式"
+        },
+        {
+          "slug": "subagents",
+          "title": "子智能体"
+        },
+        {
+          "slug": "workflow",
+          "title": "动态工作流"
+        },
+        {
+          "slug": "browser-use",
+          "title": "浏览器自动化"
+        },
+        {
+          "slug": "computer-use",
+          "title": "电脑控制"
+        },
+        {
+          "slug": "task-management",
+          "title": "任务与文件管理"
+        },
+        {
+          "slug": "memory",
+          "title": "Memory"
+        },
+        {
+          "slug": "automations",
+          "title": "定时任务"
+        },
+        {
+          "slug": "idle-time-tasks",
+          "title": "闲时任务"
+        },
+        {
+          "slug": "edit-history",
+          "title": "编辑历史对话"
+        },
+        {
+          "slug": "remote-development",
+          "title": "远程开发"
+        },
+        {
+          "slug": "remote-control",
+          "title": "Remote Control"
+        },
+        {
+          "slug": "bot-channel",
+          "title": "Bot Channel"
+        },
+        {
+          "slug": "plugin",
+          "title": "Plugin"
+        },
+        {
+          "slug": "skill",
+          "title": "Skill"
+        },
+        {
+          "slug": "mcp-services",
+          "title": "MCP"
+        },
+        {
+          "slug": "commands",
+          "title": "Command"
+        },
+        {
+          "slug": "hooks",
+          "title": "Hooks"
+        },
+        {
+          "slug": "usage-stats",
+          "title": "使用统计"
+        },
+        {
+          "slug": "keyboard-shortcuts",
+          "title": "快捷键"
+        }
+      ]
+    },
+    {
+      "title": "深度集成",
+      "pages": [
+        {
+          "slug": "safety-confirm",
+          "title": "安全操作确认"
+        },
+        {
+          "slug": "ADE-tools",
+          "title": "智能体开发环境工具"
+        }
+      ]
+    },
+    {
+      "title": "帮助",
+      "pages": [
+        {
+          "slug": "qa",
+          "title": "常见问题解答 (Q&A)"
+        }
+      ]
+    },
+    {
+      "title": "补充",
+      "pages": [
+        {
+          "slug": "linux-wsl",
+          "title": "Linux / WSL 排查指南"
+        }
+      ]
+    }
+  ]
+}

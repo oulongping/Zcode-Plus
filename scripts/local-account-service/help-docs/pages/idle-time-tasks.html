@@ -1,0 +1,46 @@
+<div><span>核心功能</span></div><h1 id="idle-time-tasks">闲时任务<span></span></h1>
+<p><strong>闲时任务</strong>用于处理无需立即完成的工作，例如代码分析、文档检查和改进建议。提交后，任务进入队列，在算力富余时段自动执行。通过闲时通道自动执行的过程免费，不消耗订阅套餐额度。</p>
+<p>与<a href="/help/docs/automations">定时任务</a>不同，闲时任务不设置执行时间或重复规则。每个任务执行一次，开始时间取决于队列和可用算力。</p>
+<h2 id="prerequisites">使用前提<span></span></h2>
+<p>使用闲时任务需要登录 ZCode，并选中有效的 <strong>ZAI 或 BigModel Coding Plan</strong> 连接。客户端支持个人和团队 Coding Plan；Start Plan 和仅配置 API Key 的模式不支持。入口及创建资格以当前账号和服务端开放范围为准。</p>
+<p>如果创建按钮不可用，请检查<a href="/help/docs/configuration">模型连接</a>和表单必填项。若提示“暂时无法确认创建资格”，可刷新后重试；校验暂时失败不等同于账号不具备资格。</p>
+<h2 id="create">创建闲时任务<span></span></h2>
+<ol>
+<li>在左侧边栏打开 <strong>自动化</strong>。</li>
+<li>选择 <strong>闲时任务</strong>，点击 <strong>创建闲时任务</strong>。首次使用时，也可从空状态页面直接创建，或选择任务模板预填指令。</li>
+<li>填写任务标题、指令和运行配置，点击 <strong>创建闲时任务</strong> 提交。</li>
+</ol>
+<div><table><thead><tr><th>配置项</th><th>说明</th></tr></thead><tbody><tr><td><strong>任务标题</strong></td><td>使用能概括任务目标的名称，便于查找和管理。</td></tr><tr><td><strong>任务指令</strong></td><td>明确检查范围、预期输出和操作限制，减少执行期间补充说明的需要。</td></tr><tr><td><strong>项目</strong></td><td>选择本地项目。创建后不可更换项目。</td></tr><tr><td><strong>执行模式</strong></td><td>根据任务需要选择<a href="/help/docs/agents#modes">执行模式</a>。闲时执行无人值守，需要确认的操作会暂停任务，直到你在会话中响应。提交时如果未选 <strong>完全访问</strong>，客户端会提示切换，以减少任务失败。</td></tr><tr><td><strong>模型 / 推理强度</strong></td><td>从当前可用列表中选择。</td></tr></tbody></table></div>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261003-idle-tasks/create-cn-v2.png" alt="闲时任务创建页：填写指令、配置运行方式并提交"/></span></p>
+<p><span><b>1</b>说明任务范围和预期结果</span><span><b>2</b>选择项目、执行模式、模型与推理强度</span><span><b>3</b>提交闲时任务</span></p>
+<p>例如，可以要求 ZCode 只读检查指定文件，按页面结构、响应式布局和交互三个方面输出结论，并附文件路径。涉及文件修改时，建议先提交或备份当前改动，便于对照和回退。</p>
+<h2 id="queue">排队与执行<span></span></h2>
+<p>提交后，任务加入全局队列，卡片显示排队位次。开始时间取决于可用算力，无法指定或保证。排队中或已暂停的任务可以修改标题、指令、执行模式、模型和推理强度，项目保持不变。</p>
+<div><div><div><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg>等待闲时算力</span></div><div><div><b>#<!-- -->1</b><span>其他用户的任务</span></div><div><b>#<!-- -->2</b><span>其他用户的任务</span></div><div><b>#3</b><span>你的任务</span><span>排队第 3 位</span></div></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="10" x2="10" y1="15" y2="9"></line><line x1="14" x2="14" y1="15" y2="9"></line></svg>暂停 ⇄ 继续</span><span>排队凭证失效时，继续会排到队尾</span></div></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>运行中</span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path></svg>运行会话</span><div><i></i></div><span><i></i><i></i></span></div><div>需要确认时，在会话里响应</div></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>已完成</span><span>收到系统通知，在会话里查看结果</span></div></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>失败</span><span>超过时长上限或设备不在线；不会自动重新排队</span></div></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="9" x2="15" y1="15" y2="9"></line></svg>已取消</span><span>取消任务或停止会话；已修改的文件保留</span></div></div></div></div><div><span>用量</span><span><b>闲时自动执行</b>不消耗套餐额度</span><span><b>主动发送消息</b>按普通会话计入用量</span></div></div></div>
+<p>任务获得执行机会后，状态变为 <strong>运行中</strong>，并关联运行会话。你可以打开会话查看过程；需要权限确认时，在会话中响应即可，任务状态仍为运行中。</p>
+<p>任务完成或失败时，ZCode 会发送系统通知。</p>
+<p>单次执行有时长上限：超过后任务以失败结束，不会自动重新排队，已完成的文件修改和运行会话会保留，需要继续时请创建新的闲时任务。排到任务时如果设备不在线，任务同样会失败，额度会返还。应用重启后，已保存的任务仍可继续排队。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-idle-tasks/overview-cn.webp" alt="闲时任务管理页：创建入口、显示排队位次的任务卡片和模板"/></span></p>
+<p><span><b>1</b>切换至闲时任务</span><span><b>2</b>创建新任务</span><span><b>3</b>查看任务状态与排队位次</span></p>
+<h2 id="manage">管理任务<span></span></h2>
+<p>任务卡片的操作菜单随状态变化：</p>
+<div><table><thead><tr><th>状态</th><th>操作与说明</th></tr></thead><tbody><tr><td><strong>等待闲时算力</strong></td><td>可暂停或删除；打开详情可修改运行配置。</td></tr><tr><td><strong>已暂停</strong></td><td>可继续或删除。暂停时间超过队列的等待时限后，原排队凭证失效，继续时会重新排到队尾。</td></tr><tr><td><strong>运行中</strong></td><td>可选择 <strong>取消任务</strong> 或删除；此时不能修改任务配置。</td></tr><tr><td><strong>已完成、失败、已取消</strong></td><td>查看结果和关联会话，或删除。失败任务不会自动重新执行，需要重新创建。</td></tr></tbody></table></div>
+<p>暂停保留任务配置并停止派发。取消或失败不会自动回滚已经完成的文件修改。删除无法撤销，正在排队或运行的任务会立即停止。</p>
+<h3 id="sidebar">在侧栏查看<span></span></h3>
+<p>首次开始执行后，关联会话会出现在侧栏的 <strong>闲时任务</strong> 分组中，可直接打开查看。尚未开始执行的排队或暂停任务在自动化页面管理。</p>
+<h3 id="history">运行历史<span></span></h3>
+<p>打开任务详情，切换到 <strong>历史</strong>，查看触发时间、结果和时长。一个闲时任务最多对应一条汇总记录；通过行尾菜单可以打开关联会话。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261003-idle-tasks/history-cn.png" alt="闲时任务历史：执行时间、成功状态和时长"/></span></p>
+<p><span><b>1</b>切换到运行历史</span><span><b>2</b>查看执行状态和时长</span><span><b>3</b>打开记录操作菜单</span></p>
+<h2 id="billing">免费范围与计费边界<span></span></h2>
+<p>闲时队列自动派发的执行不消耗订阅套餐额度，包括工具调用循环、自动上下文压缩和前台子智能体。后台子智能体不受支持。</p>
+<div><table><thead><tr><th>操作</th><th>对执行和用量的影响</th></tr></thead><tbody><tr><td><strong>查看运行会话</strong></td><td>仅查看内容，不发起新的模型请求。</td></tr><tr><td><strong>批准或拒绝权限请求</strong></td><td>属于当前自动执行过程，不改变闲时通道。</td></tr><tr><td><strong>主动发送消息</strong></td><td>按普通会话使用当前模型，并计入相应套餐或模型用量，不属于闲时免费范围。</td></tr><tr><td><strong>停止当前执行（如按 Esc）</strong></td><td>结束本次闲时任务。之后主动发起的对话按普通会话处理。</td></tr></tbody></table></div>
+<p>需要调整要求时，可在执行前编辑任务。执行期间主动发送的后续消息按会话的交互设置处理；它们不属于免费的闲时执行。用量可在<a href="/help/docs/usage-stats">使用统计</a>中查看。</p>
+<h2 id="limits">运行条件与限制<span></span></h2>
+<ul>
+<li><strong>保持 ZCode 运行和电脑唤醒。</strong> 任务在本机执行。可开启“保持电脑运行”减少因空闲导致的系统睡眠；该开关不会阻止手动睡眠或合盖睡眠。</li>
+<li><strong>创建数量有每日上限。</strong> 达到上限后，以创建入口显示的恢复时间为准。</li>
+<li><strong>使用桌面端本地项目。</strong> 当前不支持远程工作区，移动端远程控制也不提供自动化管理入口。</li>
+</ul>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/automations"><div><h4>定时任务</h4></div><p>按计划重复执行任务，查看运行历史。</p></a><a href="/help/docs/configuration"><div><h4>连接模型</h4></div><p>配置 Coding Plan 与模型连接。</p></a><a href="/help/docs/usage-stats"><div><h4>使用统计</h4></div><p>查看模型用量与套餐消耗。</p></a></div>

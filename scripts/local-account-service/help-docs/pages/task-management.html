@@ -1,0 +1,86 @@
+<div><span>核心功能</span></div><h1 id="task-management">任务与文件管理<span></span></h1>
+<p>ZCode 在左侧边栏提供任务列表，在对话右侧的 <strong>文件</strong> 面板中提供工作区文件树和文件预览。你可以按项目、按分组、按最近更新时间或按未读查看任务，通过置顶和归档整理列表，也可以浏览工作区文件、查看 Git 状态，并将文件添加为对话上下文。</p>
+<p>侧栏顶部提供 <strong>新建任务、自动化、插件市场</strong> 入口。下方的 <strong>任务列表</strong> 标题旁提供 <strong>搜索</strong> 和 <strong>筛选视图</strong>；通过 <strong>筛选视图 → 按项目 / 按分组 / 最近更新 / 按未读</strong> 切换任务组织方式。按项目和按分组视图中的置顶任务显示在 <strong>已置顶</strong> 区域。</p>
+<span><img src="/help/docs/assets/content/docs/v2/screenshots/20261020-tasks/project-overview-cn.webp" alt="按项目视图：新版任务列表、置顶任务、industry-research 和当前对话"/></span>
+<hr/>
+<h2 id="task-views">任务视图<span></span></h2>
+<p>根据任务的组织方式，选择相应视图：</p>
+<div><table><thead><tr><th><span>视图</span></th><th>入口</th><th>展示方式</th></tr></thead><tbody><tr><td><strong>按项目</strong></td><td><strong>筛选视图 → 按项目</strong></td><td>按工作区归类，显示各项目中的任务</td></tr><tr><td><strong>按分组</strong></td><td><strong>筛选视图 → 按分组</strong></td><td>按自定义分组展示，未分组任务与分组显示在同一列表中</td></tr><tr><td><strong>最近更新</strong></td><td><strong>筛选视图 → 最近更新</strong></td><td>按更新时间倒序展示，以今天、昨天等日期分段，并显示所属工作区</td></tr><tr><td><strong>按未读</strong></td><td><strong>筛选视图 → 按未读</strong></td><td>仅显示有未读消息的任务，按更新时间倒序并以日期分段</td></tr></tbody></table></div>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-tasks/view-filter-cn.webp" alt="任务列表标题栏右侧的筛选视图菜单：按项目、按分组、最近更新、按未读"/></span></span></span>
+<p>按项目视图中的 <strong>任务</strong> 分区用于显示未关联项目的对话。这类任务同样支持置顶、分组和归档。关于新建非项目对话，参见 <a href="/help/docs/agents#non-project">ZCode Agent</a>。</p>
+<div><div><span><span>按项目</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261020-tasks/view-project-cn.webp" alt="按项目组织任务"/></span></span></span><span><span>按分组</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261020-tasks/view-group-cn.webp" alt="按自定义分组组织任务"/></span></span></span><span><span>最近更新</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261020-tasks/view-recent-cn.webp" alt="按最近更新时间组织任务"/></span></span></span></div></div>
+<hr/>
+<h2 id="projects">新建与管理项目<span></span></h2>
+<h3 id="new-project">新建项目<span></span></h3>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-tasks/project-create-cn.webp" alt="创建项目窗口：项目名称 weekend-trip，设备为此电脑，源文件夹 web（主要）和 api（设为主要）"/></span></div><div><p>点击侧栏 <strong>项目</strong> 旁的 <strong>新项目（+）</strong>，在 <strong>创建项目</strong> 窗口中填写项目名称、选择设备，再添加 <strong>源文件夹</strong>。</p><p>一个项目可以包含同一台设备上的多个文件夹。第一个添加的文件夹标记为 <strong>主要</strong>，也可以点击其他文件夹旁的 <strong>设为主要</strong> 切换。</p><p>点击 <strong>创建项目</strong> 后需要确认信任这些文件夹：ZCode 会在当前权限设置允许的范围内读取、编辑其中的文件并运行命令。</p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-tasks/project-trust-cn.webp" alt="信任这些文件夹吗：列出此电脑上的两个文件夹路径，按钮为取消和信任文件夹并创建"/></span></div></div></div>
+<p>在远程设备上新建项目的步骤，参见 <a href="/help/docs/remote-development">远程开发</a>。</p>
+<h3 id="manage-projects">管理项目<span></span></h3>
+<p>打开 <strong>设置 → 项目管理</strong>，可以查看所有项目的设备、会话数和最近活动时间，按名称、文件夹或设备搜索，并按 <strong>最近活动 / 名称 / 会话数</strong> 排序。</p>
+<p>ZCode 会把以下项目标记为 <strong>疑似不再使用</strong>，并在页面顶部汇总；已置顶的项目不会被标记：</p>
+<div><table><thead><tr><th>标记</th><th>条件</th></tr></thead><tbody><tr><td><strong>文件夹不存在</strong></td><td>项目的主要文件夹已被移动或删除</td></tr><tr><td><strong>没有会话</strong></td><td>项目里没有任何会话，且创建已超过 7 天</td></tr><tr><td><strong>N 个月未使用</strong></td><td>最近一次活动在 90 天以前</td></tr></tbody></table></div>
+<p>点击汇总条上的 <strong>复核</strong>，列表会切换到 <strong>疑似不再使用</strong> 并选中这些项目；确认后点击 <strong>移除</strong>。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-tasks/project-review-cn.webp" alt="项目管理：筛选疑似不再使用，三个项目分别标记没有会话、没有会话和文件夹不存在，已全部选中，底部为移除 3 个项目"/></span></span></span>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-tasks/project-remove-cn.webp" alt="移除 3 个项目确认框：会话仍保留在最近和搜索中，磁盘上的文件夹不受影响，本机项目之后可在已移除的项目中恢复"/></span></div><div><p>移除项目只会把它从侧栏和项目选择器中拿掉：其中的会话仍保留在最近更新和搜索中，磁盘上的文件夹不受影响。</p><p>本机项目之后可在本页底部的 <strong>已移除的项目</strong> 中点击 <strong>恢复</strong>；远程项目只会从本机移除，需要时从对应设备重新添加。</p><p>移除包含会话的本机项目时，可以勾选 <strong>同时删除它们的 ZCode 数据</strong>，一并删除会话、会话文件、文件检查点和记忆。这一步需要输入“删除”确认，删除后无法恢复；你的文件夹和应用日志不会被删除。</p></div></div></div>
+<hr/>
+<h2 id="pin-archive">置顶与归档<span></span></h2>
+<ul>
+<li><strong>置顶</strong>：右键点击任务，选择 <strong>置顶任务</strong>。任务将显示在列表顶部的 <strong>已置顶</strong> 区域；选择 <strong>取消置顶任务</strong> 后返回常规任务列表。</li>
+<li><strong>最近更新</strong>：选择 <strong>筛选视图 → 最近更新</strong>，按更新时间倒序查找任务。</li>
+<li><strong>归档</strong>：右键点击任务，选择 <strong>归档任务</strong>，将其从活动列表中移除；运行中的任务需要先停止。打开 <strong>设置 → 归档管理</strong>，已归档的会话按项目分组，可搜索、按项目筛选，并按 <strong>更新时间</strong> 或 <strong>创建时间</strong> 排序。每条会话右侧可以 <strong>取消归档</strong> 或永久删除；项目分组右侧的 <strong>⋯</strong> 提供 <strong>全部取消归档</strong> 和 <strong>全部永久删除</strong>。</li>
+<li><strong>自动归档</strong>：在 <strong>设置 → 归档管理</strong> 中开启 <strong>自动归档旧会话</strong>。ZCode 会定时扫描，将最后活动时间超过保留期的会话自动归档；置顶和运行中的会话不受影响。<strong>归档保留时长</strong> 可选 3、7、14 或 30 天。</li>
+</ul>
+<p>归档保留任务记录，后续可以恢复；永久删除用于清理不再需要的记录，删除后无法在应用中恢复。永久删除前，ZCode 会先检查并列出范围：<strong>将删除</strong> 的对话、所属子会话、输入历史与私有附件，<strong>将保留</strong> 的内容（例如独立的分叉会话、仍被其他会话引用的附件、已发布的分享链接），以及 <strong>本次无法删除</strong> 的会话（例如任务仍在运行）。工作区文件、Git 与 worktree、目录级记忆与检查点、导出副本、备份和应用日志不在删除范围内。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-tasks/archive-list-cn.webp" alt="归档管理：自动归档旧会话、归档保留时长，已归档的会话按 mini-game 项目分组，每条右侧有删除和取消归档"/></span></span></span>
+<hr/>
+<h2 id="task-groups">任务分组<span></span></h2>
+<p>通过 <strong>筛选视图 → 按分组</strong> 切换视图，即可按自定义分组组织任务。</p>
+<h3 id="task-groups-manage">创建与管理分组<span></span></h3>
+<ol>
+<li>点击列表顶部的 <strong>新建分组</strong>（# 图标），输入名称并选择颜色。</li>
+<li>右键点击分组标题，可 <strong>在分组中新建任务、重命名、更改颜色</strong> 或 <strong>取消分组</strong>。</li>
+<li>单击分组标题，折叠或展开组内任务。</li>
+</ol>
+<p>分组支持灰、红、橙、黄、绿、蓝、紫七种颜色，分别显示在分组图标和任务左侧的标记线上。<strong>取消分组</strong> 仅移除分组，组内任务保留并变为未分组任务。</p>
+<div><div><span><span>分组菜单</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261020-tasks/group-menu-cn.webp" alt="分组右键菜单：在分组中新建任务、重命名、更改颜色、取消分组"/></span></span></span><span><span>更改颜色</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261020-tasks/group-colors-cn.webp" alt="分组的七种可选颜色"/></span></span></span></div></div>
+<h3 id="task-groups-organize">整理任务<span></span></h3>
+<ul>
+<li><strong>调整顺序</strong>：拖动任务可将其移至目标分组或调整组内顺序；拖动分组标题可调整分组顺序。</li>
+<li><strong>移动任务</strong>：在按分组视图中，右键点击任务，通过 <strong>移动到分组</strong> 选择目标分组，或选择 <strong>移出分组</strong>。<strong>移动到顶部</strong> 可将任务置于组内首位。</li>
+<li><strong>折叠列表</strong>：单击分组标题折叠或展开任务，也可通过列表顶部的按钮批量展开或收起。</li>
+</ul>
+<hr/>
+<h2 id="task-actions">任务操作<span></span></h2>
+<p>右键点击任务，可使用以下操作：</p>
+<div><table><thead><tr><th>操作</th><th>用途</th></tr></thead><tbody><tr><td><strong>重命名任务</strong></td><td>修改列表中显示的任务名称；也可以双击任务行直接重命名</td></tr><tr><td><strong>标记为未读</strong></td><td>将任务标记为待查看，便于后续返回</td></tr><tr><td><strong>在 Finder 中打开</strong></td><td>在系统文件管理器中打开对应位置</td></tr></tbody></table></div>
+<p>菜单还提供 <strong>前往配置</strong>、路径和会话 ID 复制、<strong>查看调用轨迹</strong> 及 <strong>反馈问题</strong> 等入口。排查问题时，可使用复制操作获取任务位置、日志路径或会话标识。</p>
+<div><div><span><span>任务菜单</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261020-tasks/context-menu-cn.webp" alt="任务右键菜单：分组、置顶、重命名、归档、复制路径与反馈"/></span></span></span><span><span>移到分组</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261020-tasks/move-group-cn.webp" alt="移到分组子菜单中的可选分组"/></span></span></span></div></div>
+<hr/>
+<h2 id="quick-actions">快捷入口<span></span></h2>
+<p>点击侧栏的 <strong>搜索</strong>，或使用默认快捷键打开统一搜索面板：macOS 为 <code>⌘K</code> 或 <code>⇧⌘P</code>，Windows / Linux 为 <code>Ctrl+K</code> 或 <code>Ctrl+Shift+P</code>。输入关键词可搜索操作、任务和文件，也可使用 <strong>全部 / 操作 / 任务 / 文件</strong> 标签限定结果。</p>
+<p>面板提供最近任务、<strong>建议</strong> 操作（如新建任务、打开工作区、设置）以及 <strong>面板</strong> 操作（如切换侧边栏、终端或预览）。可用快捷键显示在操作右侧；具体操作以当前工作区中的面板为准。</p>
+<span><img src="/help/docs/assets/content/docs/v2/screenshots/20261020-tasks/quick-actions-cn.webp" alt="统一搜索面板：全部、操作、任务、文件以及建议操作和快捷键"/></span>
+<hr/>
+<h2 id="file-tree">工作区文件树<span></span></h2>
+<p>将鼠标悬停在左侧栏的项目条目上，点击 <strong>查看文件</strong>，即可在对话右侧打开该工作区的 <strong>文件</strong> 面板。也可点击右侧面板的 <strong>新增标签（+）→ 文件</strong> 进入。</p>
+<p>面板内左侧显示目录树，右侧预览文件；点击标题栏左端的 <strong>收起文件导航 / 显示文件导航</strong>，可隐藏或显示目录。文件树没有单独的默认快捷键；右侧面板的显示与隐藏默认为 macOS <code>⌥⌘B</code>、Windows / Linux <code>Ctrl+Alt+B</code>。</p>
+<p>单击目录树中的文件，即可在同一面板中预览内容。以下示例展示了 README.md 预览和目录树。</p>
+<span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-tasks/file-workspace-cn-v2.webp" alt="文件面板：左侧 mini-game 目录树，右侧 README.md 预览"/></span>
+<h3 id="file-tree-browse">浏览与搜索<span></span></h3>
+<ul>
+<li><strong>搜索文件</strong>：在顶部搜索框输入文件名或路径，实时筛选文件，结果同时显示所在目录。</li>
+<li><strong>刷新文件树</strong>：点击顶部的刷新按钮，重新读取文件列表。</li>
+<li><strong>仅显示变更文件</strong>：在 Git 工作区中，点击项目名旁的变更筛选按钮，仅显示有 Git 变更的文件；再次点击可恢复全部文件。</li>
+<li><strong>Git 状态标识</strong>：文件右侧显示状态字母，例如 <code>M</code> 表示已修改、<code>U</code> 表示未跟踪；目录旁的圆点表示内部包含变更。</li>
+</ul>
+<div><div><span><span>仅显示变更文件</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-tasks/file-changes-cn.webp" alt="开启仅显示变更文件后，目录树只列出带 Git 变更标识的文件和目录"/></span></span></span><span><span>按路径搜索</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-tasks/file-path-search-cn.webp" alt="在目录树搜索框输入 reports/ 后的路径搜索结果"/></span></span></span><span><span>文件菜单</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-tasks/file-menu-cn-v2.webp" alt="目录树中 README.md 的右键菜单：打开、更多打开方式、另存为、在 Finder 中打开、复制绝对路径、复制相对路径、添加到聊天（菜单里还会列出本机可用的应用，图中已省略）"/></span></span></span></div></div>
+<h3 id="file-tree-actions">打开与引用<span></span></h3>
+<div><table><thead><tr><th>操作</th><th>方式</th></tr></thead><tbody><tr><td><strong>预览文件</strong></td><td>单击文件或聚焦文件后按 <code>Enter</code>，在文件面板中查看内容。Markdown 预览右上角的 <strong>⋯</strong> 提供 <strong>预览 / 源码</strong> 切换及路径复制</td></tr><tr><td><strong>使用编辑器打开</strong></td><td>右键点击文件，选择 <strong>打开方式</strong>，再选择已安装的编辑器</td></tr><tr><td><strong>添加对话上下文</strong></td><td>将文件拖入输入框、通过 <code>@</code> 选择文件，或右键选择 <strong>添加到聊天</strong>。输入框中会显示文件标签</td></tr><tr><td><strong>定位与复制路径</strong></td><td>右键选择 <strong>在 Finder 中打开</strong>（Windows 为资源管理器），或复制绝对路径、相对路径</td></tr><tr><td><strong>预览 HTML 页面</strong></td><td>右键点击 HTML 文件，选择 <strong>用内置浏览器打开</strong></td></tr></tbody></table></div>
+<div><div><span><span>添加到聊天</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261020-tasks/file-reference-cn.webp" alt="输入框中已添加 README.md 文件引用标签"/></span></span></span><span><span>预览 / 源码</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261020-tasks/preview-menu-cn.webp" alt="Markdown 预览菜单：预览、源码及路径复制"/></span></span></span></div></div>
+<h3 id="git-graph">Git 图谱<span></span></h3>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20260927-tasks/git-entry-20260927-cn.webp" alt="分支菜单：当前分支与未提交的更改、其他分支、创建并检出新分支，以及 Git 图谱入口"/></span></div><div><p>在 Git 项目中新建任务时，打开输入框上方的分支选择菜单，点击 <strong>Git 图谱</strong>。图谱以只读方式展示提交历史、分支及合并关系，便于了解分支来源和合并记录。</p></div></div></div>
+<p>点击提交节点，下方会显示提交主题、完整哈希、作者、日期和父提交。合并提交可显示多个父提交；点击 <strong>加载更多提交</strong> 可继续查看更早的历史。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20260927-tasks/git-graph-20260927-cn.webp" alt="Git 图谱：两条功能分支从 master 分出、合并回来，下方是所选合并提交的详情"/></span></p>
+<p>Git 图谱用于查看提交关系，<strong>不支持切换分支或查看文件差异</strong>。如需切换或创建分支，请返回分支选择菜单。工作区存在未提交改动时，按界面提示处理，也可使用 <strong>提交并切换分支</strong>。</p>
+<hr/>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/agents"><div><h4>ZCode Agent</h4></div><p>了解任务创建、执行模式与目标模式。</p></a><a href="/help/docs/edit-history"><div><h4>编辑历史对话</h4></div><p>修改最近一条指令，并重新执行该轮任务。</p></a><a href="/help/docs/commands"><div><h4>Command</h4></div><p>将常用提示词保存为可重用的命令。</p></a></div>

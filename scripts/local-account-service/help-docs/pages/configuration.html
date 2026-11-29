@@ -1,0 +1,280 @@
+<div><span>开始使用</span></div><h1 id="apikey-config">连接模型与套餐<span></span></h1>
+<p>ZCode 支持多种方式接入 GLM 模型用于编程工作流。国内用户推荐通过 <strong>GLM Coding Plan（BigModel）</strong> 在 ZCode 中运行 GLM-5.4，账号登录即可使用，配置简单。</p>
+<h2 id="recommended">推荐方式<span></span></h2>
+<p>登录 ZCode 即可使用 GLM 模型。ZCode 统一使用 Z.ai 账号登录：国内用户登录 Z.ai 中国区（zchat.z.ai），使用与 BigModel 账号相同的手机号即可，原 BigModel 账号下的套餐与权益会自动关联；海外用户登录 Z.ai 全球站。若账号已开通 GLM Coding Plan 编程套餐，ZCode 会直接使用该账号下的套餐与额度。</p>
+<div><a target="_blank" rel="noopener noreferrer" href="https://bigmodel.cn/glm-coding"><div></div><div><div><div><div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg><h4>GLM Coding Plan（BigModel）</h4></div><span>国内首选</span></div><p>适合 GLM-5.4 编程工作流、账号登录即用，以及已开通 GLM Coding Plan 的国内用户。</p></div></div><div><span>GLM-5.4 编程模型</span><span>账号登录即用</span><span>已开通 Coding Plan</span></div><div><span>查看 Coding Plan<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></div></a><a target="_blank" rel="noopener noreferrer" href="https://z.ai/subscribe"><div></div><div><div><div><div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg><h4>Z.ai Coding Plan</h4></div><span>海外推荐</span></div><p>海外用户推荐：通过 Z.ai 账号运行 GLM-5.4（美元计价），同样享受 GLM Coding Plan 套餐与额度。</p></div></div><div><span>GLM-5.4 编程模型</span><span>美元计价</span><span>免费体验额度</span></div><div><span>查看 Coding Plan<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></div></a></div>
+<blockquote>
+<p><strong>GLM Coding Plan 已焕新上线。</strong> 新版套餐的用量按 <strong>积分</strong> 计算，并新增每周用量额度；Pro 与 Max 分别对应 Lite 的 6 倍和 14 倍用量额度。账号开通套餐后，ZCode 会直接使用该套餐额度。新旧版本的权益差异与用量规则，请以 <a href="https://docs.bigmodel.cn/cn/coding-plan/notice/usage-revision">套餐改版说明</a> 为准。</p>
+</blockquote>
+<h2 id="other-ways">其他接入方式<span></span></h2>
+<div><div><p>第三方供应商</p><p>接入兼容 Anthropic / OpenAI 协议的模型服务，包括团队自建通道。</p></div><div><p>使用 API Key</p><p>如果你自行管理模型访问，可使用 API Key 直接接入模型服务。</p></div></div>
+<hr/>
+<h2 id="config-entry">配置入口<span></span></h2>
+<h3 id="method-1">方式一：登录页<span></span></h3>
+<p>首次打开 ZCode 或退出登录后，会进入登录页。登录页提供两个选项：</p>
+<ul>
+<li><strong>浏览器授权登录</strong>：在浏览器中打开 Z.ai 登录页完成授权，授权通过后回到 ZCode。国内用户使用与 BigModel 账号相同的手机号登录，原 BigModel 账号下的套餐与权益会自动关联，无需再单独登录 BigModel。</li>
+<li><strong>使用 API key</strong>：直接填写 API key，进入模型供应商配置。</li>
+</ul>
+<blockquote>
+<p>登录页上没有单独的 BigModel 登录入口，BigModel 账号下的套餐通过 Z.ai 账号关联使用。</p>
+</blockquote>
+<p><strong>登录区域</strong>：点击“浏览器授权登录”后进入哪个区域，由 ZCode 的界面语言决定：英文界面进入 <strong>Z.ai 全球站</strong>，其他语言界面进入 <strong>Z.ai 中国区</strong>（zchat.z.ai）。可以用登录页上的 <strong>Switch to Global</strong> / <strong>切换到中国</strong> 链接切换区域，再点击“浏览器授权登录”。</p>
+<p><strong>登录身份</strong>：ZCode 同一时间只保留一个登录身份，不支持两个账号同时在线。账号下有多个套餐时，在 <strong>设置 → 模型设置</strong> 中选择连接方式；要改用另一个区域的账号，请先退出登录，在登录页切换区域后重新登录。</p>
+<p>点击“浏览器授权登录”后，ZCode 会显示“等待浏览器完成认证...”。如果浏览器没有自动打开，点击 <strong>浏览器没打开？</strong> → <strong>复制登录链接</strong>，粘贴到浏览器中打开即可。登录遇到问题，见 <a href="/help/docs/qa#unified-login">常见问题 → 登录</a>。</p>
+<p>选择“使用 API key”则进入 API key 面板：先选择 API key 提供方（Z.ai 或 BigModel），再输入 Coding Plan 的 API Key，ZCode 会据此创建对应的“Coding Plan”供应商（见下文 <a href="#bigmodel-apikey">使用 API Key 接入</a>）；密钥输入时以掩码显示。</p>
+<h3 id="method-2">方式二：模型选择器<span></span></h3>
+<p>进入 ZCode 后，点击对话框中的模型名称打开模型选择器，再点击菜单顶部的供应商名称，在展开的供应商列表底部点击“管理模型”，即可进入 <strong>设置 → 模型设置</strong> 面板，管理 ZCode Agent 可用的模型通道。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20260926-providers/model-menu-page-20260926-cn-v3.webp" alt="模型选择器：BigModel 个人套餐下的 GLM-5.4、GLM-5.3-Flash，以及思考强度滑块；点击顶部供应商名称可展开供应商列表"/></span></p>
+<hr/>
+<h2 id="glm-endpoints">BigModel（国内）/ Z.ai（海外）API 端点说明<span></span></h2>
+<div><p><strong>BigModel</strong> 和<!-- --> <strong>Z.ai</strong> 的预置供应商会在<!-- --> <strong>API Key</strong> 模式下展示由供应商管理的只读 Base URL；下方卡片列出各场景应使用的端点。需要手动填写端点时，请在模型设置的“自定义供应商”中选择协议并录入对应地址，再填入 API Key。</p><div><div><div></div><div><h4>GLM Coding Plan 编程套餐</h4><span>最常用</span></div><p>使用已订阅的 Coding Plan 套餐额度，仅限 Coding 场景。</p><div><div><p>BigModel</p><div><div><span>OpenAI 接口地址（自定义供应商）</span><code><span>https:<!-- -->/<wbr/></span><span>/<wbr/></span><span>open.bigmodel.cn<!-- -->/<wbr/></span><span>api<!-- -->/<wbr/></span><span>coding<!-- -->/<wbr/></span><span>paas<!-- -->/<wbr/></span><span>v4</span></code><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></div><div><span>Anthropic 接口地址（自定义供应商）</span><code><span>https:<!-- -->/<wbr/></span><span>/<wbr/></span><span>open.bigmodel.cn<!-- -->/<wbr/></span><span>api<!-- -->/<wbr/></span><span>anthropic</span></code><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></div></div></div><div><p>Z.ai</p><div><div><span>OpenAI 接口地址（自定义供应商）</span><code><span>https:<!-- -->/<wbr/></span><span>/<wbr/></span><span>api.z.ai<!-- -->/<wbr/></span><span>api<!-- -->/<wbr/></span><span>coding<!-- -->/<wbr/></span><span>paas<!-- -->/<wbr/></span><span>v4</span></code><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></div><div><span>Anthropic 接口地址（自定义供应商）</span><code><span>https:<!-- -->/<wbr/></span><span>/<wbr/></span><span>api.z.ai<!-- -->/<wbr/></span><span>api<!-- -->/<wbr/></span><span>anthropic</span></code><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></div></div></div></div></div><div><div></div><div><h4>资源包 / 充值余额</h4></div><p>使用开放平台模型资源包或充值余额等通用 API 场景，填写 OpenAI 接口地址即可。</p><div><div><p>BigModel</p><div><div><span>OpenAI 接口地址（自定义供应商）</span><code><span>https:<!-- -->/<wbr/></span><span>/<wbr/></span><span>open.bigmodel.cn<!-- -->/<wbr/></span><span>api<!-- -->/<wbr/></span><span>paas<!-- -->/<wbr/></span><span>v4</span></code><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></div></div></div><div><p>Z.ai</p><div><div><span>OpenAI 接口地址（自定义供应商）</span><code><span>https:<!-- -->/<wbr/></span><span>/<wbr/></span><span>api.z.ai<!-- -->/<wbr/></span><span>api<!-- -->/<wbr/></span><span>paas<!-- -->/<wbr/></span><span>v4</span></code><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></div></div></div></div><div><strong>Anthropic 接口不适用于资源包 / 余额场景</strong>：只有<strong>从未购买过 Coding Plan</strong>的账号，走 Anthropic 接口时才会消耗余额；只要买过套餐（无论是否用完、是否到期），该接口都不会走余额，需要平台单独开通。因此这里请使用上方的 OpenAI 接口地址。</div></div></div><div><div></div><p>填写须知</p><ul><li>Coding Plan 的 OpenAI 地址必须是 <strong>Coding 专用端点</strong>（<code>/api/coding/paas/v4</code>），<strong>不要</strong>填通用端点<!-- --> <code>/api/paas/v4</code>。</li><li>Coding 端点仅限 Coding 场景，与通用端点不可互相替代，也不会互相消耗额度。</li><li>若通过右上角 <strong>“编程套餐”</strong> 授权绑定账号（非 API Key 模式）， ZCode 会自动选择正确通道，无需手动填写。</li></ul></div></div>
+<hr/>
+<h2 id="bigmodel">连接 BigModel<span></span></h2>
+<ol>
+<li>通过上述任一方式进入 <strong>模型设置</strong> 面板</li>
+<li>在左侧“智谱”分组中选择“BigModel”</li>
+<li>已登录且 Z.ai 账号已关联 BigModel 账号时，页面会直接显示套餐状态；如果编程套餐卡片显示“未连接”，点击“连接 BigModel”，ZCode 会进入登录流程，按 <a href="#method-1">登录页</a> 的说明完成浏览器授权登录</li>
+<li>连接后即可按账号权限使用 GLM-5.4、GLM-5.3-Flash 等内置模型；账号同时有个人套餐和团队套餐时，可在右上角的“连接方式”里切换</li>
+</ol>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/bigmodel-page-20260926-cn.webp" alt="未连接的 BigModel 供应商页：编程套餐卡片上的“连接 BigModel”按钮，下方是个人套餐与团队套餐入口"/></span></p>
+<p>连接个人套餐后，套餐卡片会显示到期日和各项剩余额度。卡片上的“解绑”会退出 ZCode 当前登录的账号：</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/bigmodel-connected-page-20260926-cn.webp" alt="已连接个人套餐的 BigModel 供应商页：连接方式为个人套餐，套餐卡片显示到期日、管理 / 解绑 / 续期入口和 5 小时 / 每周 / 工具调用 / ZCode MCP 剩余额度，下方是 GLM-5.4 与 GLM-5.3-Flash 模型列表（账号名已替换）"/></span></p>
+<h3 id="bigmodel-trial">体验套餐<span></span></h3>
+<p>新用户登录 ZCode 后可以领取 <strong>体验套餐</strong>，无需付费，适合先在真实项目里试用 ZCode Agent，再决定是否升级到 GLM Coding 编程套餐。体验套餐在模型设置左侧单独列为“Start Plan”：</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/start-plan-page-20260926-cn.webp" alt="Start Plan 页：体验套餐需要登录后查看和使用，下方是个人套餐与团队套餐入口"/></span></p>
+<p>按升级套餐页上的说明，体验套餐为期 <strong>5 天</strong>，每天提供 <strong>800 万 token</strong> 的 GLM 系列模型额度：</p>
+<div><table><thead><tr><th>模型</th><th>每日体验额度</th></tr></thead><tbody><tr><td><strong>GLM-5.4</strong></td><td>300 万 token / 日</td></tr><tr><td><strong>GLM-5.3-Flash</strong></td><td>500 万 token / 日</td></tr></tbody></table></div>
+<blockquote>
+<p>注意：体验额度<strong>仅限 5 天</strong>，期满即失效，并非长期每天都有。具体额度与可用模型以登录后 Start Plan 页面的实时展示为准。</p>
+</blockquote>
+<h3 id="bigmodel-plan">在 ZCode 内订购编程套餐<span></span></h3>
+<p>体验额度不够用？不用离开 ZCode：点击供应商页上的“个人套餐”或“团队套餐”卡片，登录后会打开 <strong>升级套餐</strong> 页面，可以浏览 <strong>GLM Coding 编程套餐</strong>（Lite / Pro / Max），按包月、包季、包年订购并直接完成购买；已订阅用户也能在这里管理当前套餐、查看额度状态。</p>
+<p>新版套餐的用量按积分计算，除 5 小时额度外还设有每周额度；各档位的具体权益、积分额度与折算规则以 <a href="https://docs.bigmodel.cn/cn/coding-plan/notice/usage-revision">套餐改版说明</a> 为准。额度用完时可以留意端内的重置机会，见 <a href="/help/docs/usage-stats#reset-card">额度重置卡</a>。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20260913-providers/apikey-bigmodel-plans-pricing-20260913-cn.webp" alt="升级套餐页面：个人套餐 Lite ¥118、Pro ¥538、Max ¥1,078，团队套餐标准版 ¥598、高级版 ¥1,198"/></span></p>
+<h3 id="team-plan">使用团队套餐<span></span></h3>
+<p>如果你所在的团队买了 GLM Coding Plan 团队版，登录后不需要额外配置：在 BigModel 供应商页面的 <strong>连接方式</strong> 菜单里，你有权限的每个团队会各自显示成一个团队套餐条目（按组织名称命名），选中即用该团队的额度跑任务。同一个菜单里也能切回 <strong>个人套餐</strong>。</p>
+<p>切换连接方式后，侧边栏和用量统计展示的额度会跟着切到对应来源，额度卡片上会标明是个人还是团队。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/connection-menu-page-20260926-cn.webp" alt="连接方式菜单：个人套餐与按组织名称显示的团队套餐条目（团队名已替换为示例）"/></span></p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/bigmodel-team-page-20260926-cn.webp" alt="已切换到团队套餐的 BigModel 供应商页：连接方式显示为组织名称，套餐卡片提供管理、解绑与升级入口，并展示团队的 5 小时 / 每周剩余额度（团队名已替换为示例）"/></span></p>
+<p>如果选中团队条目后提示“团队套餐未分配，请联系团队管理员。”，说明管理员还没给你分配席位——<strong>席位的添加和管理需要到 BigModel 的团队套餐管理页完成</strong>，客户端里做不了，页面上有直达入口。</p>
+<h3 id="bigmodel-apikey">使用 API Key 接入<span></span></h3>
+<p>不想登录账号、想用 API Key 接入时，点击模型设置右上角的“添加供应商”，在“智谱”分组里选择对应模板。模板已经填好 Base URL、API 格式和模型列表，只需要填入 API Key。两种模板对应不同的额度来源，按你的账号情况选一个即可：</p>
+<section><header><div><span>方式 A</span><h4>BigModel Coding Plan</h4></div><p>已购买 GLM Coding Plan、想用套餐额度走 API Key 接入时使用。在登录页选择“使用 API key”并选择 BigModel 时，创建的也是这个供应商。</p></header><dl><div><dt>入口</dt><dd>添加供应商 → 智谱 → BigModel Coding Plan</dd></div><div><dt>API 格式</dt><dd>Anthropic Messages (/v1/messages)</dd></div><div><dt>Base URL</dt><dd><code>https://open.bigmodel.cn/api/anthropic</code></dd></div></dl><div><ol><li><span>01</span><div>在“添加供应商”面板的“智谱”分组中选择“BigModel Coding Plan”</div></li><li><span>02</span><div>在 API Key 输入框填入 Coding Plan 的 API Key（“获取 API Key”会打开 BigModel 的套餐管理页）</div></li><li><span>03</span><div>模型列表已内置 GLM-5.4 与 GLM-5.3-Flash，点“测试模型”确认能连通后即可在聊天时选用</div></li></ol></div></section>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/bigmodel-coding-api-20260926-cn.webp" alt="BigModel Coding Plan 模板：Base URL 为 open.bigmodel.cn/api/anthropic，只需填入 API Key，模型列表内置 GLM-5.4 与 GLM-5.3-Flash"/></span></p>
+<section><header><div><span>方式 B</span><h4>BigModel API（资源包 / 充值余额）</h4></div><p>没有 Coding Plan、按资源包或余额计费时使用，走 OpenAI 兼容的通用端点。</p></header><dl><div><dt>入口</dt><dd>添加供应商 → 智谱 → BigModel API</dd></div><div><dt>API 格式</dt><dd>Chat Completions (/chat/completions)</dd></div><div><dt>Base URL</dt><dd><code>https://open.bigmodel.cn/api/paas/v4</code></dd></div></dl><div><ol><li><span>01</span><div>在“添加供应商”面板的“智谱”分组中选择“BigModel API”</div></li><li><span>02</span><div>填入智谱开放平台的 API Key（“获取 API Key”会打开 API Key 管理页）</div></li><li><span>03</span><div>模型列表内置 GLM 全系列模型，按需开启要用的模型，用“测试模型”验证</div></li></ol></div><footer><span>!</span><div><p>资源包 / 余额场景请用这个通用端点，不要改成 Anthropic 协议：Anthropic 接口只有在账号<strong>从未购买过 Coding Plan</strong>且平台已单独开通时才会消耗余额，购买过套餐的账号不会从余额扣费。具体授权以服务商当前文档为准。</p></div></footer></section>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/bigmodel-standard-api-20260926-cn.webp" alt="BigModel API 模板：Chat Completions 格式，Base URL 为 open.bigmodel.cn/api/paas/v4，模型列表内置 GLM 全系列"/></span></p>
+<p>如果需要接入模板之外的端点（例如 OpenAI 兼容的 Coding 端点 <code>https://open.bigmodel.cn/api/coding/paas/v4</code>），再通过“创建自定义供应商”手动填写，见 <a href="#custom-provider">自定义供应商</a>。</p>
+<hr/>
+<h2 id="zai">连接 Z.ai<span></span></h2>
+<p>Z.ai 是面向海外用户的接入方式，配置流程与 BigModel 基本一致：</p>
+<ol>
+<li>通过上述任一方式进入 <strong>模型设置</strong> 面板</li>
+<li>在左侧“智谱”分组中选择“Z.ai”</li>
+<li>已使用 Z.ai 账号登录时，页面会直接显示套餐状态；如果编程套餐卡片显示“未连接”，点击“连接 Z.ai”，ZCode 会进入登录流程，按 <a href="#method-1">登录页</a> 的说明完成浏览器授权登录</li>
+<li>连接后即可使用 GLM-5.4、GLM-5.3-Flash 等内置模型</li>
+</ol>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/zai-page-20260926-cn.webp" alt="未连接的 Z.ai 供应商页：编程套餐卡片上的“连接 Z.ai”按钮，下方是个人套餐入口（美元计价）"/></span></p>
+<blockquote>
+<p>模型设置左侧的“智谱”分组通常只显示你所在区域对应的一项：国内账号显示 BigModel，海外账号显示 Z.ai。</p>
+</blockquote>
+<h3 id="zai-plan">体验套餐与订购套餐<span></span></h3>
+<p>与 BigModel 相同，新用户登录后可在左侧“Start Plan”页使用体验套餐；也可以点击“个人套餐”卡片，在升级套餐页面订购 <strong>GLM Coding 编程套餐</strong>（Lite / Pro / Max，美元计价），支持包月、包季、包年。新版套餐按积分计算用量并设有每周额度，详情见 <a href="https://docs.z.ai/devpack/notice/usage-revision">Z.ai 套餐改版说明</a>。</p>
+<h3 id="zai-apikey">使用 API Key 接入<span></span></h3>
+<p>同样在“添加供应商”面板的“智谱”分组里选择 Z.ai 的模板，填入从 Z.ai 平台获取的 API Key 即可：</p>
+<section><header><div><span>方式 A</span><h4>Z.ai Coding Plan</h4></div><p>已购买 GLM Coding Plan、想用套餐额度走 API Key 接入时使用。</p></header><dl><div><dt>入口</dt><dd>添加供应商 → 智谱 → Z.ai Coding Plan</dd></div><div><dt>API 格式</dt><dd>Anthropic Messages (/v1/messages)</dd></div><div><dt>Base URL</dt><dd><code>https://api.z.ai/api/anthropic</code></dd></div></dl><div><ol><li><span>01</span><div>在“添加供应商”面板的“智谱”分组中选择“Z.ai Coding Plan”</div></li><li><span>02</span><div>填入 Z.ai 的 Coding Plan API Key（“获取 API Key”会打开 Z.ai 的 API Key 管理页）</div></li><li><span>03</span><div>模型列表已内置 GLM-5.4 与 GLM-5.3-Flash，点“测试模型”确认能连通</div></li></ol></div></section>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/zai-coding-api-20260926-cn.webp" alt="Z.ai Coding Plan 模板：Base URL 为 api.z.ai/api/anthropic，只需填入 API Key，模型列表内置 GLM-5.4 与 GLM-5.3-Flash"/></span></p>
+<section><header><div><span>方式 B</span><h4>Z.ai API（资源包 / 充值余额）</h4></div><p>没有 Coding Plan、按资源包或余额计费时使用，走 OpenAI 兼容的通用端点。</p></header><dl><div><dt>入口</dt><dd>添加供应商 → 智谱 → Z.ai API</dd></div><div><dt>API 格式</dt><dd>Chat Completions (/chat/completions)</dd></div><div><dt>Base URL</dt><dd><code>https://api.z.ai/api/paas/v4</code></dd></div></dl><div><ol><li><span>01</span><div>在“添加供应商”面板的“智谱”分组中选择“Z.ai API”</div></li><li><span>02</span><div>填入 Z.ai 平台的 API Key，按需开启要用的 GLM 模型</div></li><li><span>03</span><div>用“测试模型”验证配置</div></li></ol></div><footer><span>!</span><div><p>资源包 / 余额场景请用这个通用端点，不要改成 Anthropic 协议：Anthropic 接口只有在账号<strong>从未购买过 Coding Plan</strong>且平台已单独开通时才会消耗余额，购买过套餐的账号不会从余额扣费。具体授权以服务商当前文档为准。</p></div></footer></section>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/zai-standard-api-20260926-cn.webp" alt="Z.ai API 模板：Chat Completions 格式，Base URL 为 api.z.ai/api/paas/v4，模型列表内置 GLM 全系列"/></span></p>
+<hr/>
+<h2 id="preset-providers">预置第三方供应商<span></span></h2>
+<p><strong>添加供应商</strong> 面板内置了常见模型服务的预置项。选择预置项后，Base URL、API 格式和可用的模型列表都会自动填好，你只需要填入该平台的 API Key 并开启开关；需要其他模型时仍可点击“添加模型”手动补充。</p>
+<p>通用步骤：</p>
+<ol>
+<li>通过上述任一方式进入 <strong>模型设置</strong> 面板</li>
+<li>点击右上角“添加供应商”，在“其他”分组中选择对应的预置项</li>
+<li>在“API Key”输入框中填入从该平台获取的密钥（“获取 API Key”会直接打开对应平台）</li>
+<li>确认模型列表中需要的模型已开启，点“测试模型”确认能连通后，即可在聊天时选择使用</li>
+</ol>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/add-provider-20260926-cn.webp" alt="添加供应商面板：“智谱”分组提供 BigModel / Z.ai 的 Coding Plan 与普通 API 模板，“其他”分组依次是创建自定义供应商、Kimi、Kimi Code（国内 / 国际）、MiniMax、MiniMax M Plan（中国）、DeepSeek、阿里云百炼（中国 / 国际 / Coding Plan / Token Plan 团队版）、Xiaomi MiMo API、Xiaomi MiMo Token Plan、腾讯 TokenHub（广州 / 新加坡）、火山方舟（API / Coding Plan / Agent Plan）、阶跃星辰（API / Step Plan）、OpenAI、Anthropic、xAI、硅基流动、OpenRouter 等预置项"/></span></p>
+<p>“其他”分组再往下滚动，还有 OpenCode Go、OpenCode Zen 各三种协议的预置项。下面先按供应商列出常用预置项的密钥入口和默认值，其余预置项见本节末尾的表格。</p>
+<h2 id="anthropic">Anthropic（Claude API）<span></span></h2>
+<ul>
+<li>预置 Base URL：<code>https://api.anthropic.com/v1</code>，API 格式为 Anthropic Messages</li>
+<li>API Key 从 <a href="https://console.anthropic.com/settings/keys">Anthropic 控制台</a> 获取，可在平台内查看用量与套餐</li>
+<li>预置模型包括默认开启的 <code>claude-fable-5-1</code>、<code>claude-opus-5-5</code>、<code>claude-sonnet-5-5</code>、<code>claude-haiku-5-5</code>，以及默认关闭的旧版 <code>claude-fable-5</code>、<code>claude-opus-5</code>、<code>claude-sonnet-5</code>、<code>claude-haiku-4-5-20251001</code></li>
+</ul>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/apikey-anthropic-20260926-cn.webp" alt="Anthropic 预置供应商：Base URL、API 格式和模型列表已自动填好，只需填入 API Key"/></span></p>
+<hr/>
+<h2 id="openrouter">OpenRouter 平台<span></span></h2>
+<p>前往 <a href="https://openrouter.ai">OpenRouter 平台</a>，注册账号并创建 API Key，然后在添加供应商面板中选择 <strong>OpenRouter</strong>。</p>
+<ul>
+<li>预置 Base URL：<code>https://openrouter.ai/api</code>，API 格式为 Anthropic Messages</li>
+<li>预置模型覆盖 OpenRouter 上的主流模型，例如 <code>anthropic/claude-opus-5.5</code>、<code>anthropic/claude-fable-5.1</code>、<code>openai/gpt-6.1-sol</code>、<code>openai/gpt-6-luna</code>、<code>deepseek/deepseek-v4-pro</code>、<code>moonshotai/kimi-k3.1-pro</code>、<code>z-ai/glm-5.4</code>、<code>x-ai/grok-4.7</code>、<code>xiaomi/mimo-v2.6-pro</code> 等，按 OpenRouter 的 <code>厂商/模型</code> 命名</li>
+</ul>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/apikey-openrouter-20260926-cn.webp" alt="OpenRouter 预置供应商配置"/></span></p>
+<hr/>
+<h2 id="moonshot">Moonshot（Kimi）<span></span></h2>
+<p>在添加供应商面板中选择 <strong>Kimi</strong>。</p>
+<ul>
+<li>预置 Base URL：<code>https://api.moonshot.cn/anthropic</code>，API 格式为 Anthropic Messages</li>
+<li>API Key 从 <a href="https://platform.kimi.com/console/api-keys">Kimi 开放平台</a> 获取，可在平台内查看资源包与用量</li>
+<li>预置模型包括 <code>kimi-k3.1-pro</code>、<code>kimi-k3.1-pro-highspeed</code>、<code>kimi-k3</code>、<code>kimi-k2.7-code</code>、<code>kimi-k2.6</code> 等</li>
+<li>订阅了 Kimi Code 的用户可以改选“Kimi Code（国内）”或“Kimi Code（国际）”预置项，见 <a href="#more-presets">其他预置项</a></li>
+</ul>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/apikey-moonshot-20260926-cn.webp" alt="Kimi 预置供应商配置"/></span></p>
+<hr/>
+<h2 id="openai">OpenAI<span></span></h2>
+<p>在添加供应商面板中选择 <strong>OpenAI</strong>。</p>
+<ul>
+<li>预置 Base URL：<code>https://api.openai.com/v1</code>，API 格式为 Responses</li>
+<li>API Key 从 <a href="https://platform.openai.com/api-keys">OpenAI 平台</a> 获取</li>
+<li>预置模型包括默认开启的 <code>gpt-6.1-sol</code>、<code>gpt-6.1-terra</code>、<code>gpt-6-astra</code>、<code>gpt-6-luna</code>、<code>gpt-5.6-terra</code>，以及默认关闭的 <code>gpt-5.6-sol</code>、<code>gpt-5.6-luna</code>、<code>gpt-5.4</code> 等</li>
+<li>OpenAI 最新的 <code>gpt-6.2-astra</code>、<code>gpt-6.2-sol</code> 还没有加入预置列表，需要时点“添加模型”填入模型 ID 即可使用；<code>gpt-5.5</code>、<code>gpt-5.5-pro</code> 同理</li>
+</ul>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/apikey-openai-20260926-cn.webp" alt="OpenAI 预置供应商配置"/></span></p>
+<hr/>
+<h2 id="minimax">MiniMax<span></span></h2>
+<p>在添加供应商面板中选择 <strong>MiniMax</strong>。</p>
+<ul>
+<li>预置 Base URL：<code>https://api.minimaxi.com/anthropic</code>，API 格式为 Anthropic Messages</li>
+<li>API Key 从 <a href="https://platform.minimaxi.com">MiniMax 开放平台</a> 获取，可在平台内查看套餐与计费</li>
+<li>预置模型包括 <code>MiniMax-M3.1-Flash</code>、<code>MiniMax-M3</code>、<code>MiniMax-M2.7</code>、<code>MiniMax-M2.7-highspeed</code> 等</li>
+<li>订阅了 MiniMax M Plan 的用户可以改选“MiniMax M Plan（中国）”预置项，见 <a href="#more-presets">其他预置项</a></li>
+</ul>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/apikey-minimax-20260926-cn.webp" alt="MiniMax 预置供应商配置"/></span></p>
+<hr/>
+<h2 id="xiaomi-mimo">小米 MiMo<span></span></h2>
+<p>在添加供应商面板中选择 <strong>Xiaomi MiMo API</strong>。</p>
+<ul>
+<li>预置 Base URL：<code>https://api.xiaomimimo.com/anthropic</code>，API 格式为 Anthropic Messages</li>
+<li>API Key 从 <a href="https://platform.xiaomimimo.com">小米 MiMo 开放平台</a> 获取，平台提供 Token Plan 套餐，可按需开通；开通 Token Plan 后改选“Xiaomi MiMo Token Plan”预置项，见 <a href="#more-presets">其他预置项</a></li>
+<li>预置模型包括默认开启的 <code>mimo-v2.6-pro</code>、<code>mimo-v2.6-flash</code>，以及默认关闭的 <code>mimo-v2.5-pro</code>、<code>mimo-v2.5</code></li>
+<li><code>mimo-v2.6-pro-ultraspeed</code> 不在预置列表里，需要时点“添加模型”填入模型 ID</li>
+</ul>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/apikey-xiaomi-mimo-20260926-cn.webp" alt="Xiaomi MiMo 预置供应商配置"/></span></p>
+<hr/>
+<h2 id="deepseek">DeepSeek<span></span></h2>
+<p>在添加供应商面板中选择 <strong>DeepSeek</strong>。</p>
+<ul>
+<li>预置 Base URL：<code>https://api.deepseek.com/anthropic</code>，API 格式为 Anthropic Messages</li>
+<li>API Key 从 <a href="https://platform.deepseek.com">DeepSeek 开放平台</a> 获取</li>
+<li>预置模型包括 <code>deepseek-flash</code> 和 <code>deepseek-v4-pro</code></li>
+</ul>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-providers/apikey-deepseek-20260926-cn.webp" alt="DeepSeek 预置供应商配置"/></span></p>
+<hr/>
+<h2 id="more-presets">其他预置项<span></span></h2>
+<p>以下预置项的用法与上面相同，选中后填入对应平台的 API Key 即可：</p>
+<div><table><thead><tr><th>预置项</th><th>API 格式</th><th>预置 Base URL</th><th>获取 API Key</th></tr></thead><tbody><tr><td>阿里云百炼（中国）</td><td>Anthropic Messages</td><td><code>https://dashscope.aliyuncs.com/apps/anthropic</code></td><td><a href="https://bailian.console.aliyun.com/cn-beijing?tab=model">百炼控制台</a></td></tr><tr><td>阿里云百炼（国际）</td><td>Chat Completions</td><td><code>https://dashscope-intl.aliyuncs.com/compatible-mode/v1</code></td><td><a href="https://modelstudio.console.aliyun.com/ap-southeast-1?tab=dashboard">Model Studio 控制台</a></td></tr><tr><td>阿里云百炼 Coding Plan（中国）</td><td>Chat Completions</td><td><code>https://coding.dashscope.aliyuncs.com/v1</code></td><td><a href="https://bailian.console.aliyun.com/cn-beijing/?tab=coding-plan">百炼控制台</a></td></tr><tr><td>阿里云百炼 Token Plan 团队版（中国）</td><td>Chat Completions</td><td><code>https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1</code></td><td><a href="https://bailian.console.aliyun.com/">百炼控制台</a></td></tr><tr><td>Kimi Code（国内）</td><td>Chat Completions</td><td><code>https://api.kimi.com/coding/v1</code></td><td><a href="https://www.kimi.com/code/console">Kimi Code 控制台</a></td></tr><tr><td>Kimi Code（国际）</td><td>Chat Completions</td><td><code>https://api.kimi.ai/coding/v1</code></td><td><a href="https://www.kimi.com/code/console">Kimi Code 控制台</a></td></tr><tr><td>MiniMax M Plan（中国）</td><td>Anthropic Messages</td><td><code>https://api.minimax.cn/anthropic</code></td><td><a href="https://platform.minimax.cn/console/plan">MiniMax 控制台</a></td></tr><tr><td>Xiaomi MiMo Token Plan</td><td>Anthropic Messages</td><td><code>https://token-plan-cn.xiaomimimo.com/anthropic</code></td><td><a href="https://platform.xiaomimimo.com/">小米 MiMo 开放平台</a></td></tr><tr><td>腾讯 TokenHub 广州 API（中国站）</td><td>Chat Completions</td><td><code>https://tokenhub.tencentmaas.com/v1</code></td><td><a href="https://console.cloud.tencent.com/tokenhub">腾讯云 TokenHub 控制台</a></td></tr><tr><td>腾讯 TokenHub 新加坡 API（中国站）</td><td>Chat Completions</td><td><code>https://tokenhub-intl.tencentmaas.com/v1</code></td><td><a href="https://console.cloud.tencent.com/tokenhub">腾讯云 TokenHub 控制台</a></td></tr><tr><td>火山方舟 API</td><td>Anthropic Messages</td><td><code>https://ark.cn-beijing.volces.com/api/compatible</code></td><td><a href="https://ark.volcengine.com/region:cn-beijing/apikey">火山方舟控制台</a></td></tr><tr><td>火山方舟 Coding Plan</td><td>Anthropic Messages</td><td><code>https://ark.cn-beijing.volces.com/api/coding</code></td><td><a href="https://ark.volcengine.com/region:cn-beijing">火山方舟控制台</a></td></tr><tr><td>火山方舟 Agent Plan</td><td>Anthropic Messages</td><td><code>https://ark.cn-beijing.volces.com/api/plan</code></td><td><a href="https://ark.volcengine.com/region:cn-beijing">火山方舟控制台</a></td></tr><tr><td>阶跃星辰 API</td><td>Anthropic Messages</td><td><code>https://api.stepfun.com</code></td><td><a href="https://platform.stepfun.com/interface-key">阶跃星辰开放平台</a></td></tr><tr><td>阶跃星辰 Step Plan</td><td>Anthropic Messages</td><td><code>https://api.stepfun.com/step_plan</code></td><td><a href="https://platform.stepfun.com/interface-key">阶跃星辰开放平台</a></td></tr><tr><td>硅基流动 API（中国）</td><td>Chat Completions</td><td><code>https://api.siliconflow.cn/v1</code></td><td><a href="https://cloud.siliconflow.cn/account/ak">硅基流动控制台</a></td></tr><tr><td>xAI</td><td>Responses</td><td><code>https://api.x.ai/v1</code></td><td><a href="https://console.x.ai">xAI 控制台</a></td></tr><tr><td>OpenCode Go（Chat / Anthropic / Responses）</td><td>按括号中的协议</td><td><code>https://opencode.ai/zen/go/v1</code></td><td><a href="https://opencode.ai/auth">OpenCode</a></td></tr><tr><td>OpenCode Zen（Chat / Anthropic / Responses）</td><td>按括号中的协议</td><td><code>https://opencode.ai/zen/v1</code></td><td><a href="https://opencode.ai/auth">OpenCode</a></td></tr></tbody></table></div>
+<p>阿里云百炼预置了 <code>qwen3.8-max</code>、<code>qwen3.8-flash</code>、<code>qwen3.7-max</code> 等 Qwen 模型；xAI 预置了默认开启的 <code>grok-4.7</code>、<code>grok-build-0.1</code>，以及默认关闭的 <code>grok-4.6</code>、<code>grok-4.3</code>。OpenCode 的两组预置项按协议拆开，同一平台的不同模型走不同协议，按要用的模型选对应的一项即可。</p>
+<hr/>
+<h2 id="custom-provider">自定义供应商（兼容 Anthropic / OpenAI 协议）<span></span></h2>
+<p>预置列表之外，ZCode 也支持添加任何兼容 <strong>Anthropic / OpenAI 协议</strong> 的模型服务作为自定义供应商——既可以是公网模型服务，也可以是团队统一维护的企业模型通道或内网自托管服务。</p>
+<h3 id="custom-provider-steps">配置步骤<span></span></h3>
+<ol>
+<li>进入 <strong>模型设置</strong> 面板</li>
+<li>点击“添加供应商”，选择“创建自定义供应商”</li>
+<li>为供应商命名（如团队通道的名称）</li>
+<li>填写 Base URL，并选择对应的 API 格式（Anthropic Messages、Chat Completions 或 Responses）</li>
+<li>填写该服务的 API Key</li>
+<li>点击“添加模型”，手动填写该服务支持的模型 ID 或团队约定的模型 ID</li>
+<li>开启启用开关，点“测试模型”确认能连通后即可开始使用</li>
+</ol>
+<blockquote>
+<p><strong>团队使用建议</strong>：企业模型通道建议由团队统一管理 Base URL、API Key、模型列表与访问权限，保证长任务执行过程中的连接稳定性和可追踪性。如需团队级的席位、用量与权限管理，可了解 <a href="https://docs.bigmodel.cn/cn/coding-plan/team">GLM Coding Plan 团队版</a>。</p>
+</blockquote>
+<hr/>
+<h2 id="model-advanced">单个模型的高级参数<span></span></h2>
+<p>在模型列表里点击某个模型右侧的 <strong>编辑</strong> 图标（铅笔形状），会打开“编辑模型配置”弹窗。这里的设置只影响这一个模型。</p>
+<figure><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261007-model-editor/model-editor-cn.webp" alt="编辑模型配置弹窗：智能配置开关、模型 ID、上下文窗口、最大输出 Token，展开高级配置后可设置输入类型、模型能力、推理等级和推理参数映射"/></span></figure>
+<div><table><thead><tr><th>字段</th><th>说明</th></tr></thead><tbody><tr><td><strong>智能配置</strong></td><td>开启后，ZCode 会按模型 ID、Base URL 和 API 格式匹配推荐配置并持续同步更新；你在弹窗里改过的字段会覆盖推荐值，其余字段仍跟随推荐。关闭后，这个模型的全部参数都改为手动管理。</td></tr><tr><td><strong>模型 ID</strong></td><td>实际发送给供应商的模型名称。</td></tr><tr><td><strong>上下文窗口</strong></td><td>模型一次可处理的上下文容量（Token），ZCode 据此管理上下文和自动压缩。不要超过模型实际上限。</td></tr><tr><td><strong>最大输出 Token</strong></td><td>单次请求允许生成的最大 Token 数，也就是一次回复的长度上限。开启智能配置时留空会沿用推荐值；关闭智能配置后必须填写。</td></tr><tr><td><strong>输入类型</strong></td><td>模型能接收的内容类型：文本（必选）、图片、视频、PDF。勾选后 ZCode 才会把对应附件发给模型。</td></tr><tr><td><strong>模型能力</strong></td><td>结构化输出（JSON Schema 约束）、原生联网搜索、对话中系统消息。不要勾选模型不支持的能力。</td></tr><tr><td><strong>推理等级（从低到高）</strong></td><td>聊天时可选的推理强度档位，必须按从低到高排列，不要配置模型不支持的档位。</td></tr><tr><td><strong>推理参数映射</strong></td><td>一段 CEL 表达式，把当前档位 <code>reasoningLevel</code> 映射为接口请求字段；返回的 JSON 对象会合并进请求体。预置模型已带好映射，一般不需要改。</td></tr></tbody></table></div>
+<p>模型列表每一行还有一个 <strong>测试模型</strong> 图标（插头形状，在编辑图标左侧）。点击后 ZCode 会用当前配置向该模型发一次真实请求，几秒内提示“供应商 / 模型 连接成功”，或者“连接失败”并附上原因。改完 Key、Base URL 或模型 ID 后，先测试再开始对话，能省掉很多排查时间。</p>
+<p>调大最大输出 Token 时要留意：自动压缩会为模型输出预留一部分上下文，预留量取最大输出 Token 与 21K 中较小的那个。最大输出在 21K 以内时，调得越高压缩来得越早；超过 21K 后再调高不会让压缩更早。</p>
+<h3 id="config-file">通过配置文件修改<span></span></h3>
+<p>设置页里的所有改动都会写入本机的配置文件，你也可以直接编辑它，适合批量调整或在多台机器间复制配置：</p>
+<pre><code>~/.zcode/v2/provider_config.json
+</code></pre>
+<p>文件里主要有三组规则：</p>
+<ul>
+<li><code>providerConfigRules.providerRules</code>：你添加或修改过的供应商。</li>
+<li><code>modelConfigRules.providerModelRules</code>：开启智能配置时你改过的模型参数，只需要写要覆盖的字段。</li>
+<li><code>modelConfigRules.manualProviderModelRules</code>：关闭智能配置的模型，需要写全这个模型的所有可编辑字段。</li>
+</ul>
+<p>下面是一个把 DeepSeek 预置项里 <code>deepseek-v4-pro</code> 的上下文窗口和最大输出改小、并关闭图片输入的例子（写在 <code>providerModelRules</code> 里，其余字段继续跟随智能配置）：</p>
+<pre><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;config&quot;: {
+    &quot;providerConfigRules&quot;: {
+      &quot;providerRules&quot;: [
+        {
+          &quot;providerId&quot;: &quot;deepseek&quot;,
+          &quot;templateId&quot;: &quot;deepseek&quot;,
+          &quot;providerName&quot;: &quot;DeepSeek&quot;,
+          &quot;config&quot;: {
+            &quot;group&quot;: &quot;standard-personal&quot;,
+            &quot;personalModelIds&quot;: [],
+            &quot;modelOrder&quot;: []
+          }
+        }
+      ]
+    },
+    &quot;modelConfigRules&quot;: {
+      &quot;providerModelRules&quot;: [
+        {
+          &quot;providerId&quot;: &quot;deepseek&quot;,
+          &quot;modelId&quot;: &quot;deepseek-v4-pro&quot;,
+          &quot;config&quot;: {
+            &quot;properties&quot;: {
+              &quot;contextWindow&quot;: 200000,
+              &quot;inputFormat&quot;: { &quot;supportsImage&quot;: false }
+            },
+            &quot;optionSpecs&quot;: {
+              &quot;maxOutputTokens&quot;: { &quot;max&quot;: 64000 }
+            }
+          }
+        }
+      ],
+      &quot;manualProviderModelRules&quot;: []
+    }
+  }
+}
+</code></pre>
+<p>几点说明：</p>
+<ul>
+<li><code>templateId</code> 对应添加供应商面板里的预置项；自定义供应商没有这个字段，Base URL 和 API 格式写在 <code>config.api</code> 里（<code>type</code> 取 <code>anthropic-messages</code>、<code>openai-chat-completions</code> 或 <code>openai-responses</code>，<code>baseUrl</code> 为完整地址）。</li>
+<li>模型参数里的字段与弹窗一一对应：<code>contextWindow</code> 是上下文窗口，<code>maxOutputTokens.max</code> 是最大输出，<code>inputFormat</code> 的 <code>supportsImage</code> / <code>supportsVideo</code> / <code>supportsPdf</code> 对应输入类型，<code>supportsJsonSchemaOutput</code> / <code>supportsNativeWebSearch</code> / <code>supportsMidConversationSystem</code> 对应模型能力，<code>reasoningLevel.values</code> 是推理等级、<code>reasoningLevel.map</code> 是推理参数映射。</li>
+<li>写进 <code>manualProviderModelRules</code> 的模型必须写全以上字段（包括 <code>reasoningLevel.map</code>），缺字段会导致整份个人配置无法加载；只想改几个字段时，用 <code>providerModelRules</code> 更省事。</li>
+<li>同一个模型不能同时出现在 <code>providerModelRules</code>（智能配置）和 <code>manualProviderModelRules</code>（手动配置）里。</li>
+<li>ZCode 运行时会每秒检查一次这个文件，保存后自动生效，不需要重启；也可以在模型设置页点右上角的 <strong>刷新</strong>。合法的文件会被 ZCode 重新整理成标准格式。</li>
+<li>JSON 格式错误时，ZCode 不会改动或备份原文件，只是暂时忽略你的个人配置（内置供应商不受影响），修好文件后会自动恢复。</li>
+<li>这个文件不要提交到代码仓库或分享给他人，其中可能包含你的 API Key。</li>
+</ul>
+<h3 id="context-window">上下文窗口的修改规则<span></span></h3>
+<ul>
+<li><strong>所有模型都可以在“编辑模型配置”里修改上下文窗口</strong>，包括自定义供应商、预置项和套餐（个人套餐 / 体验套餐）的内置模型。</li>
+<li>你的修改保存在本机的个人配置里，会覆盖推荐值；服务端更新推荐配置时不会把它改回去。</li>
+<li>没有匹配到内置规则的模型（例如自定义供应商里新加的模型），推荐配置默认按 1M（1000000）上下文、最大输出 128K 处理；模型实际窗口更小时，请改成实际值。</li>
+</ul>
+<p>会话接近窗口上限时会自动压缩上下文。压缩点比标称窗口提前：窗口减去为输出预留的空间（最大输出 Token 与 21K 取较小值），再减去约 13K 的缓冲。</p>
+<h3 id="thinking-effort">思考强度<span></span></h3>
+<p>在聊天输入框中点击模型名称打开模型选择器，可通过菜单里的 <strong>思考强度</strong> 调整推理档位。可选档位由模型配置决定，默认使用列表中的最高档位。</p>
+<p>不同模型支持的档位不同，请以当前模型显示的选项为准。未匹配到档位规则的自定义模型通常仅提供“开启 / 关闭”。</p>
+<details><summary>查看模型档位参考</summary><p>下表为内置规则中的档位参考。手动配置或第三方服务可能使用不同规则。</p><div><table><thead><tr><th>模型</th><th>可选档位</th></tr></thead><tbody><tr><td>GLM-5.4、GLM-5.3-Flash</td><td>low / high / max</td></tr><tr><td>GLM-5.2</td><td>关闭 / high / max</td></tr><tr><td>Claude Fable 5.1、Opus 5.5、Sonnet 5.5、Fable 5、Opus 5、Sonnet 5</td><td>low / medium / high / xhigh / max</td></tr><tr><td>Claude Haiku 4.5</td><td>开启 / 关闭</td></tr><tr><td>GPT-6.1 Sol、GPT-6 Astra</td><td>low 至 max</td></tr><tr><td>GPT-6 Luna</td><td>none 至 max</td></tr><tr><td>GPT-5.6</td><td>none 至 max</td></tr><tr><td>GPT-5.4、GPT-5.4 Mini、GPT-5.4 Nano</td><td>none 至 xhigh</td></tr><tr><td>GPT-5.4 Pro</td><td>medium / high / xhigh</td></tr><tr><td>GPT-5.3 Codex</td><td>low 至 xhigh</td></tr><tr><td>Kimi K3</td><td>low / high / max</td></tr><tr><td>DeepSeek V4 系列</td><td>关闭 / low / high / max</td></tr><tr><td>未匹配到规则的自定义模型</td><td>开启 / 关闭</td></tr></tbody></table></div></details>
+<h4 id="section">第三方服务兼容性<span></span></h4>
+<p>同一模型通过不同供应商接入时，支持的推理档位可能不同。如果请求返回推理参数错误，请根据供应商文档选择其支持的档位，或在 <strong>编辑模型配置 → 推理参数映射</strong> 中调整映射规则。</p>
+<details><summary>推理参数映射说明</summary><p>ZCode 根据接口类型将所选档位转换为请求参数：</p><div><table><thead><tr><th>接口类型</th><th>相关请求字段</th></tr></thead><tbody><tr><td>OpenAI Responses</td><td><code>reasoning.effort</code></td></tr><tr><td>OpenAI Chat 兼容接口</td><td><code>reasoning_effort</code>、<code>thinking</code>、<code>enable_thinking</code> 等</td></tr><tr><td>Anthropic 兼容接口</td><td><code>thinking</code>、<code>output_config.effort</code></td></tr></tbody></table></div><p>供应商有专用参数要求时，可使用 CEL 表达式将 <code>reasoningLevel</code> 转换为对应的请求字段。返回的对象会合并到请求体中。ZCode 暂未提供独立的自定义请求参数入口。</p><p>例如，部分第三方 DeepSeek V4 服务不接受 <code>max</code>。此时应选择该服务支持的档位，而非直接沿用官方端点的配置。</p></details>
+<h3 id="multimodal">图片输入<span></span></h3>
+<p>ZCode 根据模型的 <strong>输入类型</strong> 决定是否发送图片。通过 BigModel 或 Z.ai 编程套餐使用内置 GLM-5.3-Flash 时，无需额外配置。</p>
+<p>使用自定义模型或第三方服务时：</p>
+<ol>
+<li>确认供应商的模型和接口均支持图片输入。</li>
+<li>在 <strong>编辑模型配置 → 输入类型</strong> 中勾选 <strong>图片</strong>。</li>
+<li>在对话中发送图片，验证模型能否正常识别。</li>
+</ol>
+<p>未启用图片输入时，ZCode 会在发送前移除图片，并以文字提示替代。勾选“图片”仅调整 ZCode 的发送行为，不会改变模型本身的能力。</p>
+<details><summary>模型与接口的匹配规则</summary><p>图片支持状态由内置模型规则、接口协议和手动配置共同决定。同一模型通过不同协议接入时，默认配置可能不同。例如，GLM-5.4 在官方 Anthropic 兼容接口下支持图片，在 OpenAI Chat 兼容接口下默认按不支持处理。</p><p>带后缀的模型名称可能匹配基础模型规则，例如 <code>glm-5.3-highspeed</code> 匹配 GLM-5.3。未匹配到内置规则的自定义模型，需要手动启用图片输入。</p><p>如果图片请求失败，请核对模型 ID、接口支持范围和输入类型配置。</p></details>
+<hr/>
+<h2 id="verify">验证配置<span></span></h2>
+<p>最快的办法是在模型列表里点该模型的 <strong>测试模型</strong> 图标，几秒内就能确认端点、Key 和模型 ID 是否匹配。然后在对话框的模型选择器中选择对应通道，发送一句简单指令测试。确认模型可用、响应稳定即可开始使用。</p>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/install"><div><h4>安装</h4></div><p>下载并安装 ZCode 新版桌面应用。</p></a><a href="/help/docs/feedback"><div><h4>用户反馈与支持</h4></div><p>遇到问题时，了解如何提供有效反馈。</p></a><a href="/help/docs/qa"><div><h4>常见问题解答 (Q&amp;A)</h4></div><p>查看配置、安装与使用中的常见疑问。</p></a></div>

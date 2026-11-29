@@ -1,0 +1,59 @@
+<div><span>核心功能</span></div><h1 id="memory">Memory 记忆<span></span></h1>
+<p><strong>Memory</strong> 为 ZCode Agent 提供项目级的长期记忆，可保存开发偏好、项目约定和反馈，并在同一项目的后续会话中复用。例如，项目使用的包管理器、提交信息规范或团队评审约定，都可以作为长期上下文。</p>
+<p>开启后，ZCode 会在每轮对话成功结束后于后台回顾最近的交流，判断是否有值得长期保留的内容，包括你的偏好、你对 ZCode Agent 工作方式的纠正、项目目标与约束、你提供过的外部资料。保存下来的记忆会在同一项目的后续会话中自动带入上下文。</p>
+<p>你也可以在对话中直接管理记忆：说“记住，这个项目使用 pnpm 管理依赖”可以要求 ZCode Agent 保存；说“忘掉刚才说的包管理器约定”可以要求删除对应记忆。</p>
+<hr/>
+<h2 id="enable">开启 Memory<span></span></h2>
+<p>打开 <strong>设置 → 记忆</strong>，找到 <strong>工作区记忆</strong> 开关并打开。</p>
+<p>记忆是“Agent 能力”下的独立设置页。开启后，页面会列出已有的工作区记忆文件，可以切换工作区、按文件名搜索、刷新列表，或通过文件右侧的打开方式入口查看文件。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-memory/memory-settings-cn.webp" alt="记忆设置：设备与范围选择、工作区记忆开关、工作区选择、文件搜索，以及 MEMORY.md 索引和一条记忆文件"/></span></p>
+<p>开启前，请了解以下行为：</p>
+<ul>
+<li><strong>只对新会话生效</strong>。修改设置影响新建会话和应用重启后恢复的会话；进行中的对话保持原有设定。</li>
+<li><strong>可能增加 Token 用量</strong>。开启后，系统可能发起额外的模型请求来提取和召回长期记忆，可以在<a href="/help/docs/usage-stats">使用统计</a>中关注消耗情况。</li>
+</ul>
+<hr/>
+<h2 id="what">会记住什么<span></span></h2>
+<p>Memory 聚焦四类信息：</p>
+<div><table><thead><tr><th>类型</th><th>覆盖内容</th><th>示例</th></tr></thead><tbody><tr><td><strong>用户</strong></td><td>你的身份、专长和偏好</td><td>“习惯用 pnpm 和 Conventional Commits”</td></tr><tr><td><strong>反馈</strong></td><td>对 ZCode Agent 工作方式的纠正或确认</td><td>“不要顺手修改无关文件里的 lint 报错”</td></tr><tr><td><strong>项目</strong></td><td>项目目标、约束与进展</td><td>“站点需要保持兼容 Node 20”</td></tr><tr><td><strong>参考</strong></td><td>你提供过的外部资源</td><td>“设计规范在团队 Wiki 的某个链接”</td></tr></tbody></table></div>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-memory/save-cn.webp" alt="在对话中明确要求保存项目约定，ZCode Agent 写入记忆文件并确认保存结果"/></span></p>
+<p>Memory 主要保存可复用的信息，通常不重复记录可从项目中读取的代码结构、Git 历史、项目指令文件中的已有内容，以及仅对当前对话有效的临时信息。</p>
+<hr/>
+<h2 id="how-it-works">工作机制<span></span></h2>
+<p>一轮对话成功结束后，后台流程会回顾最近的交流。如果发现值得保留的信息，就把它写成一个小的 Markdown 事实文件，并更新 <code>MEMORY.md</code> 索引；未发现符合条件的信息时，不新增记忆。已有相近的记忆时，优先更新原文件，避免重复；发现某条记忆已经不成立时，会将其删除。</p>
+<p>在同一项目的后续会话里，索引会自动加载进 ZCode Agent 的上下文，无需任何手动操作。记忆按<strong>项目隔离</strong>：ZCode 在一个工作区学到的内容不会带到另一个工作区。</p>
+<div><div><div><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path></svg>本轮对话</span></div><div>以后这个项目都用 pnpm 装依赖</div><span><i></i><i></i></span><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>对话成功结束</div></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg>后台提炼</span></div><div><span>用户</span><span>反馈</span><span>项目</span><span>参考</span></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg>记忆目录</div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><code>MEMORY.md</code><span>索引，一行一条</span></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><code>pnpm-only.md</code><span>新增一条事实</span></div></div></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path></svg>同一项目的新会话</span></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>MEMORY.md 已自动带入</div><div><i></i></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>按约定使用 pnpm</div></div></div><div><span>带入范围</span><span><b>同一项目</b>新会话自动加载</span><span><b>其他项目</b>互不可见</span></div></div></div>
+<p>记忆反映的是写下时的情况。记忆里提到的文件、函数或配置项，ZCode Agent 会先核实它们是否仍然存在，再据此给出建议。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261123-memory/recall-cn.webp" alt="同一项目的新会话读取已保存的开发约定，无需重新提供具体条目"/></span></p>
+<hr/>
+<h2 id="storage">记忆存在哪里<span></span></h2>
+<p>记忆是保存在你本机的普通 Markdown 文件：</p>
+<div><div><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg><code>~/.zcode/cli/memories/projects/&lt;project&gt;/memory/</code></span><span>只在本机，不进 Git</span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><code>MEMORY.md</code></span><span>索引，一行一条</span></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><code>*.md</code></span><span>每条事实一个文件</span></div></div></div></div>
+<p><code>MEMORY.md</code> 里每条记忆占一行，指向对应文件：</p>
+<pre><code>- [只用 pnpm](pnpm-only.md) — 依赖统一用 pnpm 管理
+</code></pre>
+<p>每条记忆是一个独立文件，开头写明名称、一句话说明和类型；反馈和项目类记忆通常还会写上原因（Why）和适用方式（How to apply）：</p>
+<pre><code>---
+name: pnpm-only
+description: 这个项目统一用 pnpm 管理依赖
+metadata:
+  type: project
+---
+
+安装、升级、移除依赖都用 pnpm，不用 npm 或 yarn。
+**Why:** 避免出现多份锁文件。
+**How to apply:** 涉及依赖的命令一律写成 pnpm。
+</code></pre>
+<p>记忆文件保存在本地；提炼或使用记忆时，相关对话与记忆内容可能作为上下文发送给你选择的模型服务。你可以随时打开、编辑或删除这些文件；删除项目的记忆目录即可重置该项目的已保存记忆。在<a href="/help/docs/task-management#manage-projects">项目管理</a>中移除项目时勾选 <strong>同时删除它们的 ZCode 数据</strong>，也会一并删除这些项目的记忆。</p>
+<hr/>
+<h2 id="limits">限制与说明<span></span></h2>
+<ul>
+<li><strong>查看与清理</strong>：在 <strong>设置 → 记忆</strong> 中选择工作区并查找记忆文件。想修改或删除条目，可以在对话里告诉 ZCode Agent，例如“你记住了这个项目的哪些信息？”或“忘掉……”，也可以直接编辑磁盘上的文件。</li>
+<li><strong>暂不支持远程工作区</strong>：当前版本仅对本地项目执行记忆提取。</li>
+<li><strong>记忆文件列表仅在本地桌面端显示</strong>：选择远程设备时，页面提示“暂不支持查看远程设备的记忆详情。”</li>
+<li><strong>索引加载有大小上限</strong>：<code>MEMORY.md</code> 超过 200 行或约 25,000 个字符时，只加载前面的部分。建议每条索引控制在一行、200 字以内，细节写在对应的记忆文件里。</li>
+<li><strong>与 MCP memory server 不是一回事</strong>：Memory 是 ZCode 内置能力，无需任何 MCP 配置即可使用；如果你已在用记忆类 MCP 工具，两者相互独立。</li>
+</ul>
+<hr/>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/agents"><div><h4>ZCode Agent</h4></div><p>了解模型选择、执行模式与上下文管理。</p></a><a href="/help/docs/usage-stats"><div><h4>使用统计</h4></div><p>查看 Token 消耗，包括 Memory 产生的额外请求。</p></a><a href="/help/docs/mcp-services"><div><h4>MCP</h4></div><p>了解如何通过 MCP 接入外部能力。</p></a></div>

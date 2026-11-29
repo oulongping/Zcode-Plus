@@ -1,0 +1,107 @@
+<div><span>核心功能</span></div>
+<h1 id="remote-development">远程开发<span></span></h1>
+<p>远程连接让 ZCode 在目标主机、WSL 发行版或 Docker 容器中工作。项目文件、终端命令、Git 操作和 ZCode Agent 运行在目标环境；你在桌面端选择项目、管理连接和查看结果。</p>
+<p><strong>连接设备</strong> 和 <strong>创建项目</strong> 是分开的两步：先连接设备，再选择这台设备上的文件夹。一个项目可以组织同一台设备上的多个源文件夹；同名路径位于不同设备时，仍是不同的工作位置。</p>
+<hr/>
+<h2 id="scenarios">适合什么场景<span></span></h2>
+<ul>
+<li>项目代码和依赖只在远程 Linux 服务器上可用。</li>
+<li>需要使用远程机器上的 GPU、内网服务、数据库或专用工具链。</li>
+<li>在 Windows 上开发，但项目依赖 Linux 环境，希望直接在 WSL 里跑。</li>
+<li>想在本机 Docker 容器中隔离项目依赖，不污染本机环境。</li>
+<li>本机性能或系统环境不适合直接运行项目，但仍希望使用 ZCode Agent 完成开发、调试和验证。</li>
+</ul>
+<hr/>
+<h2 id="before-connecting">连接前准备<span></span></h2>
+<div><table><thead><tr><th>连接方式</th><th>连接目标与准备</th></tr></thead><tbody><tr><td><strong>SSH</strong></td><td>可通过 SSH 访问的 Linux 或 macOS 主机。准备主机、端口、用户名，以及密码或私钥；也可以从本机 SSH config 导入配置。</td></tr><tr><td><strong>WSL</strong></td><td>本机已安装的 WSL 发行版。入口只在 Windows 桌面端出现，可选择发行版和 Linux 用户。</td></tr><tr><td><strong>Docker</strong></td><td>本机 Docker 可访问，且目标容器正在运行。可从运行中的容器列表选择，也可以手动填写容器名或 ID。</td></tr></tbody></table></div>
+<p>远端支持 Linux 和 macOS 的 x64、arm64 架构，具体系统要求见下表。原生 Windows 远程主机不受支持，Windows 上的 Linux 环境请使用 WSL。目标环境还需要具备项目自身要求的依赖和工具链。</p>
+<div><table><thead><tr><th>远程主机系统</th><th>最低要求</th></tr></thead><tbody><tr><td>Ubuntu LTS</td><td>20.04 及以上</td></tr><tr><td>Debian</td><td>10 及以上</td></tr><tr><td>RHEL / CentOS</td><td>8 及以上</td></tr><tr><td>其他 Linux 发行版</td><td>glibc ≥ 2.28，内核 ≥ 4.18</td></tr><tr><td>macOS（Intel / Apple 芯片）</td><td>macOS 12 Monterey 及以上</td></tr><tr><td>原生 Windows、Windows Server</td><td>不支持，可改为连接 WSL</td></tr><tr><td>Alpine 等 musl 系统；32 位、ARMv7、RISC-V 等架构</td><td>不支持</td></tr></tbody></table></div>
+<p>CentOS 7、Ubuntu 18.04 的 glibc 低于 2.28，不在支持范围内。</p>
+<p>首次连接会准备远端服务和 Agent 运行环境，不需要事先在远端单独安装 Node.js。选择默认下载方式时，由本机负责下载和传输安装资源；这不代表远端执行模型请求、安装插件或运行项目时也不需要网络。</p>
+<hr/>
+<h2 id="open-remote-connection">先添加设备，再打开项目<span></span></h2>
+<p><strong>添加设备</strong>：打开 <strong>设置 → 远程设备</strong>，点击 <strong>新建连接</strong>。这里用于维护设备及连接方式，连接完成后回到设备管理，不会要求你立刻创建项目。</p>
+<p><strong>开始项目工作</strong>：点击左侧 <strong>项目</strong> 旁的 <strong>新项目</strong>，在 <strong>创建项目</strong> 窗口中先选 <strong>设备</strong>，再选 <strong>源文件夹</strong>。设备还没添加时，可以在 <strong>设备</strong> 下拉中点击 <strong>添加远程设备…</strong>，连接完成后会回到当前项目表单。</p>
+<div><div><div><div>添加设备（设置 → 远程设备）</div><ol><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"></path><path d="M15 8V2"></path><path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z"></path><path d="M9 8V2"></path></svg>新建连接</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>连接成功</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"></rect><rect width="20" height="8" x="2" y="14" rx="2" ry="2"></rect><line x1="6" x2="6.01" y1="6" y2="6"></line><line x1="6" x2="6.01" y1="18" y2="18"></line></svg>回到设备管理</span><span>不会马上让你建项目</span></div></li></ol></div><div><div>打开项目（侧栏 项目 → 新项目）</div><ol><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"></rect><rect width="20" height="8" x="2" y="14" rx="2" ry="2"></rect><line x1="6" x2="6.01" y1="6" y2="6"></line><line x1="6" x2="6.01" y1="18" y2="18"></line></svg>选择设备</span><span>还没添加时可在下拉里直接添加</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg>选择源文件夹</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>创建项目</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></li><li><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg>新建任务</span></div></li></ol></div></div></div>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/project-create-cn.webp" alt="创建项目表单：项目名为 demo-project，已选择在线的示例设备 dev-server 和 demo-project 源文件夹，显示添加到侧栏入口"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span><span></span><span>4</span></span></span></span></span>
+<p><span><b>1</b>选择设备</span><span><b>2</b>设备上已有项目：添加到侧栏</span><span><b>3</b>选择源文件夹</span><span><b>4</b>创建项目</span></p>
+<p>设备上已经有项目时，点击 <strong>这台设备上已有项目？添加到侧栏</strong>，选择已有项目即可，无需重复创建。<strong>设置 → 远程设备</strong> 中设备详情的 <strong>最近项目</strong> 也可以用来重新打开项目。</p>
+<hr/>
+<h2 id="ssh">使用 SSH 连接<span></span></h2>
+<ol>
+<li>在 <strong>新建连接</strong> 中选择 <strong>SSH</strong>。</li>
+<li>填写 <strong>主机</strong>、<strong>端口</strong> 和 <strong>用户名</strong>。端口默认为 <code>22</code>。也可以把 <code>developer@dev.example.com:2222</code> 这类连接信息直接粘贴到主机框，ZCode 会识别并拆分到各个字段。</li>
+<li>认证方式选择 <strong>密码</strong> 或 <strong>私钥</strong>。使用私钥时选择私钥文件，私钥有口令时再填写口令。</li>
+<li>本机已有 SSH 配置时，可以点击右上角的 <strong>从 SSH config 导入</strong>。选中 Host 后会填入相关字段；手动修改这些字段会解除与该 Host 的关联。</li>
+<li>按需展开 <strong>高级选项</strong> 选择资源下载方式，然后点击 <strong>添加并连接</strong>。从其他入口进入连接流程时，主按钮可能显示为 <strong>连接</strong>。</li>
+<li>首次安装或版本处理需要确认时，阅读提示后继续。设备连接成功后，再通过<a href="#open-remote-connection">项目入口</a>选择远端文件夹。</li>
+</ol>
+<div><div><span><span>填写 SSH 配置</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/ssh-cn.webp" alt="新建连接表单的 SSH 类型：主机与端口并排，下方是用户名、密码 / 私钥认证切换，展开高级选项后可选资源下载方式，底部为添加并连接"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span><span></span><span>4</span></span></span></span></span><span><span>从 SSH config 导入</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/ssh-alias-cn.webp" alt="从 SSH config 导入下拉：列出本机 SSH Host，每项显示别名和“用户名@地址:端口”，第一项为示例设备 dev-server（developer@dev-server.example.com:22）"/><span><span></span><span>5</span><span></span><span>6</span></span></span></span></span></div></div>
+<p><span><b>1</b>主机与端口</span><span><b>2</b>密码或私钥认证</span><span><b>3</b>高级选项中的资源下载方式</span><span><b>4</b>添加并连接</span><span><b>5</b>打开“从 SSH config 导入”</span><span><b>6</b>选择 Host 后预填配置</span></p>
+<div><table><thead><tr><th>资源下载方式</th><th>适用条件</th></tr></thead><tbody><tr><td><strong>本地下载后上传</strong>（默认）</td><td>由本机下载运行资源后传到目标环境。适合远端无法直接访问资源下载站点，或本机下载更稳定的情况。</td></tr><tr><td><strong>远端服务器下载</strong></td><td>目标主机直接下载资源。远端需要能访问 ZCode CDN，并具备下载、解压和校验工具。</td></tr></tbody></table></div>
+<p>ZCode 使用内置 SSH 客户端直接连接，SSH config 只用于预填字段；<code>ProxyJump</code>、<code>ProxyCommand</code> 等跳板配置不会生效。需要经跳板访问的主机，请先在本地建立端口转发（例如 <code>ssh -L</code>），再连接转发端口。</p>
+<hr/>
+<h2 id="wsl-docker">使用 WSL 或 Docker<span></span></h2>
+<h3 id="wsl">WSL<span></span></h3>
+<p>在 Windows 桌面端选择 <strong>WSL</strong>，再选择 <strong>发行版</strong> 和 <strong>Linux 用户</strong>。未指定时，按系统或发行版的默认配置连接。指定的用户必须已存在于该发行版中；文件归属和命令权限取决于这个用户。</p>
+<blockquote>
+<p><strong>日常开发优先使用普通用户。</strong> 以 root 创建的文件之后用普通用户可能无法修改，除非确有必要，不要以 root 连接。</p>
+</blockquote>
+<h3 id="docker">Docker<span></span></h3>
+<p>选择 <strong>Docker</strong> 后，可以在 <strong>选择运行中的容器</strong> 和 <strong>手动输入容器</strong> 之间切换。列表里没有目标容器时，先确认 Docker 正在运行、容器已经启动（可以在终端执行 <code>docker ps</code> 查看）；也可以直接填写容器名或 ID。进入项目后，文件路径来自容器内部。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/docker-cn.webp" alt="新建连接表单切到 Docker 类型并选择手动输入容器：容器输入框可填写容器名或 ID，底部为取消和添加并连接"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span><span></span><span>4</span></span></span></span></span>
+<p><span><b>1</b>连接类型切到 Docker</span><span><b>2</b>选择运行中的容器，或手动输入容器</span><span><b>3</b>填写容器名或容器 ID</span><span><b>4</b>添加并连接</span></p>
+<hr/>
+<h2 id="after-connected">选择文件夹与继续远程工作<span></span></h2>
+<p>项目表单中的 <strong>选择文件夹</strong> 浏览的是目标设备的文件系统，不是本机文件。可以输入路径后点击 <strong>跳转</strong>，通过 <code>..</code> 返回上级，或开启 <strong>显示隐藏目录</strong>。确认后目录会加入项目，再点击 <strong>创建项目</strong>。建议选择实际的项目目录，例如 <code>/home/developer/project</code>。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/folder-picker-cn.webp" alt="远端示例目录选择器：路径为 /home/developer/demo-project，显示跳转、显示隐藏目录、返回上级的 ..、取消和选择文件夹；实际目录为远端家目录下的 demo-project"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span><span></span><span>4</span></span></span></span></span>
+<p><span><b>1</b>输入路径后跳转</span><span><b>2</b>显示隐藏目录</span><span><b>3</b>返回上级</span><span><b>4</b>选择文件夹</span></p>
+<p>图中使用远端家目录下的空示例目录 <code>demo-project</code>（/home/developer/demo-project）；实际请选择自己的项目目录。</p>
+<p>打开项目后，可以读写文件、运行终端、查看 Git 变更，并让 ZCode Agent 执行任务。已有任务保留原来的工作目录；编辑项目的源文件夹不会自动搬移已有任务的数据。远端模型配置由桌面端管理并下发，项目代码和依赖仍保留在目标设备上。</p>
+<p><strong>本机离线时的行为</strong>：远端任务由远端服务执行。关闭 ZCode、本机休眠或断开连接后，远端服务上正在运行的任务可以继续，恢复连接后再查看结果。远端关机、容器停止，或停止 / 重启远端服务，会影响任务执行。</p>
+<hr/>
+<h2 id="connection-log">状态、连接日志与设备维护<span></span></h2>
+<p><strong>设置 → 远程设备</strong> 可以按设备名、地址或项目搜索；展开设备可查看版本、最近项目和最近日志。项目行也会显示对应的连接状态。设备已在线不代表项目已经准备好，打开项目时仍可能有短暂的连接过程。</p>
+<div><table><thead><tr><th>界面状态</th><th>如何处理</th></tr></thead><tbody><tr><td><strong>已连接</strong></td><td>可以打开项目、继续任务。</td></tr><tr><td><strong>连接中</strong> / <strong>更新中</strong></td><td>等待当前步骤完成；打开详情查看进度和日志。</td></tr><tr><td><strong>未连接</strong></td><td>点击连接，复用已有设备配置。</td></tr><tr><td><strong>需要处理</strong></td><td>按实际提示安装、更新远端、更新桌面端、补充凭据或确认设备身份；界面可能直接显示 <strong>需要安装</strong> 或 <strong>需要更新</strong>。</td></tr><tr><td><strong>连接失败</strong></td><td>查看错误原因，修正网络、认证或目标环境后重试。</td></tr></tbody></table></div>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/log-cn.webp" alt="已连接的远程设备详情：示例设备 dev-server（developer@dev-server.example.com:22）、0 个项目及展开的正常更新日志"/></span></span></span>
+<p>设备已连接；展开的最近日志显示更新正常完成。当前设备尚无项目。</p>
+<p>连接向导右上角的 <strong>收起</strong> 会保留当前流程，连接在后台继续，之后可以从进度入口恢复查看。普通连接流程中，关闭或取消会放弃本次连接；远端更新开始后，关闭等同于收起，更新不会因此中止。安装上传到 100% 后还可能继续解压、校验和启动，请等到实际连接成功。</p>
+<p>设备菜单中的操作含义不同：</p>
+<div><div><div><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/device-menu-cn.webp" alt="已连接设备的菜单：断开、重启远端服务、重新安装远端服务和停止远端服务；信息区显示示例主机名 dev-server、系统用户 developer 和示例设备 ID"/></span></div><div><div><table><thead><tr><th>操作</th><th>结果</th></tr></thead><tbody><tr><td><strong>断开</strong></td><td>断开本机连接；远端任务继续运行。</td></tr><tr><td><strong>重启远端服务</strong></td><td>重启目标设备上的服务并重新连接；会中断该设备上正在运行的任务，任务不会自动续跑。</td></tr><tr><td><strong>停止远端服务</strong></td><td>停止目标设备上的服务，并保持未连接；会中断正在运行的任务。</td></tr><tr><td><strong>重新安装远端服务</strong></td><td>按本机版本重新安装，保留项目和任务数据；执行前请查看界面上的任务影响说明。</td></tr><tr><td><strong>移除设备</strong></td><td>删除本机上这台设备的全部连接、凭据和项目记录，不影响远端服务与数据。</td></tr></tbody></table></div></div></div></div>
+<p>远端服务操作受设备状态和版本限制，以当前可用的菜单为准。需要反馈连接问题时，请使用失败详情或最近日志中的复制、下载、反馈入口，不要只截取“连接失败”四个字。</p>
+<p><strong>启动时自动重连</strong> 会在下次启动 ZCode 时重连最近 7 天内在线过的设备，与本次手动连接无关。如果不希望重启应用后自动连接，可以在远程设备页关闭这个选项。同一处的 <strong>隐藏项目行设备名</strong> 开启后，任务列表的项目行不再显示远程设备名，鼠标悬停时仍可查看。</p>
+<hr/>
+<h2 id="remote-sync">把本机配置推送到远端<span></span></h2>
+<p>远端的 ZCode Agent 读取的是目标设备自己的配置，本机安装的技能、MCP 服务器和插件等不会自动带过去。打开 <strong>设置 → 数据同步</strong>（位于 <strong>数据与统计</strong> 分组），找到目标设备并点击 <strong>同步配置</strong>；设备未连接时先连接。原有的项目菜单，以及技能、MCP、插件页面中的同步入口，也会进入同一套同步界面。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/sync-menu-cn.webp" alt="数据同步设置中的已连接示例设备 dev-server（SSH · developer@dev-server.example.com:22），显示上次同步时间和同步配置按钮"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span></span></span></span></span>
+<p><span><b>1</b>设备名与连接方式</span><span><b>2</b>已连接及上次同步时间</span><span><b>3</b>同步配置</span></p>
+<p>同步界面打开时先显示 <strong>概览</strong>，比较本机与远端每一类的数量和差异，点击分类可查看具体条目。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/sync-overview-cn.webp" alt="数据同步界面的概览：左侧是概览、模型提供商、子智能体、插件、MCP 服务器、技能、命令、钩子，右侧逐类对比本机和远端数量，模型提供商显示自动同步，底部为关闭和推送全部；顶部显示目标为示例设备 dev-server"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span><span></span><span>4</span><span></span><span>5</span></span></span></span></span>
+<p><span><b>1</b>左侧分类导航</span><span><b>2</b>目标设备，推送前先核对</span><span><b>3</b>每类在本机和远端的数量</span><span><b>4</b>变更数，点击进入该分类</span><span><b>5</b>推送全部</span></p>
+<p>可以手动推送的用户级内容共六类：<strong>子智能体</strong>、<strong>插件</strong>、<strong>MCP 服务器</strong>、<strong>技能</strong>、<strong>命令</strong> 和 <strong>钩子</strong>。<strong>模型提供商</strong> 由本机自动下发，不参与勾选或 <strong>推送全部</strong>；在设备上打开项目后开始自动同步，失败时可以在对应分类查看原因并重试。</p>
+<div><table><thead><tr><th>条目状态</th><th>默认选择与结果</th></tr></thead><tbody><tr><td><strong>推送</strong></td><td>远端缺少该项，默认勾选，推送后新增。</td></tr><tr><td><strong>更新</strong></td><td>本机版本较新，默认勾选，用本机内容更新远端。</td></tr><tr><td><strong>差异</strong></td><td>内容不同或远端版本较新，默认不勾选；主动勾选后可以用本机内容覆盖。</td></tr><tr><td><strong>已同步</strong></td><td>两端一致，不需要重复推送。</td></tr><tr><td><strong>不可同步</strong></td><td>不能勾选，按条目说明处理。</td></tr></tbody></table></div>
+<div><div><span><span>勾选要推送的技能</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/skill-select-cn.webp" alt="技能同步选择界面：仅勾选纯文本示例技能 remote-docs-demo-20261104，状态为推送，底部显示将同步 1 项；列表中还有未勾选的示例技能 api-docs 和 code-review，目标为示例设备 dev-server"/><span><span></span><span>1</span><span></span><span>2</span><span></span><span>3</span></span></span></span></span><span><span>查看推送结果</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261104-remote-dark/skill-success-cn.webp" alt="示例技能 remote-docs-demo-20261104 同步后的状态为已同步，底部没有待同步项；目标为示例设备 dev-server"/><span><span></span><span>4</span><span></span><span>5</span></span></span></span></span></div></div>
+<p><span><b>1</b>勾选要推送的技能</span><span><b>2</b>状态标签：推送表示远端缺少</span><span><b>3</b>推送技能</span><span><b>4</b>推送后变为已同步</span><span><b>5</b>示例技能不再计入待同步项</span></p>
+<p>可以只推送某一个分类，也可以在概览中点击 <strong>推送全部</strong>，处理所有已勾选的内容。远端独有的条目不会因为本次推送被删除；部分失败时会逐项给出原因。推送期间不要断开设备；同步窗口可以最小化，同步会继续进行，点击进度入口即可恢复窗口查看结果。</p>
+<p>使用时请注意：</p>
+<ul>
+<li>当前方向只有 <strong>本机 → 远端</strong>，不包含从远端拉取、会话同步或记忆同步。</li>
+<li>MCP 的环境变量和请求头可能包含密钥，只向可信设备推送。</li>
+<li>同步不会替远端安装运行依赖，远端仍需具备相应的命令和环境。</li>
+<li>为确保新推送的技能、MCP、插件和钩子生效，推送后新建任务最稳妥；已有任务不会全部自动刷新这些内容。</li>
+<li>直接编辑远端配置时，先检查设置页的作用范围，确认是 <strong>本机 · 用户</strong> 还是 <strong>目标设备 · 用户 / 项目</strong>，避免改到另一台设备。</li>
+</ul>
+<p>SSH、WSL 和 Docker 设备都支持这些同步操作。</p>
+<hr/>
+<h2 id="faq">常见问题<span></span></h2>
+<h3 id="remote-download">什么时候选择“远端服务器下载”？<span></span></h3>
+<p>当远端服务器访问 ZCode CDN 更快，或者本机上传到远端很慢时，可以选择 <strong>远端服务器下载</strong>。远端需要具备 <code>curl</code> 或 <code>wget</code>、<code>tar</code>，以及 <code>sha256sum</code>、<code>shasum</code> 或 <code>openssl</code> 中的校验工具。远端无法访问资源下载站点时，使用默认的 <strong>本地下载后上传</strong>。</p>
+<h3 id="remote-proxy">远程连接会走设置里的 HTTP 代理吗？<span></span></h3>
+<p>不会。SSH 连接和 Web 远程控制通道都不经过设置中的 HTTP 代理，代理只覆盖模型、MCP 等出网请求——完整范围见 <a href="/help/docs/install#proxy">HTTP 代理的作用范围</a>。远端服务器自身需要代理时，请在远端 shell 环境中自行配置。</p>
+<h3 id="connection-failure">连接失败时应该看哪里？<span></span></h3>
+<p>先看出错阶段下方的错误提示和连接日志最后一条 <code>ERROR</code>。常见原因包括 SSH 主机不可达、端口错误、用户名或密码错误、私钥口令错误、远端缺少下载 / 解压工具、Docker 容器未运行。需要反馈时，使用失败详情或最近日志中的复制、下载、反馈入口。</p>
+<h3 id="remote-control-create-connection">手机 Remote Control 能新建远程连接吗？<span></span></h3>
+<p>不能。新增 SSH、WSL、Docker 连接和管理远端服务都在桌面端完成。手机可以在桌面端已接入的设备上创建项目、选择目录，详见 <a href="/help/docs/remote-control">Remote Control</a>。</p>
+<hr/>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/remote-control"><div><h4>Remote Control</h4></div><p>在手机浏览器中登录同一账号，查看并操作电脑上的 ZCode 任务。</p></a><a href="/help/docs/ADE-tools"><div><h4>智能体开发环境工具</h4></div><p>了解任务、文件、终端、浏览器上下文和 Review 面板如何在一个开发环境里协作。</p></a></div>

@@ -1,0 +1,216 @@
+<div><span>帮助</span></div><h1 id="qa">常见问题解答 (Q&amp;A)<span></span></h1>
+<p>这里汇总了大家问得最多的问题：新模型 GLM-5.4、套餐与费用、登录连接、上下文，以及安装和环境排查。先在下面按主题找到问题，点击直接跳到答案。</p>
+<nav><div>按主题查找</div><div><section><a href="#glm-54"><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg></span><b>新模型 GLM-5.4</b><span>5</span></a><ol><li><a href="#glm54-plans"><span>1</span><span>哪些套餐能用</span></a></li><li><a href="#glm54-quota"><span>2</span><span>“1.5 倍额度”是什么意思</span></a></li><li><a href="#glm54-switch"><span>3</span><span>怎么切换，列表里没有怎么办</span></a></li><li><a href="#glm54-thinking"><span>4</span><span>思考时间长、额度用得快</span></a></li><li><a href="#glm54-flash"><span>5</span><span>有没有 Flash，GLM-5.3 还能用吗</span></a></li></ol></section><section><a href="#product"><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path><path d="M12 18V6"></path></svg></span><b>产品与费用</b><span>2</span></a><ol><li><a href="#product-positioning"><span>6</span><span>ZCode 的产品定位</span></a></li><li><a href="#is-it-free"><span>7</span><span>ZCode 免费吗</span></a></li></ol></section><section><a href="#login-connect"><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle></svg></span><b>登录与连接</b><span>6</span></a><ol><li><a href="#unified-login"><span>8</span><span>登录页没有 BigModel 选项</span></a></li><li><a href="#login-failed"><span>9</span><span>提示“登录失败，请重试”</span></a></li><li><a href="#loading-issue"><span>10</span><span>Connect 之后一直 Loading</span></a></li><li><a href="#start-plan-suspended"><span>11</span><span>体验套餐被暂停（405 / 3012）</span></a></li><li><a href="#re-config"><span>12</span><span>终端配好了 GLM，还要再配吗</span></a></li><li><a href="#glm-endpoints-faq"><span>13</span><span>三类 API 端点的区别</span></a></li></ol></section><section><a href="#context"><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg></span><b>上下文与压缩</b><span>2</span></a><ol><li><a href="#context-window"><span>14</span><span>上下文容量显示偏小</span></a></li><li><a href="#auto-compact"><span>15</span><span>远没用满就自动压缩</span></a></li></ol></section><section><a href="#features"><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"></path><path d="m7 16.5-4.74-2.85"></path><path d="m7 16.5 5-3"></path><path d="M7 16.5v5.17"></path><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"></path><path d="m17 16.5-5-3"></path><path d="m17 16.5 4.74-2.85"></path><path d="M17 16.5v5.17"></path><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"></path><path d="M12 8 7.26 5.15"></path><path d="m12 8 4.74-2.85"></path><path d="M12 13.5V8"></path></svg></span><b>功能与扩展</b><span>6</span></a><ol><li><a href="#mention-folder"><span>16</span><span>把整个文件夹作为上下文</span></a></li><li><a href="#subagent-model"><span>17</span><span>子智能体没用指定的模型</span></a></li><li><a href="#skills-empty"><span>18</span><span>技能列表是空的</span></a></li><li><a href="#workflow-on-demand"><span>19</span><span>必须输入 /workflow 才运行工作流</span></a></li><li><a href="#mcp-tool-search"><span>20</span><span>MCP 多了额度消耗快、报 1210</span></a></li><li><a href="#image-watermark"><span>21</span><span>生成的图片带水印</span></a></li></ol></section><section><a href="#install-env"><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg></span><b>安装、更新与环境</b><span>7</span></a><ol><li><a href="#app-version"><span>22</span><span>查看版本号、尽早收到新版本</span></a></li><li><a href="#network-drive"><span>23</span><span>项目在网络盘上，会话卡住</span></a></li><li><a href="#remote-update"><span>24</span><span>SSH 远程更新很慢</span></a></li><li><a href="#linux-wsl-faq"><span>25</span><span>Linux / WSL 启动、登录、输入法</span></a></li><li><a href="#migrate-config"><span>26</span><span>换电脑要复制哪些配置</span></a></li><li><a href="#exec-dir"><span>27</span><span>exec 目录能删吗</span></a></li><li><a href="#config-mode-renamed"><span>28</span><span>config.json 的 mode 不生效</span></a></li></ol></section></div></nav>
+<hr/>
+<h2 id="glm-54">新模型 GLM-5.4<span></span></h2>
+<div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg>GLM-5.4 速览</div><dl><div><dt>上下文窗口</dt><dd><b>1M</b><span>约 96.6 万时自动压缩</span></dd></div><div><dt>思考强度</dt><dd><b>3 档</b><span>低 / 高 / 最高，默认最高</span></dd></div><div><dt>GLM Coding Plan</dt><dd><b>全档位</b><span>Lite / Pro / Max / 团队版</span></dd></div><div><dt>可消耗 token</dt><dd><b>1.5×</b><span>同样额度下，相比 GLM-5.3</span></dd></div></dl><p>目前没有 GLM-5.4 Flash；GLM-5.3 照常可用，不会被自动换成 5.4。</p></div>
+<h3 id="glm54-plans">1. GLM-5.4 哪些套餐能用？<span></span></h3>
+<p>GLM-5.4 已向 <strong>GLM Coding Plan 全部用户</strong>开放，Lite、Pro、Max 和团队版都能用。它不是 ZCode 独占的模型，其他支持 Coding Plan 的编码工具也可以切换使用。</p>
+<ul>
+<li><strong>体验套餐</strong>：新用户的体验套餐同样带 GLM-5.4 额度，见 <a href="/help/docs/configuration#bigmodel-trial">连接模型 → 体验套餐</a>。</li>
+<li><strong>历史版本 V1 套餐</strong>：也可以使用 GLM-5.4，原有权益不变，但不参与下一条说的 1.5 倍额度。</li>
+</ul>
+<h3 id="glm54-quota">2. 公告里的“1.5 倍额度”是什么意思？ZCode 原来额外的 1.5 倍还有吗？<span></span></h3>
+<ul>
+<li><strong>1.5 倍</strong>：同样的套餐额度，使用 GLM-5.4 时可以消耗的 token 量是 GLM-5.3 的 1.5 倍。适用于现行的 GLM Coding Plan 和团队版，历史版本 V1 套餐不在范围内。</li>
+<li><strong>ZCode 额外的 1.5 倍</strong>：这是之前的限时活动，已经结束。现在 ZCode 和其他支持 Coding Plan 的工具享受相同的额度，客户端里原来的 1.5 倍标记也不再显示。</li>
+</ul>
+<h3 id="glm54-switch">3. 怎么切换到 GLM-5.4？模型列表里没有怎么办？<span></span></h3>
+<p>点击输入框右下角的模型名，在模型列表里选择 <strong>GLM-5.4</strong>。列表里还没有的话，按顺序试：</p>
+<ol>
+<li>把 ZCode 更新到最新版。</li>
+<li>打开 <strong>设置 → 模型设置</strong>，点击右上角的 <strong>刷新</strong>。</li>
+</ol>
+<p>在其他工具里通过 Coding Plan 使用时，模型名填 <code>glm-5.4</code>；Claude Code 里填 <code>glm-5.4[1m]</code>。</p>
+<h3 id="glm54-thinking">4. GLM-5.4 思考时间长、额度用得快，怎么办？<span></span></h3>
+<p>GLM-5.4 默认使用最高的思考强度，每一步都会想得比较充分。简单问答、明确的小修改可以调低一档：点击输入框右下角的模型名，在底部的 <strong>思考强度</strong> 滑杆上调整，或者按 <code>Ctrl + T</code>（macOS 为 <code>Control + T</code>）循环切换。</p>
+<p>档位越低，响应越快，消耗的 token 通常也越少。遇到架构设计、疑难 Bug、长任务时再切回最高档。各档位的说明见 <a href="/help/docs/agents#thought-level">推理强度</a>。</p>
+<h3 id="glm54-flash">5. 有 GLM-5.4 Flash 吗？GLM-5.3 还能用吗？<span></span></h3>
+<p>目前<strong>没有</strong> GLM-5.4 Flash。</p>
+<p>GLM-5.3 和 GLM-5.3-Flash 照常可用，也不会被自动换成 GLM-5.4：在模型选择器里选哪个，就用哪个。</p>
+<hr/>
+<h2 id="product">产品与费用<span></span></h2>
+<h3 id="product-positioning">6. ZCode 的产品定位是什么？<span></span></h3>
+<p>ZCode 是一个全新的智能体开发环境（Agentic Development Environment，ADE），与传统 IDE 不同，ZCode 不以手动编写代码为核心，而是让 AI Agent 成为开发的主角——您只需用自然语言描述需求，Agent 即可驱动从编码、调试到预览的完整开发流程。</p>
+<ul>
+<li><strong>ADE 平台</strong>：围绕自研 ZCode Agent 内置文件管理、终端、Git 提交及实时浏览器预览，通过自然语言指令驱动 ZCode Agent 完成全生命周期开发任务。</li>
+<li><strong>全上下文感知</strong>：ZCode Agent 能够深入理解项目结构、文件内容以及 UI 视觉元素，无需记忆复杂的命令行参数。</li>
+<li><strong>当前重点</strong>：围绕自研 ZCode Agent 强化长任务执行和稳定性，把工作区、工具、模型、权限和 Review 串成连续的开发流程。</li>
+</ul>
+<h3 id="is-it-free">7. ZCode 免费吗？<span></span></h3>
+<p><strong>ZCode 工具本身完全免费</strong>。但作为开发者，您需要准备自己的 API Key 或模型服务套餐。目前支持以下接入方式：</p>
+<ul>
+<li><strong>智谱系列</strong>：GLM Coding Plan 编程套餐（全部档位都能用 GLM-5.4，见 <a href="#glm54-plans">GLM-5.4 哪些套餐能用</a>）、智谱开放平台模型资源包/充值余额、智谱 Z.ai。</li>
+<li><strong>模型服务</strong>：ZCode Agent 可使用已接入的模型服务和套餐。</li>
+<li><strong>企业模型通道</strong>：团队统一维护、供 ZCode Agent 稳定调用的模型通道。</li>
+<li><strong>自托管服务</strong>：团队批准的私有化模型服务或专有网络模型资源。</li>
+</ul>
+<hr/>
+<h2 id="login-connect">登录与连接<span></span></h2>
+<h3 id="unified-login">8. 登录页没有 BigModel 选项了，怎么登录？套餐还在吗？<span></span></h3>
+<p>ZCode 统一使用 Z.ai 账号登录，登录页提供“浏览器授权登录”和“使用 API key”两个入口，没有单独的 BigModel 登录入口。</p>
+<ul>
+<li><strong>国内用户（含原 BigModel 用户）</strong>：在中文界面点击“浏览器授权登录”，会打开 Z.ai 中国区（zchat.z.ai）。使用与 BigModel 账号相同的手机号登录，原 BigModel 账号下的套餐与权益会自动关联，无需再单独登录 BigModel。</li>
+<li><strong>进了英文站怎么回来</strong>：登录区域由 ZCode 的界面语言决定，英文界面会进入 Z.ai 全球站。回到登录页，点击同一位置的 <strong>切换到中国</strong> 链接，界面会切回中文，再点击“浏览器授权登录”即可。</li>
+<li><strong>国内和海外都有订阅</strong>：同一时间只能登录一个身份，不支持两个账号同时在线。当前使用哪个套餐，在 <strong>设置 → 模型设置</strong> 中选择连接方式；要换成另一个区域的账号，需要退出登录，在登录页切换区域后重新登录。</li>
+<li><strong>暂时收不到验证码</strong>：可以先在登录页点击“使用 API key”，选择 BigModel 或 Z.ai，填入对应平台的 API Key 即可开始使用（BigModel 的 API Key 在 <a href="https://bigmodel.cn/apikey/platform">bigmodel.cn/apikey/platform</a> 获取）。</li>
+<li><strong>新账号登录后，体验套餐显示“需要登录”或体验模型不可用</strong>：这是 3.18.0 和 3.18.1 的已知问题，升级到 3.18.2 或更高版本即可，无需重新登录。</li>
+<li><strong>使用付费插件时报错 3706，提示没有 Z.ai 账号</strong>：请使用与 BigModel 账号相同的手机号登录 zchat.z.ai 并绑定套餐权益，再回到 ZCode 新建会话重试。</li>
+</ul>
+<h3 id="login-failed">9. 点击登录后提示“登录失败，请重试”？<span></span></h3>
+<p>各种登录失败原因在界面上都显示为这一句，请按顺序排查：</p>
+<ol>
+<li>
+<p><strong>网络</strong>：在这台电脑的浏览器中打开 <a href="https://zcode.z.ai">zcode.z.ai</a>，确认可以正常访问。</p>
+</li>
+<li>
+<p><strong>系统时间</strong>：开启系统的自动校时。本机时间偏快（约 5 分钟以上）会导致登录失败。</p>
+</li>
+<li>
+<p><strong>Windows 提示 <code>System credential storage is unavailable</code></strong>：打开系统的“凭据管理器”，清理不再使用的旧凭据后重试。</p>
+</li>
+<li>
+<p><strong>Windows 缺少 VC++ 运行库</strong>：在开始菜单搜索 PowerShell，打开后粘贴下面这一行并回车。结果为 <code>False</code> 说明电脑缺少微软 VC++ 运行库，请下载安装 <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Microsoft Visual C++ Redistributable (x64)</a>；安装时提示“已安装另一个版本”的话，到系统“设置 → 应用”中找到 Microsoft Visual C++ Redistributable (x64)，点击“修改 → 修复”。完成后完全退出 ZCode（包括右下角托盘图标），再重新打开登录。</p>
+<pre><code>Test-Path &quot;$env:windir\System32\vcruntime140.dll&quot;
+</code></pre>
+</li>
+<li>
+<p><strong>修改过“数据存储路径”后无法登录</strong>，或 <strong>Linux（含 WSL）没有系统钥匙串、一直登录失败</strong>：升级到 3.18.2 或更高版本。</p>
+</li>
+<li>
+<p><strong>浏览器没有弹出</strong>：在登录等待界面点击 <strong>浏览器没打开？</strong> → <strong>复制登录链接</strong>，粘贴到浏览器中打开。</p>
+</li>
+<li>
+<p><strong>重启电脑</strong>后再试一次。</p>
+</li>
+</ol>
+<p>如果以上方法都无效，可以在登录页点击“使用 API key”并跳过输入，先进入主界面，在 ZCode 内提交问题反馈并附上日志，同时注明操作系统和 ZCode 版本。其他反馈方式见 <a href="/help/docs/feedback">用户反馈渠道</a>。</p>
+<h3 id="loading-issue">10. Connect 之后一直 Loading？<span></span></h3>
+<p>如果模型服务连接一直处于 Loading，请优先检查：</p>
+<ol>
+<li><strong>网络环境</strong>：确保当前网络可以访问对应模型服务。</li>
+<li><strong>账号权限</strong>：确保登录账号或 API Key 拥有可用额度和模型访问权限。</li>
+<li><strong>系统时间</strong>：开启系统的自动校时。本机时间不准时，连接套餐可能一直处于加载中。</li>
+</ol>
+<h3 id="start-plan-suspended">11. 体验套餐提示账号被暂停（405 / 3012），或者收不到每晚的领取提醒？<span></span></h3>
+<p>体验套餐（Start Plan）只能在官方 ZCode 客户端里使用。把体验套餐的额度转接到其他工具，或者使用修改过的 ZCode 客户端，体验套餐会被暂停：调用时报 <code>Your account has been suspended for misusing the Start Plan</code>（405 / 3012），也收不到每晚的领取提醒。</p>
+<ul>
+<li>暂停<strong>只针对体验套餐</strong>，不影响你购买的 GLM Coding Plan。</li>
+<li>停止在其他工具里使用后，可以带上报错截图 <a href="/help/docs/feedback">提交反馈</a>，申请人工核实。</li>
+</ul>
+<h3 id="re-config">12. 我的终端已配置好 GLM API，还需要在 ZCode 重新配置吗？<span></span></h3>
+<p><strong>需要</strong>。终端环境变量和 ZCode 桌面端的模型配置是两套独立入口，配置不会自动同步。您可以选择以下任一方式：</p>
+<ul>
+<li><strong>快速连接</strong>：在登录页点击“浏览器授权登录”登录 ZCode（国内用户使用与 BigModel 账号相同的手机号），若账户内有可用套餐将自动连接。</li>
+<li><strong>手动管理</strong>：通过模型选择器底部的“管理模型”进入 <strong>模型设置</strong>，手动添加 Base URL 和 API Key。</li>
+</ul>
+<h3 id="glm-endpoints-faq">13. GLM Coding Plan、Anthropic 端点、OpenAI 通用端点有什么区别？<span></span></h3>
+<p>BigModel（国内）与 Z.ai（海外）在 <strong>API Key</strong> 模式下提供 <strong>三类端点</strong>（详见 <a href="/help/docs/configuration#glm-endpoints">连接模型 → BigModel / Z.ai API 端点说明</a>）：</p>
+<div><table><thead><tr><th>端点</th><th>典型地址（BigModel）</th><th>何时使用</th></tr></thead><tbody><tr><td><strong>Coding Plan 专用</strong></td><td><code>https://open.bigmodel.cn/api/coding/paas/v4</code></td><td>已购 <strong>GLM Coding Plan</strong>，用 API Key 接入 Coding 场景</td></tr><tr><td><strong>OpenAI 通用</strong></td><td><code>https://open.bigmodel.cn/api/paas/v4</code></td><td>开放平台<strong>模型资源包 / 充值余额</strong>，走 OpenAI 兼容协议</td></tr><tr><td><strong>Anthropic</strong></td><td><code>https://open.bigmodel.cn/api/anthropic</code></td><td>已购 <strong>GLM Coding Plan</strong>，用 Anthropic 协议接入（ZCode 内置的 Coding Plan 模板即使用此地址）；资源包 / 余额场景不要用这个地址</td></tr></tbody></table></div>
+<p><strong>常见误区：</strong></p>
+<ul>
+<li>买了 <strong>Coding Plan</strong>，却把 OpenAI 地址填成通用端点 <code>/api/paas/v4</code> → 无法正常消耗编程套餐额度。</li>
+<li>只有<strong>资源包 / 余额</strong>，却填了 Coding 端点 <code>/api/coding/paas/v4</code> → Coding 端点仅限 Coding 场景，不适用于通用 API。</li>
+<li>通过 <strong>“编程套餐”账号授权</strong>（非 API Key）连接时，无需手动填端点，ZCode 会自动路由。</li>
+</ul>
+<p>海外 <strong>Z.ai</strong> 请将地址中的域名替换为 <code>api.z.ai</code>，路径规则相同。</p>
+<hr/>
+<h2 id="context">上下文与压缩<span></span></h2>
+<h3 id="context-window">14. 上下文容量显示得比模型实际窗口小？自定义模型的窗口怎么填？<span></span></h3>
+<p>每个模型条目都带一个 <strong>上下文窗口</strong> 值，ZCode 按这个值计算容量，规则如下：</p>
+<ul>
+<li>匹配到内置规则的模型，窗口值由智能配置自动填好。</li>
+<li><strong>没有匹配到内置规则的模型（例如自定义供应商里新加的模型），默认按 1M（1000000）计算。</strong> 模型实际窗口更小时，请改成实际值。</li>
+<li>你填写的数值优先于推荐值。</li>
+</ul>
+<p><strong>GLM-5.4 的上下文窗口是 1M。</strong> 如果它显示的容量明显偏小，先把 ZCode 更新到最新版，在 <strong>设置 → 模型设置</strong> 里点 <strong>刷新</strong>；也可以按下面的方法手动改成 <code>1000000</code>。</p>
+<p>修改入口在 <strong>设置 → 模型设置</strong>：在模型列表里点击该模型右侧的 <strong>编辑</strong> 图标，在“编辑模型配置”弹窗里修改 <strong>上下文窗口</strong>。自定义供应商、预置项和套餐内置模型都可以修改，详见 <a href="/help/docs/configuration#context-window">连接模型 → 上下文窗口的修改规则</a>。</p>
+<p>会话显示的容量取自该会话<strong>当前所选模型</strong>的窗口，所以同一个项目里不同会话显示不同容量是正常的——旧会话沿用它当时用的模型。</p>
+<h3 id="auto-compact">15. 为什么远没用满就开始“自动压缩”？<span></span></h3>
+<p>自动压缩不是等窗口用满才触发，而是提前留出输出空间和安全缓冲：</p>
+<p><strong>触发点 = 上下文窗口 − 输出预留（至多 21000）− 约 13000 的安全缓冲</strong></p>
+<ul>
+<li>输出预留取“最大输出 Token”与 21000 中的较小值，所以通常合计固定扣掉约 <strong>3.4 万 token</strong>。</li>
+<li>换算下来：128K 窗口约在 <strong>9.4 万</strong> token 触发（约 73%），200K 约在 16.6 万，1M 约在 96.6 万。窗口越小，触发点占比越低，属正常现象。</li>
+<li>触发判定的计数包含本轮工具结果的实时估算，会略高于输入框上方显示的水位——所以有时看起来&quot;没到线&quot;就压缩了。</li>
+</ul>
+<p>如果填写的窗口值和模型实际窗口不一致（见上一条），压缩时机也会跟着偏移——先把窗口值填对，再看压缩时机。自动压缩目前没有可配置的开关或阈值。</p>
+<p><strong>用第三方中转服务时频繁压缩</strong>：ZCode 根据模型接口<strong>返回的 token 用量</strong>判断是否压缩。有些中转或代理服务返回的用量偏大，ZCode 会误以为上下文快满了，于是反复压缩。可以先换官方端点对比；确认是中转返回的用量有问题后，请联系服务方处理。</p>
+<p>压缩时使用的是当前对话正在用的模型。</p>
+<hr/>
+<h2 id="features">功能与扩展<span></span></h2>
+<h3 id="mention-folder">16. 怎么把整个文件夹作为上下文交给 ZCode Agent？<span></span></h3>
+<p>有两种方式，都可以。</p>
+<p><strong>用 <code>@</code> 直接选</strong>：输入框中的 <code>@</code> 选择器会同时列出文件和文件夹，也可以选择技能和智能体。输入 <code>@</code> 后继续输入名称筛选，用方向键在候选项之间循环选择即可。</p>
+<p><strong>拖拽进输入框</strong>：</p>
+<ul>
+<li>从 ZCode 左侧文件树中拖拽文件夹到输入框。</li>
+<li>从 Finder、资源管理器等系统文件管理器中拖拽文件夹到输入框。</li>
+</ul>
+<p>无论哪种方式，ZCode 都会把该文件夹作为上下文引用，ZCode Agent 可以围绕目录结构和其中的文件继续分析或执行任务。</p>
+<h3 id="subagent-model">17. 子智能体没有用我指定的模型？<span></span></h3>
+<p>分两种情况：</p>
+<ul>
+<li><strong>内置的 <code>general-purpose</code> 和 <code>Explore</code></strong>：可以在设置里分别为它们指定模型；<strong>不指定时继承父会话的主模型</strong>——这是设计行为。想让它们固定用某个模型，就在设置里配上持久覆盖，清空即恢复继承。</li>
+<li><strong>自定义 / 工作区 / 插件子智能体</strong>：仍以各自 Markdown 文件里的 <code>model</code> 字段为准。</li>
+</ul>
+<p>所以“派出去的子智能体跟着主会话的模型跑”在没有配置覆盖时是预期结果，不是故障。</p>
+<h3 id="skills-empty">18. 技能列表是空的，全局技能不显示？<span></span></h3>
+<p>先确认技能文件放对了位置：</p>
+<ul>
+<li><strong>用户级（全局）</strong>：<code>~/.zcode/skills/&lt;技能名&gt;/SKILL.md</code></li>
+<li><strong>工作区级</strong>：<code>&lt;工作区&gt;/.zcode/skills/&lt;技能名&gt;/SKILL.md</code></li>
+</ul>
+<p>目录为空时，列表里自然不会有全局技能。确认目录里确实有技能后，再按这三步排查：</p>
+<ol>
+<li>在 <strong>设置 → 技能</strong> 里按来源查看，确认没有被搜索框或来源筛选挡住。</li>
+<li>新建或导入的技能需要点 <strong>刷新</strong> 才会出现。</li>
+<li>检查每项右侧的启用开关是否处于开启状态。</li>
+</ol>
+<p>完整的目录结构与导入方式见 <a href="/help/docs/skill">Skill</a>。</p>
+<h3 id="workflow-on-demand">19. ZCode Agent 不主动用动态工作流，必须输入 <code>/workflow</code>？<span></span></h3>
+<p>看一下 <strong>设置 → 行为与工具 → 动态工作流</strong> 选的是哪一项：</p>
+<ul>
+<li><strong>通过命令启用</strong>：只有输入 <code>/workflow</code> 时才会运行新的工作流。</li>
+<li><strong>始终开启</strong>：除了 <code>/workflow</code>，ZCode Agent 也会在任务需要时主动运行工作流。</li>
+</ul>
+<p>修改对新建或恢复的会话生效，详见 <a href="/help/docs/workflow#enable">开启动态工作流</a>。</p>
+<h3 id="mcp-tool-search">20. 装了很多 MCP 后额度消耗很快，或者工具调用报 1210？<span></span></h3>
+<ul>
+<li><strong>额度消耗快</strong>：MCP 工具越多，每次请求附带的工具目录就越长。打开 <strong>设置 → 行为与工具 → 工具搜索</strong>，选择 <strong>自动</strong>，让 ZCode 按需加载工具；自动模式遇到问题时，可以改选 <strong>本地</strong>。设置对新建会话和应用重启后恢复的会话生效。</li>
+<li><strong>报 1210</strong>：一个常见原因是某个第三方 MCP 的工具定义不符合规范。先停用最近添加的第三方 MCP，在当前任务里发送 <code>/reload</code> 重新加载（见 <a href="/help/docs/commands#reload">重新加载当前任务</a>），再逐个排查。</li>
+</ul>
+<h3 id="image-watermark">21. 生成的图片带水印，能去掉吗？<span></span></h3>
+<p>不能。国内服务生成的图片按合规要求带有“由 Z.ai 生成”的可见水印和 AIGC 标识，目前不提供关闭选项。</p>
+<hr/>
+<h2 id="install-env">安装、更新与环境<span></span></h2>
+<h3 id="app-version">22. 在哪里查看 ZCode 的版本号？怎么尽早收到新版本？<span></span></h3>
+<p>点击界面右上角的 <strong>帮助</strong> 图标（问号形状）→ <strong>关于 ZCode</strong>；macOS 也可以从菜单栏 <strong>ZCode → 关于 ZCode</strong> 打开。弹窗里会显示当前版本，检查更新时的提示也会带版本号。设置页里目前没有版本信息入口。</p>
+<p>新版本会分批推送，所以可能出现客户端已经提示更新、官网下载页还是上一版的情况，直接在客户端里更新即可。想更早收到新版本，可以在 <strong>设置 → 常规</strong> 打开 <strong>接受提前收到预览版更新</strong>；同一页的 <strong>自动下载并安装更新</strong> 可以省去手动下载。</p>
+<h3 id="network-drive">23. 项目放在网络盘或 NAS 上，新建会话、发消息一直卡住？<span></span></h3>
+<p>旧版本在网络共享目录（SMB 共享、NAS、映射的网络盘）上无法稳定监听文件变化，新建会话或发送消息可能卡住，最后超时失败。请先把 ZCode 升级到最新版。</p>
+<p>项目很大时，网络盘上的读写仍然比本地慢，建议把工作目录放在本地磁盘。</p>
+<h3 id="remote-update">24. SSH 远程开发时，每次更新服务器上的 ZCode 都很慢？<span></span></h3>
+<p>远端更新有两种方式，可以在连接或更新时选择：</p>
+<ul>
+<li><strong>本地下载后上传</strong>：用本机网络下载，再上传到服务器，速度受本机网速和上传带宽限制。</li>
+<li><strong>远端服务器下载</strong>：由服务器直接下载，省掉上传这一步。服务器需要能访问 ZCode CDN，并具备下载、解压和校验工具。</li>
+</ul>
+<p>服务器访问外网更快时，选第二种通常更省时间，详见 <a href="/help/docs/remote-development#remote-download">什么时候选择“远端服务器下载”</a>。</p>
+<h3 id="linux-wsl-faq">25. Linux / WSL 下无法启动、登录后没有回到 ZCode、中文输入法用不了？<span></span></h3>
+<p>Linux 桌面和 Windows WSLg 环境下，这三类问题最常见，多数可以按下面的思路快速定位：</p>
+<ul>
+<li><strong>AppImage 无法启动</strong>：多数是缺少 <code>libfuse2</code>（Ubuntu / Debian 执行 <code>sudo apt install libfuse2</code>）；点击图标无反应时先从终端启动一次看报错；GPU 相关报错可加 <code>--disable-gpu</code> 等软件渲染参数。</li>
+<li><strong>浏览器登录完成但没有回到 ZCode</strong>：通常是系统没有正确关联 <code>zcode://</code> 打开方式，常见诱因包括用 <code>sudo</code> 启动、AppImage 登录前后被移动，或 deb 与 AppImage 混装。用 <code>xdg-mime query default x-scheme-handler/zcode</code> 检查，并将 AppImage 放在固定路径后重新启动。</li>
+<li><strong>只能输入英文 / 输入法失效</strong>：和当前会话的 IBus / Fcitx5 环境变量有关，从已配置好输入法环境的 shell 启动 ZCode 即可；WSLg 下首个中文字符不显示是已知兼容性问题，可先输入一个占位字符再删除。</li>
+</ul>
+<p>每一步的完整命令、启动脚本示例，以及反馈问题时需要收集的诊断信息，见 <a href="/help/docs/linux-wsl">Linux / WSL 排查指南</a>。</p>
+<h3 id="migrate-config">26. 换电脑，要复制哪些配置文件？<span></span></h3>
+<p>把这几处复制到新机器的相同位置，即可带走绝大部分配置：</p>
+<div><table><thead><tr><th>路径</th><th>带走什么</th></tr></thead><tbody><tr><td><code>~/.zcode/cli/config.json</code></td><td>MCP 服务、权限默认值、插件与技能开关、Hooks 等 ZCode Agent 配置</td></tr><tr><td><code>~/.zcode/v2/provider_config.json</code></td><td>模型供应商配置（含 API Key、Base URL、模型列表）</td></tr><tr><td><code>~/.zcode/AGENTS.md</code></td><td>全局规则</td></tr><tr><td><code>~/.zcode/agents/</code>、<code>~/.zcode/skills/</code>、<code>~/.zcode/commands/</code></td><td>自定义子智能体、技能、命令</td></tr></tbody></table></div>
+<p>项目级配置（<code>&lt;项目&gt;/.zcode/</code> 目录）跟着仓库走，不用单独复制。</p>
+<p><strong>不要复制</strong>这两个文件：<code>~/.zcode/v2/credentials.json</code>（登录凭据按设备加密，换机后无法解密，直接在新机器重新登录即可）和 <code>~/.zcode/v2/telemetry-state.json</code>（含设备标识，不应在两台机器间共用）。会话历史、日志等运行数据也不建议搬运。</p>
+<h3 id="exec-dir">27. <code>~/.zcode/cli/exec</code> 目录占了很多空间，能删吗？<span></span></h3>
+<p><strong>能删。</strong> 这个目录存放的是历史会话中终端命令的输出记录，目前不会自动清理，长期使用会越积越大。在 ZCode 完全退出、且没有后台命令在跑的情况下，可以整个删除——ZCode 会在需要时自动重建。删除的代价只是历史任务里的命令输出无法再回看，不影响任何配置和会话记录。</p>
+<h3 id="config-mode-renamed">28. 手工维护的 config.json 里 <code>mode</code> 字段不生效了？<span></span></h3>
+<p>子智能体相关配置的键名已从 <code>mode</code> 更名为 <code>subagent</code>，属于破坏性变更：旧键不再被读取，也不会自动迁移。如果你直接编辑过 <code>~/.zcode/</code> 下的 config.json 或用脚本生成配置，请把 <code>mode</code> 键改为 <code>subagent</code>。通过设置界面修改的配置不受影响。</p>

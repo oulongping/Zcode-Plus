@@ -1,0 +1,116 @@
+<div><span>核心功能</span></div><h1 id="mcp-services">MCP<span></span></h1>
+<p>MCP（Model Context Protocol）可以把文件系统、浏览器、记忆、数据库、联网搜索等外部能力接入 ZCode Agent。配置好常用的 MCP 服务器后，ZCode Agent 在多步骤任务中可以直接调用这些工具。</p>
+<p><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-mcp/mcp-cn.webp" alt="MCP 服务器设置页：mini-game 工作区下的三个服务器，两个已信任、一个待信任"/></span></p>
+<p><span><b>1</b>切换作用域</span><span><b>2</b>导入、刷新与新建</span><span><b>3</b>信任或撤销信任</span><span><b>4</b>启用或停用</span></p>
+<blockquote>
+<p><strong>入口</strong>：打开 <strong>设置 → MCP 服务器</strong>。</p>
+</blockquote>
+<hr/>
+<h2 id="how-it-works">三种接入方式<span></span></h2>
+<p>一个 MCP 服务器可以是本机启动的命令、远程的服务地址，或者插件自带的服务。连接成功后，它提供的工具会出现在会话里，ZCode Agent 按需调用。</p>
+<div><div><div><div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg>ZCode Agent</span></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"></path></svg>当前会话可用的工具</div><div><code>memory · create_entities</code></div><div><code>figma · get_design_context</code></div><div><code>image_search · search</code></div></div><div>服务器连上后，它的工具出现在会话里</div></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2"></path><path d="M11 13h4"></path><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect></svg>本地命令 · stdio</span><span>在运行项目的设备上启动一个进程</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>密钥、路径用环境变量传入</span></div></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg>远程服务 · HTTP / SSE</span><span>连接服务地址</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>请求头鉴权；没配时走浏览器 OAuth 授权</span></div></div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"></path><path d="M15 8V2"></path><path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z"></path><path d="M9 8V2"></path></svg>插件提供</span><span>随插件启用或停用，不单独配置</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>官方服务需要登录 ZCode 和 Coding Plan</span></div></div></div></div><div><span>生效范围</span><span><b>用户</b>所有项目可用</span><span><b>工作区</b>先在本机信任才会连接</span><span><b>改动后</b>新会话生效；已打开的任务发 /reload</span></div></div></div>
+<p>本地命令适合文件系统、记忆、数据库客户端这类需要访问本机资源的工具；远程服务适合 Figma、搜索等在线服务；插件提供的服务器不用自己配置，装好插件就能用。</p>
+<hr/>
+<h2 id="official-server-mcp">官方 Server MCP<span></span></h2>
+<p>官方 Server MCP 通过 ZCode 官方插件接入，为 ZCode Agent 提供搜图、金融数据查询等服务。调用使用当前登录账号的身份；无需另填这些数据服务的 API Key。可用工具以当前会话实际加载的内容为准。</p>
+<div><table><thead><tr><th>官方插件 / 服务</th><th>用途</th><th>获取方式</th></tr></thead><tbody><tr><td><strong>搜图</strong>（<code>image_search</code>）</td><td>为文档、演示文稿、海报和网页查找插图与参考配图</td><td>预置，默认启用</td></tr><tr><td><strong>同花顺</strong></td><td>查询股票、海外股票、指数、基金和债券数据</td><td>安装并启用插件</td></tr><tr><td><strong>Wind 万得</strong></td><td>查询股票、海外股票、指数、基金、债券、宏观经济和公告研报数据</td><td>安装并启用插件</td></tr><tr><td><strong>天眼查</strong></td><td>查询企业信息</td><td>安装并启用插件</td></tr><tr><td><strong>金融聚合搜索</strong></td><td>检索 SEC EDGAR 文件及财经网页、新闻</td><td>安装并启用插件</td></tr></tbody></table></div>
+<p>在 <strong>设置 → 插件</strong> 中安装或启用所需插件，再到 <strong>设置 → MCP 服务器</strong> 查看连接状态。服务器按所属插件分组，例如 <strong>搜图</strong>、<strong>同花顺</strong> 和 <strong>Wind 万得</strong>；启用或停用请使用插件页的开关。</p>
+<p>使用前请登录 ZCode，并确认账号拥有相应服务权益。上表四个金融数据插件要求付费套餐，具体可用范围以账号权益为准。服务能显示或连接成功，不代表当前账号有调用额度；没有相应权益或当天额度用完时，ZCode 会显示提示。</p>
+<p>打开 <strong>设置 → 使用统计</strong>，在对应套餐中查看 <strong>ZCode MCP</strong> 的剩余额度和下次重置时间。<strong>ZCode MCP</strong> 展示 ZCode 预置插件 MCP 的每日合计额度，额度按日恢复，具体数值以端内显示为准。更多说明见 <a href="/help/docs/usage-stats#coding-plan">使用统计</a>。</p>
+<hr/>
+<h2 id="manage">管理 MCP 服务器<span></span></h2>
+<p>页面顶部可切换作用域：<strong>用户</strong> 作用域下的服务器对所有项目生效；在 <strong>工作区</strong> 中选择某个项目后，可查看并管理该项目专属的服务器。列表每次只显示当前作用域的服务器，按来源分组：</p>
+<ul>
+<li><strong>已安装</strong>：你新建或导入的服务器。<strong>用户</strong> 作用域下每行显示名称和启动方式（本地命令或远程地址）；工作区作用域下只显示名称和类型，并标出信任状态，右侧提供 <strong>信任</strong> 或 <strong>撤销信任</strong> 按钮，详见 <a href="#workspace-trust">工作区 MCP 需要先信任</a>。左侧的状态点表示连接状态，右侧开关用于启用或停用。连接失败时，行内会显示失败原因和 <strong>处理建议</strong>。点击某一行可进入编辑页，删除入口也位于编辑页中。</li>
+<li><strong>插件提供的服务器</strong>：按所属插件分组展示，随插件一同启用或停用，请在 <a href="/help/docs/plugin#manage">插件管理</a> 中操作。</li>
+</ul>
+<p>可通过搜索框查找服务器；<strong>…</strong> 菜单中提供 <strong>导入</strong>，旁边的刷新按钮会重新读取配置和连接状态。</p>
+<p>新建、导入、启用或停用服务器后，新建的会话会直接使用新配置（工作区作用域的服务器还需先信任）；已经打开的任务不会自动加载变化，在该任务的输入框发送 <code>/reload</code> 即可重新连接 MCP 服务器并加载其工具，对话历史保留，详见 <a href="/help/docs/commands#reload">重新加载当前任务</a>。</p>
+<hr/>
+<h2 id="create-mcp">新建 MCP 服务器<span></span></h2>
+<p>点击 <strong>新建</strong>，选择 <strong>表单</strong> 或 <strong>JSON</strong> 方式填写，完成后点击 <strong>保存</strong>。</p>
+<div><div><span><span>本地命令 · stdio</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-mcp/new-stdio-cn.webp" alt="新建 MCP 服务器表单，类型为 stdio：名称、作用域、超时时间、协议版本、命令、参数与环境变量"/></span></span></span><span><span>远程服务 · HTTP</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-mcp/new-http-cn.webp" alt="新建 MCP 服务器表单，类型为 HTTP：URL 与请求头"/></span></span></span></div></div>
+<div><table><thead><tr><th>字段</th><th>说明</th></tr></thead><tbody><tr><td><strong>名称</strong></td><td>服务器名称，例如 <code>memory</code>。保存后不可修改</td></tr><tr><td><strong>作用域</strong></td><td>保存到 <strong>用户</strong>（所有项目可用）或某个 <strong>工作区</strong>（仅该项目可用）。保存后不可修改</td></tr><tr><td><strong>类型</strong></td><td><strong>stdio（本地命令）</strong>：在本机启动一个进程；<strong>HTTP</strong> / <strong>SSE（Server-Sent Events）</strong>：连接远程服务</td></tr><tr><td><strong>超时时间 MS</strong></td><td>等待服务器响应的超时时间（毫秒）</td></tr><tr><td><strong>协议版本</strong></td><td>默认 <strong>自动（推荐）</strong>；连接旧版服务器时可选 <strong>兼容旧版</strong></td></tr><tr><td><strong>命令</strong> / <strong>参数（空格分隔）</strong></td><td>stdio 类型填写，例如命令 <code>npx</code>、参数 <code>-y @modelcontextprotocol/server-memory</code>，参数以空格分隔</td></tr><tr><td><strong>URL</strong></td><td>HTTP / SSE 类型填写服务地址</td></tr><tr><td><strong>环境变量（可选）</strong> / <strong>请求头（可选）</strong></td><td>以 JSON 填写。本地服务的密钥、路径等通过环境变量传入；远程服务的鉴权信息（如 <code>Authorization</code>）通过请求头传入</td></tr></tbody></table></div>
+<p>如果已有现成的 JSON 配置，切换到 <strong>JSON</strong> 页签粘贴到 <strong>完整配置</strong> 中即可，支持 <code>{&quot;server-name&quot;: {...}}</code> 和 <code>{&quot;mcpServers&quot;: {...}}</code> 两种结构，每次添加一个服务器。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-mcp/new-json-cn.webp" alt="新建 MCP 服务器的 JSON 页签：在完整配置中粘贴 mcpServers 结构的配置"/></span></span></span>
+<h3 id="oauth">需要 OAuth 授权的远程服务<span></span></h3>
+<p>部分远程 MCP 服务（例如 Figma 官方 MCP）不使用固定密钥，而是要求在浏览器中授权。对于 HTTP / SSE 类型的服务器，如果没有配置 <code>Authorization</code> 请求头，ZCode 会自动按 OAuth 流程连接：</p>
+<ul>
+<li>需要授权时，对应的服务器行会出现 <strong>打开授权</strong> 按钮。点击后在系统浏览器中完成授权，ZCode 会自动重连并加载其工具；ZCode 不会自行弹出浏览器窗口。</li>
+<li>插件提供的远程服务同样适用，行内会提示“打开授权后即可完成该插件 MCP 服务器连接”。</li>
+<li>新建会话时如果授权未完成，只有这一个服务器会被标记为连接失败，不影响整个会话。更换服务地址或授权范围后，需要重新授权。</li>
+</ul>
+<hr/>
+<h2 id="import-from-external-agent">从外部 Agent 导入<span></span></h2>
+<p>如果已在其他 AI 编程工具中配置过 MCP 服务器，可直接导入 ZCode。在 <strong>…</strong> 菜单中选择 <strong>导入</strong>（列表为空时也可直接点击 <strong>导入</strong>），ZCode 会扫描本机外部 Agent 的配置文件：</p>
+<div><span><span>MCP 服务器页 · 在 … 菜单中选择导入</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-mcp/more-menu-cn.webp" alt="MCP 服务器页“已安装”右侧的 … 菜单，菜单中为导入"/></span></span></span><span><span>导入窗口 · 勾选服务器并选择导入位置</span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261019-mcp/import-cn.webp" alt="导入外部 Agent MCP 服务器窗口：项目来源下扫描到 Claude Code 的 3 个服务器"/></span></span></span></div>
+<div><table><thead><tr><th>来源</th><th>全局配置</th><th>项目配置</th></tr></thead><tbody><tr><td>Claude Code</td><td><code>~/.claude/settings.json</code></td><td><code>.claude/settings.json</code>、<code>.mcp.json</code></td></tr><tr><td>Codex CLI</td><td><code>~/.codex/config.toml</code></td><td><code>.codex/config.toml</code></td></tr><tr><td>OpenCode</td><td><code>~/.config/opencode/opencode.json</code></td><td><code>.opencode/opencode.json</code></td></tr><tr><td>通用 <code>.agents</code></td><td><code>~/.agents/mcp.json</code></td><td><code>.agents/mcp.json</code></td></tr></tbody></table></div>
+<p>此外还支持 OpenClaw、Qwen Code、Qoder、Trae、Kiro、Roo Code、CodeBuddy 等工具。在导入窗口中可以：</p>
+<ul>
+<li>在右上角切换扫描 <strong>全局</strong> 或 <strong>项目</strong> 中的配置，或点击重新扫描。</li>
+<li>勾选需要的服务器，或使用 <strong>全选</strong>；与已有服务器同名的会被跳过。</li>
+<li>通过底部按钮选择 <strong>导入到全局</strong> 或 <strong>导入到项目</strong>。</li>
+</ul>
+<p>导入的服务器会复制到对应作用域的 ZCode 配置中并默认启用，原工具的配置文件不会被修改。</p>
+<hr/>
+<h2 id="config-files">配置文件<span></span></h2>
+<p>设置页之外，也可以直接编辑配置文件来批量管理服务器：</p>
+<div><table><thead><tr><th>作用域</th><th>文件路径</th><th>配置键</th></tr></thead><tbody><tr><td><strong>用户</strong></td><td><code>~/.zcode/cli/config.json</code></td><td><code>mcp.servers</code></td></tr><tr><td><strong>工作区</strong></td><td><code>&lt;项目目录&gt;/.zcode/config.json</code></td><td><code>mcp.servers</code></td></tr><tr><td>用户 · <code>.agents</code> 兼容</td><td><code>~/.agents/mcp.json</code></td><td><code>mcpServers</code></td></tr><tr><td>工作区 · <code>.agents</code> 兼容</td><td><code>&lt;项目目录&gt;/.agents/mcp.json</code></td><td><code>mcpServers</code></td></tr></tbody></table></div>
+<blockquote>
+<p>用户级配置位于 <code>.zcode/cli/</code> 目录下，工作区级配置直接位于 <code>.zcode/</code> 目录下，两者文件名相同但层级不同。</p>
+</blockquote>
+<p>ZCode 配置中的 MCP 部分形如：</p>
+<pre><code>{
+  &quot;mcp&quot;: {
+    &quot;servers&quot;: {
+      &quot;memory&quot;: {
+        &quot;command&quot;: &quot;npx&quot;,
+        &quot;args&quot;: [&quot;-y&quot;, &quot;@modelcontextprotocol/server-memory&quot;],
+        &quot;env&quot;: {}
+      }
+    }
+  }
+}
+</code></pre>
+<p><code>.agents/mcp.json</code> 使用通用的 <code>{&quot;mcpServers&quot;: {...}}</code> 结构，便于与其他支持 <code>.agents</code> 目录约定的工具共享配置。</p>
+<h3 id="load-order">读取规则<span></span></h3>
+<div><div><div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"></path><path d="M20.054 15.987H3.946"></path></svg><span>用户级</span></div><ul><li><span></span><span><code>~/.zcode/cli/config.json</code> 的 <code>mcp.servers</code></span></li><li><span></span><span>兼容 <code>~/.agents/mcp.json</code></span></li></ul><div>所有项目可用</div></div><div><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg><span>工作区级</span></div><ul><li><span></span><span><code>&lt;项目目录&gt;/.zcode/config.json</code> 的 <code>mcp.servers</code></span></li><li><span></span><span>兼容 <code>&lt;项目目录&gt;/.agents/mcp.json</code></span></li></ul><div>同名服务器以这里为准</div></div></div><div><span>同一作用域里，<code>.zcode</code> 只要有服务器，<code>.agents/mcp.json</code> 就整体忽略；设置页新建和编辑都写入 <code>.zcode</code></span></div></div></div>
+<ol>
+<li><strong>同一作用域内 <code>.zcode</code> 优先</strong>：只要 <code>.zcode</code> 配置中有任何 MCP 服务器，同作用域的 <code>.agents/mcp.json</code> 会被整体忽略，不做合并。</li>
+<li><strong>同名服务器以工作区为准</strong>：工作区与用户配置中存在同名服务器时，使用工作区的配置。</li>
+<li><strong>启用状态写在配置中</strong>：停用某个服务器时，ZCode 会在其配置中写入 <code>&quot;enabled&quot;: false</code>，未设置时视为启用。</li>
+<li><strong>新建与编辑写入 <code>.zcode</code></strong>：在设置页新建、编辑或删除的服务器，都会写入对应作用域的 <code>.zcode</code> 配置；来自 <code>.agents</code> 的服务器只能启用或停用，不能在设置页编辑。</li>
+</ol>
+<blockquote>
+<p><strong>提示</strong>：如果你在 <code>.agents/mcp.json</code> 中维护了一批服务器，又在设置页新建了服务器，原 <code>.agents</code> 中的服务器会因 <code>.zcode</code> 优先而整体失效。此时请把 <code>.agents</code> 中的配置合并到 <code>.zcode</code> 配置中。</p>
+</blockquote>
+<h3 id="workspace-trust">工作区 MCP 需要先信任<span></span></h3>
+<p>MCP 服务器可以执行命令、读写文件、访问网络，因此写在项目配置中的 MCP 服务器不会自动连接：每个服务器都需要你在本机确认信任后才会连接，包括你自己在设置页新建或导入到工作区作用域的服务器。<strong>用户</strong> 作用域的服务器和插件提供的服务器不需要这一步。</p>
+<ul>
+<li><strong>信任</strong>：在 <strong>设置 → MCP 服务器</strong> 中切换到对应项目，未信任的服务器显示“当前声明待信任”。点击该行的 <strong>信任</strong>，确认窗口会列出配置文件路径和服务器配置，核对后点击 <strong>信任</strong>。</li>
+<li><strong>撤销信任</strong>：已信任的服务器显示“当前声明已信任”，点击 <strong>撤销信任</strong> 即可撤回。</li>
+<li><strong>生效时机</strong>：信任不会启用 MCP，启用或停用仍由行内开关控制。已有会话沿用原授权，信任变更在新建或重启会话时生效。</li>
+<li><strong>配置变化后需重新信任</strong>：信任对应的是当前这份配置。服务器的配置被修改后（例如拉取了他人提交的改动），需要重新信任。</li>
+</ul>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-mcp/trust-dialog-cn-v2.webp" alt="信任工作区 MCP 确认窗：说明文字、服务器的 JSON 配置，以及取消与信任按钮"/></span></span></span>
+<p><span>示例配置中省略了工作目录一行</span></p>
+<p>项目中有待信任的服务器时，输入框工具栏会出现 <strong>待信任的工作区 MCP</strong> 图标。点击后可选择 <strong>去审核</strong>，直接打开该项目的 MCP 服务器设置；也可以选择 <strong>忽略</strong>，继续对话。</p>
+<span><span><span><img src="/help/docs/assets/content/docs/v2/screenshots/20261116-mcp/composer-pending-cn.webp" alt="输入框工具栏的 MCP 图标上方弹出提示：1 个工作区 MCP 待信任，右侧为忽略与去审核"/></span></span></span>
+<p>团队可以把 MCP 配置提交进仓库，成员拉取后各自信任即可使用。信任来源不明的仓库中的服务器前，请先在确认窗口中核对其命令、参数和地址。</p>
+<hr/>
+<h2 id="troubleshooting">连接失败怎么处理<span></span></h2>
+<p>服务器连接失败时，列表里对应行的状态点变红，并显示失败原因和 <strong>处理建议</strong>。常见原因和处理方法：</p>
+<div><div><h4>MCP 进程启动失败 / MCP 运行环境不可用</h4><div><p>在运行该 MCP 的设备上检查启动命令、工作目录、脚本路径和执行权限，确认所需运行时（如 Node.js、Python）已安装且 ZCode 能找到。Python 依赖需安装到该命令实际使用的解释器或虚拟环境里。</p></div></div><div><h4>MCP 配置无效</h4><div><p>检查配置中的命令、参数、地址和环境变量，修正后点击刷新。</p></div></div><div><h4>无法连接到 MCP 服务器 / 连接超时</h4><div><p>确认服务正在运行，检查运行 MCP 的设备能否访问服务地址，核对代理、VPN、防火墙和端口。启动较慢的服务可以调大 <strong>超时时间 MS</strong>。</p></div></div><div><h4>MCP 协议协商失败</h4><div><p>服务器版本可能较旧。编辑该服务器，把 <strong>协议版本</strong> 切换为 <strong>兼容旧版</strong>；同时检查本地命令的标准输出里是否混入了普通日志。</p></div></div><div><h4>已连接，但获取工具列表失败 / 连接意外断开</h4><div><p>查看服务器日志，确认进程没有退出、依赖完整，并且能正常返回工具列表，然后刷新状态。</p></div></div><div><h4>MCP 授权未完成或已超时</h4><div><p>点击该行的 <strong>打开授权</strong>，在浏览器完成授权后回到 ZCode 刷新。详见 <a href="#oauth">需要 OAuth 授权的远程服务</a>。</p></div></div><div><h4>当前未登录 / 当前账号没有 Coding Plan</h4><div><p>官方服务需要登录 ZCode，并且账号有有效的 Coding Plan。登录后在 <strong>设置 → 模型设置</strong> 核对当前的 Coding Plan 及所选团队或项目，再刷新状态。</p></div></div><div><h4>MCP 请求过于频繁 / 服务暂时不可用</h4><div><p>暂停连续重试，稍后再刷新。持续失败时，把错误详情和其中的请求 ID（如有）反馈给服务提供方。</p></div></div></div>
+<p>工作区作用域的服务器如果一直没有连接，先确认它已经 <a href="#workspace-trust">信任</a>；已打开的任务需要发送 <code>/reload</code> 才会加载新的连接。</p>
+<hr/>
+<h2 id="recommended">推荐配置<span></span></h2>
+<p>以下智谱官方 MCP 服务适合与 ZCode Agent 搭配使用，点击可查看完整说明与配置方法：</p>
+<ul>
+<li><a href="https://docs.bigmodel.cn/cn/coding-plan/mcp/vision-mcp-server"><code>zai-mcp-server</code></a>：视觉理解，分析图片、截图和界面信息。</li>
+<li><a href="https://docs.bigmodel.cn/cn/coding-plan/mcp/search-mcp-server"><code>web-search-prime</code></a>：联网搜索，获取最新资料和外部信息。</li>
+<li><a href="https://docs.bigmodel.cn/cn/coding-plan/mcp/reader-mcp-server"><code>web-reader</code></a>：网页读取，解析网页正文、结构和关键信息。</li>
+</ul>
+<p>这些服务通常需要配置智谱 API Key。团队使用时，建议在 <strong>用户</strong> 作用域配置通用服务，再按项目需要在 <strong>工作区</strong> 作用域补充专用服务。</p>
+<hr/>
+<h2 id="next-steps">下一步<span></span></h2>
+<div><a href="/help/docs/plugin"><div><h4>Plugin</h4></div><p>浏览、安装并管理 ZCode 插件，插件可以附带 MCP 服务器。</p></a><a href="/help/docs/skill"><div><h4>Skill</h4></div><p>将可复用的工作方法沉淀为技能。</p></a><a href="/help/docs/commands"><div><h4>Command</h4></div><p>将常用提示词保存为命令，在输入框中通过 / 快速调用。</p></a></div>
