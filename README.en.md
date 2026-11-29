@@ -219,9 +219,14 @@ Review the diff under `scripts/local-account-service/help-docs/` and commit it. 
 
 See [private deployment](docs/private-deployment.md) for production setup, reverse proxy, MinIO, TLS, and database initialization. Build and launch scripts live in `scripts/deploy/`. All available environment variables and defaults are listed in [.env.example](.env.example).
 
-## Syncing upstream updates
+## Branch model and syncing upstream
 
-The repository is maintained as a GitHub fork: `origin` points at the fork `oulongping/Zcode-Plus`, `upstream` points at `zai-org/ZCode`, and `ghfast` mirrors upstream. If a fresh clone lacks the upstream remote, add it first:
+The repository is a GitHub fork of [ZCode](https://github.com/zai-org/ZCode):
+
+- `main`: mirror of `zai-org/ZCode`'s `main`; no private commits.
+- `release/<version>`: private release branch based on the matching upstream version; currently `release/4.0.0`.
+
+`origin` points at the fork `oulongping/Zcode-Plus`, `upstream` points at `zai-org/ZCode`, and `ghfast` mirrors upstream. If a fresh clone lacks the upstream remote, add it first:
 
 ```bash
 git remote add upstream https://github.com/zai-org/ZCode.git
@@ -233,14 +238,19 @@ After upstream updates:
 pnpm sync:upstream
 ```
 
-The script checks the current branch and worktree, fetches upstream `main` and tags, merges them into local `main`, and pushes to `origin`. Useful flags:
+The script checks the worktree, fetches upstream `main` and tags, fast-forwards local `main`, and pushes it to `origin`. It only allows fast-forwards and never merges upstream commits into a release branch. Useful flags:
 
-- `--no-push`: fetch and merge only
+- `--no-push`: fetch and update local `main` without pushing
 - `--remote ghfast`: fetch through the mirror
-- `--branch main`: choose the local branch to sync
-- `--upstream-branch main`: choose the upstream branch; defaults to `--branch`
 
-On merge conflicts the script stops and lists the conflicted files. Resolve them, run `git add` and `git commit`, then rerun the script.
+To update the private branch:
+
+```bash
+git switch release/4.0.0
+git merge main
+```
+
+When a new upstream version is released, create `release/<new-version>` from the updated `main`, then merge the previous release branch to carry the private commits forward.
 
 ## Configuration
 

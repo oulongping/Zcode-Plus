@@ -40,9 +40,14 @@ Zcode-Plus 基于 [ZCode](https://github.com/zai-org/ZCode) 构建，以 GitHub 
 
 后续版本按此表继续追加。Zcode-Plus 在对应 ZCode 版本之上增加私有化能力，CLI 命令、`ZCODE_*` 环境变量和 `@zcode/*` 包名保持不变。
 
-## 同步上游更新
+## 分支模型与同步上游
 
-仓库以 GitHub fork 方式维护：`origin` 指向 fork `oulongping/Zcode-Plus`，`upstream` 指向 `zai-org/ZCode`，`ghfast` 是上游镜像。首次克隆后如缺少上游 remote，执行：
+仓库是 [zai-org/ZCode](https://github.com/zai-org/ZCode) 的 GitHub fork：
+
+- `main`：官方镜像，始终与 `zai-org/ZCode` 的 `main` 一致，不承载私有化提交。
+- `release/<版本>`：私有化发行分支，基于对应官方版本；当前为 `release/4.0.0`。
+
+remote：`origin` 指向 fork `oulongping/Zcode-Plus`，`upstream` 指向 `zai-org/ZCode`，`ghfast` 是上游镜像。首次克隆后如缺少上游 remote，执行：
 
 ```bash
 git remote add upstream https://github.com/zai-org/ZCode.git
@@ -54,14 +59,19 @@ git remote add upstream https://github.com/zai-org/ZCode.git
 pnpm sync:upstream
 ```
 
-脚本会检查当前分支和工作区、fetch 上游 `main` 与标签、merge 到本地 `main`，再推送到 `origin`。常用参数：
+脚本会检查工作区、fetch 上游 `main` 与标签，把本地 `main` 快进到上游并推送到 `origin`；只允许快进，不会把官方提交合并进 release 分支。常用参数：
 
-- `--no-push`：只 fetch + merge，不推送
+- `--no-push`：只 fetch 并更新本地 `main`，不推送
 - `--remote ghfast`：通过镜像拉取上游
-- `--branch main`：指定本地同步分支
-- `--upstream-branch main`：指定上游分支，默认与 `--branch` 相同
 
-遇到合并冲突时脚本会停止并列出冲突文件；解决后执行 `git add`、`git commit`，再重新运行脚本。
+更新私有化分支时：
+
+```bash
+git switch release/4.0.0
+git merge main
+```
+
+新版本发布后，从更新后的 `main` 创建 `release/<新版本>`，再合并上一个 release 分支以带入私有化提交。
 
 ## 初始化
 
