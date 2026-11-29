@@ -141,6 +141,21 @@ See the [UI Plugin guide](UI_PLUGIN.en.md) for the Excalidraw workflow, supporte
 
 A self-hosted local account service lets Desktop, Web, and the CLI share internal accounts, model gateway, plugin marketplace, client updates, and feedback without relying on the official account service or official plugin marketplace.
 
+### Dependencies
+
+A private deployment bundles the account service, admin console, model gateway, internal plugin marketplace, and client update service. In addition to the repository's Node.js **24.14.0** and pnpm **10.33.2**, it relies on the following external dependencies:
+
+| Dependency                               | Required                                                         | Purpose and notes                                                                                                                                                                                                                                                     |
+| ---------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PostgreSQL 16                            | Required                                                         | Accounts, roles, organizations, model providers and quotas, feedback metadata, usage, and audit records; the account service migrates the schema on startup.                                                                                                          |
+| Object storage (MinIO / S3-compatible)   | Required for attachments, plugin packages, and client installers | Feedback attachments, internal plugin zips, and client installers share one bucket. Only the account service accesses it server-side; clients use proxy routes. Without it, text feedback still works, while attachment uploads and package downloads return 503/502. |
+| Reverse proxy and TLS certificates       | Required for Web; optional when shipping desktop installers only | Web assets use relative paths and the account service does not provide CORS, so one origin must serve `/api`, `/gateway`, `/ws`, and other paths through a reverse proxy; the admin console and authorize page use HTTPS.                                             |
+| Upstream model provider                  | Required to use Agent capabilities                               | Configure providers, upstream URLs, and keys in the admin console; the account service gateway enforces authentication, quotas, and usage accounting.                                                                                                                 |
+| Feedback notification webhook (optional) | Optional                                                         | Feishu / WeCom group bot or a generic JSON webhook for new feedback and status changes.                                                                                                                                                                               |
+| Internal static file service (optional)  | Optional                                                         | Plugin packages, preinstalled tools, or installers can also live on an existing static service or object storage; the account service only proxies or returns links.                                                                                                  |
+
+Configure object storage with `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET`, and `MINIO_REGION`. Defaults are for local development only; replace credentials in production. See [private deployment](docs/private-deployment.md) for ports, data persistence, backup, and full deployment steps.
+
 ### Local development
 
 Prerequisites: PostgreSQL 16 and the Node.js / pnpm versions required by the repository.
