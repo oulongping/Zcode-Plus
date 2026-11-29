@@ -90,3 +90,4 @@ packages/desktop/build/generated/
 **/tsup.config.bundled_*.mjs
 # HTML 分享/预览工具生成的产物目录
 .trae-html-share-packages/
+config/private/build-defaults.json
