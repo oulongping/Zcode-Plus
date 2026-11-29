@@ -1,12 +1,11 @@
 # Zcode-Plus
 
 <div align="center">
-  <img src="public/logo/icons/1024x1024.png" alt="Zcode-Plus" width="128" height="128" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo/zcode-mark-dark.svg" />
+    <img src="public/logo/zcode-mark.svg" alt="Zcode-Plus" width="118" height="100" />
+  </picture>
 </div>
-<p align="center">
-  <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=47ag983c-8fcb-4d6d-814b-5395193a712c&amp;qr_code=true">Feishu community</a> ·
-  <a href="https://discord.gg/z9aBcQXZQ3">Discord</a>
-</p>
 <p align="center">
   <a href="README.md">简体中文</a> | English
 </p>
