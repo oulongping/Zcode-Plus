@@ -1,7 +1,7 @@
-# ZCode
+# Zcode-Plus
 
 <div align="center">
-  <img src="public/logo/icons/1024x1024.png" alt="ZCode" width="128" height="128" />
+  <img src="public/logo/icons/1024x1024.png" alt="Zcode-Plus" width="128" height="128" />
 </div>
 <p align="center">
   <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=47ag983c-8fcb-4d6d-814b-5395193a712c&amp;qr_code=true">Feishu community</a> ·
@@ -11,10 +11,13 @@
   <a href="README.md">简体中文</a> | English
 </p>
 
-ZCode is an AI coding workspace with desktop, browser, and terminal interfaces. This repository contains the clients, backend services, shared UI, and Agent CLI and runtime source code.
+Zcode-Plus is an AI coding workspace with desktop, browser, and terminal interfaces. This repository contains the clients, backend services, shared UI, and Agent CLI and runtime source code. It supports private deployment through a self-hosted local account service.
+
+The product name is now Zcode-Plus; the CLI command, environment variables, and package scope keep the existing `zcode`, `ZCODE_*`, and `@zcode/*` naming.
 
 ## Updates
 
+- **2026-11-29**: Renamed the product to Zcode-Plus and added private deployment, the local account service, and the internal plugin marketplace.
 - **2026-11-23**: Updated to ZCode v4.0.0.
 - 2026-11-12: Updated to ZCode v3.18.2.
 - 2026-11-12: Updated to ZCode v3.18.1.
@@ -84,9 +87,9 @@ ZCODE_SERVER_WORKSPACE=/path/to/project pnpm dev:web
 
 This starts both the Web development server (default: `http://localhost:5173`) and the backend (default: `http://localhost:3030`). Open the Web development server in your browser. `/ws` and general `/api` requests are proxied to the local backend; `/api/v1/oauth/token` is proxied separately to the configured product service.
 
-After changing Agent source code, run `pnpm --filter @zcode/cli... build` and restart the service. To validate the complete distribution, extract and run it as described under Packaging → ZCode CLI distribution below.
+After changing Agent source code, run `pnpm --filter @zcode/cli... build` and restart the service. To validate the complete distribution, extract and run it as described under Packaging → Zcode-Plus CLI distribution below.
 
-### ZCode CLI distribution
+### Zcode-Plus CLI distribution
 
 The command-line distribution includes the TUI, Web client, and Agent behind one `zcode` command. With no arguments it starts the TUI; a leading `--web` starts Web mode; all other arguments go to the existing Agent CLI. Both modes run locally without Electron.
 
@@ -134,9 +137,91 @@ See the [UI Plugin guide](UI_PLUGIN.en.md) for the Excalidraw workflow, supporte
 
 **Plugin PRs in `zcode-plugins` must declare whether they affect a UI Plugin and list the plugin names in the PR template.** See the [required plugin-type declaration](UI_PLUGIN.en.md#declare-the-plugin-type-in-pull-requests).
 
+## Private deployment
+
+A self-hosted local account service lets Desktop, Web, and the CLI share internal accounts, model gateway, plugin marketplace, client updates, and feedback without relying on the official account service or official plugin marketplace.
+
+### Local development
+
+Prerequisites: PostgreSQL 16 and the Node.js / pnpm versions required by the repository.
+
+```bash
+docker run --name zcode-local-account-pg \
+  -e POSTGRES_USER=zcode -e POSTGRES_PASSWORD=zcode \
+  -e POSTGRES_DB=zcode_local_account -p 5432:5432 -d postgres:16
+export LOCAL_ACCOUNT_DATABASE_URL=postgres://zcode:zcode@127.0.0.1:5432/zcode_local_account
+
+pnpm dev:local-account:db:init
+pnpm dev:local-account:user add --username admin --name "Admin" --role admin
+
+# Start the account service and Desktop together
+pnpm dev:local-account:stack
+# Or start Web
+pnpm dev:local-account:stack:web
+```
+
+Or run them in two terminals:
+
+```bash
+pnpm dev:local-account
+pnpm dev:desktop:test:local-account
+# or pnpm dev:web:local-account
+```
+
+Default ports: API `4780`, authorize page `4743`, and admin console `https://127.0.0.1:4782/admin`. The admin console uses a self-signed certificate; trust it on first visit. Only users created with `--role admin` can sign in.
+
+`LOCAL_ACCOUNT_DATABASE_URL` can also live in `.env.development.local`; `.env`, `.env.local`, and `.env.*.local` are not committed.
+
+### Admin console
+
+The admin console at `https://127.0.0.1:4782/admin` covers:
+
+- users, roles, organizations, and permissions;
+- model providers / gateway configuration, usage, and quotas;
+- feedback, attachments, and status notifications;
+- internal plugin marketplace catalog, package upload/import, and publishing;
+- client installers, manual update configuration, and the auto-update feed;
+- deployment links for docs, community, feedback, terms, and privacy.
+
+### Internal plugin marketplace
+
+The account service exposes `GET /plugin-marketplace/marketplace.json` and `/plugin-marketplace/assets/*`. Point the client at it with:
+
+```bash
+ZCODE_PLUGIN_MARKETPLACE_URL=http://127.0.0.1:4780/plugin-marketplace/marketplace.json
+ZCODE_PLUGIN_MARKETPLACE_ID=zcode-plus
+ZCODE_PLUGIN_ASSETS_BASE_URL=http://127.0.0.1:4780/plugin-marketplace/assets
+```
+
+`ZCODE_PLUGIN_MARKETPLACE_ID` must be an independent id and must not reuse the official `zcode-plugins-official`. The server reads `LOCAL_ACCOUNT_PLUGIN_MARKETPLACE_DIR`, which contains `marketplace.json` and `assets/`. The admin page `/admin/plugin-marketplace` imports zips, validates manifests and components, manages icons, and publishes through a draft catalog.
+
+### Client updates
+
+The admin page `/admin/client-packages` uploads installers per platform and manages the latest version, download URLs, and auto-update feed. Admin values take precedence; `LOCAL_ACCOUNT_CLIENT_LATEST_VERSION`, `LOCAL_ACCOUNT_CLIENT_PACKAGE_KEY*`, and `LOCAL_ACCOUNT_CLIENT_DOWNLOAD_URL*` act as fallbacks. See [private auto update](docs/desktop/private-auto-update.md) and [manual updates](docs/desktop/manual-client-update.md).
+
+### Product docs
+
+The Help menu's Product docs entry opens `/help/docs`, which renders the bundled snapshot of the official Chinese ZCode docs: 29 pages with local images and video, with no runtime dependency on the official site. Refresh the snapshot with:
+
+```bash
+pnpm sync:help-docs
+```
+
+Review the diff under `scripts/local-account-service/help-docs/` and commit it. The sync script refetches official pages, extracts the article body, rewrites links, and downloads media.
+
+### Feedback and usage
+
+- Built-in feedback: `/feedback`; submissions go to the self-hosted database and attachments to S3-compatible storage such as MinIO.
+- Admin feedback: `/admin/feedback`; configure Feishu/WeCom bots or a generic webhook, with `LOCAL_ACCOUNT_FEEDBACK_WEBHOOK_URL` as an environment fallback.
+- Client usage is reported to `/api/v1/usage/report` and aggregated by account and model in the admin console.
+
+### Production deployment
+
+See [private deployment](docs/private-deployment.md) for production setup, reverse proxy, MinIO, TLS, and database initialization. Build and launch scripts live in `scripts/deploy/`. All available environment variables and defaults are listed in [.env.example](.env.example).
+
 ## Configuration
 
-The root [.env.example](.env.example) provides sample service URLs and build configuration. Copy it to `.env` as needed and place local overrides in `.env.local`. Select the Desktop development environment with `dev:desktop:test` or `dev:desktop:prod`.
+The root [.env.example](.env.example) provides sample service URLs and build configuration. Copy it to `.env` as needed and place local overrides in `.env.local`. Select the Desktop development environment with `dev:desktop:test` or `dev:desktop:prod`. Private deployment settings (`LOCAL_ACCOUNT_*`, `ZCODE_PLUGIN_*`, `MINIO_*`, `VITE_ZCODE_*`) are also collected in `.env.example`.
 
 | Setting                              | Purpose                                                                                 |
 | ------------------------------------ | --------------------------------------------------------------------------------------- |
@@ -164,7 +249,7 @@ pnpm bundle:desktop -- --help
 
 The default target is macOS arm64, and the default output directory is `packages/desktop/dist/`. `--os` accepts `mac`, `win`, or `linux`; `--arch` accepts `x64` or `arm64`. Packaging and signing require the tools and configuration for the target platform.
 
-### ZCode CLI distribution
+### Zcode-Plus CLI distribution
 
 Run `pnpm build:zcode` to build the CLI/TUI, backend, and Web client, collect the TUI native libraries, workers, and runtime dependencies, then assemble the distribution. Running the distribution still requires Node.js; use the version specified in `mise.toml`.
 
@@ -223,6 +308,7 @@ Open `http://127.0.0.1:3030` to validate the complete flow, with one backend ser
 | `packages/shared`, `packages/rpc`, `packages/client` | Shared protocols and types, RPC framework, and Agent client SDK                         |
 | `packages/provider`, `packages/provider-node`        | Common provider capabilities and Node implementations                                   |
 | `apps/zcode-cli`                                     | Agent CLI, TUI, runtime, and tools                                                      |
+| `scripts/local-account-service`                      | Private account service, admin console, plugin marketplace, and docs                    |
 | `scripts`, `config`, `third-party`                   | Build and maintenance scripts, built-in configuration, and third-party notice materials |
 
 ## Project Notice

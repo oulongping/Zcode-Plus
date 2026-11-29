@@ -1,7 +1,7 @@
-# ZCode
+# Zcode-Plus
 
 <div align="center">
-  <img src="public/logo/icons/1024x1024.png" alt="ZCode" width="128" height="128" />
+  <img src="public/logo/icons/1024x1024.png" alt="Zcode-Plus" width="128" height="128" />
 </div>
 <p align="center">
   <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=47ag983c-8fcb-4d6d-814b-5395193a712c&amp;qr_code=true">飞书社群</a> ·
@@ -11,7 +11,11 @@
   简体中文 | <a href="README.en.md">English</a>
 </p>
 
-ZCode 是 AI 编程工作台，提供桌面应用、浏览器界面和终端 Agent。本仓库包含客户端、后端服务、共享 UI，以及 Agent CLI 与运行时源码。
+Zcode-Plus 是 AI 编程工作台，提供桌面应用、浏览器界面和终端 Agent。本仓库包含客户端、后端服务、共享 UI，以及 Agent CLI 与运行时源码；支持通过自建本地账号服务进行私有化部署。
+
+Zcode-Plus 基于 [ZCode](https://github.com/zai-org/ZCode) 构建。上游 ZCode 提供 Agent、客户端与运行时等基础能力，Zcode-Plus 在此基础上增加私有化部署与内部管理能力。
+
+产品名已统一为 Zcode-Plus；命令行命令、环境变量与包作用域仍保留 `zcode`、`ZCODE_*`、`@zcode/*` 命名。
 
 ## 更新
 
@@ -27,6 +31,14 @@ ZCode 是 AI 编程工作台，提供桌面应用、浏览器界面和终端 Age
 - 2026-10-16：更新至 ZCode v3.15.4 版本。
 - 2026-10-10：更新至 ZCode v3.15.1 版本。
 - 2026-9-23：更新至 ZCode v3.14.3 版本。
+
+## 版本对标
+
+| Zcode-Plus 版本 | 对应 ZCode 版本 | 私有化新增能力                                                                                                                                               |
+| --------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 4.0.0           | 4.0.0           | 首个私有化版本：自建账号登录与模型网关、管理端、内部插件市场、客户端手动/自动更新、部署链接与能力表、本地反馈与用量统计、官方中文文档快照、Zcode-Plus 品牌。 |
+
+后续版本按此表继续追加。Zcode-Plus 在对应 ZCode 版本之上增加私有化能力，CLI 命令、`ZCODE_*` 环境变量和 `@zcode/*` 包名保持不变。
 
 ## 初始化
 
@@ -88,9 +100,9 @@ ZCODE_SERVER_WORKSPACE=/path/to/project pnpm dev:web
 
 该命令同时启动 Web 开发服务器（默认 `http://localhost:5173`）和后端（默认 `http://localhost:3030`）；浏览器访问前者。`/ws` 和一般 `/api` 请求代理到本地后端，`/api/v1/oauth/token` 单独代理到当前配置的产品服务。
 
-Agent 源码修改后，执行 `pnpm --filter @zcode/cli... build` 并重启服务。需要验证完整发行包时，按下方“ZCode 命令行版”打包章节解压运行。
+Agent 源码修改后，执行 `pnpm --filter @zcode/cli... build` 并重启服务。需要验证完整发行包时，按下方“Zcode-Plus 命令行版”打包章节解压运行。
 
-### ZCode 命令行版
+### Zcode-Plus 命令行版
 
 命令行发行包包含 TUI、Web 和 Agent，统一使用 `zcode` 启动：无参数进入 TUI；第一个参数为 `--web` 时启动 Web；其他参数交给现有 Agent CLI 处理。两种模式都在本机运行，无需 Electron。
 
@@ -138,9 +150,91 @@ node apps/zcode-cli/packages/cli/dist/zcode.cjs --help
 
 **向 `zcode-plugins` 提交插件 PR 时，必须在 PR 模板中声明是否为 UI Plugin，并填写插件名称。** 判断标准见[提交 PR 时声明插件类型](UI_PLUGIN.md#提交-pr-时声明插件类型)。
 
+## 私有化部署
+
+通过自建本地账号服务，桌面端、Web 和 CLI 可以共用一套内部账号、模型网关、插件市场与更新服务，不依赖官方账号和官方插件市场。
+
+### 本地启动
+
+前置：PostgreSQL 16，以及仓库要求的 Node.js / pnpm。
+
+```bash
+docker run --name zcode-local-account-pg \
+  -e POSTGRES_USER=zcode -e POSTGRES_PASSWORD=zcode \
+  -e POSTGRES_DB=zcode_local_account -p 5432:5432 -d postgres:16
+export LOCAL_ACCOUNT_DATABASE_URL=postgres://zcode:zcode@127.0.0.1:5432/zcode_local_account
+
+pnpm dev:local-account:db:init
+pnpm dev:local-account:user add --username admin --name "Admin" --role admin
+
+# 一键启动账号服务 + 桌面端
+pnpm dev:local-account:stack
+# 或启动 Web
+pnpm dev:local-account:stack:web
+```
+
+也可以分两个终端运行：
+
+```bash
+pnpm dev:local-account
+pnpm dev:desktop:test:local-account
+# 或 pnpm dev:web:local-account
+```
+
+默认端口：API `4780`、授权页 `4743`、管理端 `https://127.0.0.1:4782/admin`。管理端使用自签名证书，首次访问需在浏览器手动信任；普通用户不能登录管理端，需要 `--role admin` 创建管理员。
+
+`LOCAL_ACCOUNT_DATABASE_URL` 也可以写入 `.env.development.local`；`.env`、`.env.local`、`.env.*.local` 都不入库。
+
+### 管理端
+
+管理端地址为 `https://127.0.0.1:4782/admin`，覆盖：
+
+- 用户、角色、组织与权限；
+- 模型 Provider / 网关配置与用量、配额；
+- 反馈列表、附件下载与状态通知；
+- 内部插件市场目录、插件包上传/导入与发布；
+- 客户端安装包、手动更新配置与自动更新 feed；
+- 部署链接（文档、社区、反馈、条款、隐私）。
+
+### 内部插件市场
+
+账号服务提供 `GET /plugin-marketplace/marketplace.json` 与 `/plugin-marketplace/assets/*`。客户端通过以下变量接入：
+
+```bash
+ZCODE_PLUGIN_MARKETPLACE_URL=http://127.0.0.1:4780/plugin-marketplace/marketplace.json
+ZCODE_PLUGIN_MARKETPLACE_ID=zcode-plus
+ZCODE_PLUGIN_ASSETS_BASE_URL=http://127.0.0.1:4780/plugin-marketplace/assets
+```
+
+`ZCODE_PLUGIN_MARKETPLACE_ID` 必须使用独立 id，不能复用官方 `zcode-plugins-official`。服务端用 `LOCAL_ACCOUNT_PLUGIN_MARKETPLACE_DIR` 指向包含 `marketplace.json` 与 `assets/` 的目录；管理端 `/admin/plugin-marketplace` 支持导入 zip、校验清单与组件结构、上传/删除图标，并通过草稿发布目录。
+
+### 客户端更新
+
+管理端 `/admin/client-packages` 可上传各平台安装包并维护最新版本、下载地址与自动更新 feed。配置优先使用管理端值，环境变量 `LOCAL_ACCOUNT_CLIENT_LATEST_VERSION`、`LOCAL_ACCOUNT_CLIENT_PACKAGE_KEY*`、`LOCAL_ACCOUNT_CLIENT_DOWNLOAD_URL*` 作为兜底。详见 [私有化自动更新](docs/desktop/private-auto-update.md) 与 [手动更新](docs/desktop/manual-client-update.md)。
+
+### 产品文档
+
+帮助菜单的「产品文档」指向 `/help/docs`，由仓库内提交的 ZCode 官方中文文档快照渲染，包含 29 篇文档和本地图片/视频，不依赖官方站点。官方文档更新后运行：
+
+```bash
+pnpm sync:help-docs
+```
+
+检查 `scripts/local-account-service/help-docs/` 的 diff 后提交即可。同步脚本会重新拉取官方页面、抽取正文、改写链接并下载媒体。
+
+### 反馈与用量
+
+- 内置反馈页：`/feedback`；提交内容写入自建数据库，附件进入 MinIO/S3 兼容对象存储。
+- 管理端反馈：`/admin/feedback`；可配置飞书/企业微信机器人或通用 Webhook，`LOCAL_ACCOUNT_FEEDBACK_WEBHOOK_URL` 作为环境变量兜底。
+- 客户端用量上报到 `/api/v1/usage/report`，管理端按账号与模型聚合。
+
+### 生产部署
+
+生产部署、反向代理、MinIO、TLS 与数据库初始化说明见 [私有化部署](docs/private-deployment.md)，构建/启动脚本位于 `scripts/deploy/`。所有可用环境变量及默认值见 [.env.example](.env.example)。
+
 ## 配置
 
-根目录 [.env.example](.env.example) 提供服务地址与构建配置示例，可按需复制到 `.env`，本地覆盖放入 `.env.local`。Desktop 的开发环境通过 `dev:desktop:test` / `dev:desktop:prod` 选择。
+根目录 [.env.example](.env.example) 提供服务地址与构建配置示例，可按需复制到 `.env`，本地覆盖放入 `.env.local`。Desktop 的开发环境通过 `dev:desktop:test` / `dev:desktop:prod` 选择。私有化相关配置（`LOCAL_ACCOUNT_*`、`ZCODE_PLUGIN_*`、`MINIO_*`、`VITE_ZCODE_*`）也集中在 `.env.example` 中。
 
 | 配置                                 | 用途                                             |
 | ------------------------------------ | ------------------------------------------------ |
@@ -168,13 +262,13 @@ pnpm bundle:desktop -- --help
 
 默认目标为 macOS arm64，默认输出目录为 `packages/desktop/dist/`。`--os` 支持 `mac`、`win`、`linux`，`--arch` 支持 `x64`、`arm64`；实际打包与签名需要目标平台对应的工具和配置。
 
-安装：双击打开产物 DMG，将 ZCode 拖入"应用程序"。本地构建未签名，首次打开若被 macOS 拦截，执行：
+安装：双击打开产物 DMG，将 Zcode-Plus 拖入"应用程序"。本地构建未签名，首次打开若被 macOS 拦截，执行：
 
 ```bash
-sudo xattr -rd com.apple.quarantine /Applications/ZCode.app
+sudo xattr -rd com.apple.quarantine /Applications/Zcode-Plus.app
 ```
 
-### ZCode 命令行版
+### Zcode-Plus 命令行版
 
 构建入口为 `pnpm build:zcode`。脚本会依次构建 CLI/TUI、后端和 Web，收集 TUI 的原生库、worker 与运行时依赖，再组装发行包；运行发行包仍需要 Node.js，版本以 `mise.toml` 为准。
 
@@ -233,8 +327,13 @@ node dist/zcode/debug/zcode/bin/zcode.mjs --web \
 | `packages/shared`、`packages/rpc`、`packages/client` | 共享协议和类型、RPC 框架、Agent 客户端 SDK |
 | `packages/provider`、`packages/provider-node`        | Provider 公共能力与 Node 实现              |
 | `apps/zcode-cli`                                     | Agent CLI、TUI、运行时与工具               |
+| `scripts/local-account-service`                      | 私有化账号服务、管理端、内部插件市场与文档 |
 | `scripts`、`config`、`third-party`                   | 构建维护脚本、内置配置与第三方声明材料     |
 
 ## 项目声明
 
 功能与优惠范围、维护规则、执行与数据风险，以及许可和第三方版权说明，详见 [NOTICE.md](NOTICE.md)。
+
+## 致谢
+
+感谢 ZCode 团队及所有贡献者提供的基础实现、文档与工具链。Zcode-Plus 的私有化能力建立在这些工作之上。
