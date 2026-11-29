@@ -1,6 +1,6 @@
 {
   "name": "zcode",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -20,6 +20,7 @@
     "dev:desktop:prod": "node scripts/dev-desktop-env.mjs production",
     "dev:desktop:bytecode": "node scripts/dev-desktop-env.mjs production --agent-bytecode",
     "dev:local-account": "node scripts/dev-local-account-service.mjs",
+    "sync:help-docs": "node scripts/sync-official-help-docs.mjs",
     "dev:local-account:stack": "bash scripts/dev-local-account-stack.sh desktop",
     "dev:local-account:stack:desktop": "bash scripts/dev-local-account-stack.sh desktop",
     "dev:local-account:stack:web": "bash scripts/dev-local-account-stack.sh web",
@@ -115,7 +116,7 @@
     "test:git-invocation": "node --import tsx --test scripts/test/git-product-invocation.test.ts",
     "test:engineering": "vitest run --project engineering",
     "test:engineering:affected": "node scripts/run-affected-engineering-tests.mjs",
-    "test:engineering-tools": "node --test scripts/test/affected-engineering-test-cli.test.mjs scripts/test/pre-push-worktree.test.mjs scripts/test/retired-app-unit-evidence.test.mjs scripts/test/e2e-remote-targets-check.test.mjs scripts/test/dev-local-account-service.test.mjs scripts/test/local-account-service-postgres.test.mjs scripts/test/local-account-admin-unit.test.mjs scripts/test/local-account-admin-postgres.test.mjs",
+    "test:engineering-tools": "node --test scripts/test/affected-engineering-test-cli.test.mjs scripts/test/pre-push-worktree.test.mjs scripts/test/retired-app-unit-evidence.test.mjs scripts/test/e2e-remote-targets-check.test.mjs scripts/test/dev-local-account-service.test.mjs scripts/test/local-account-service-postgres.test.mjs scripts/test/local-account-admin-unit.test.mjs scripts/test/local-account-admin-feedback-marketplace.test.mjs scripts/test/local-account-admin-postgres.test.mjs scripts/test/local-account-help-docs.test.mjs",
     "check:e2e-remote-targets": "node scripts/check-e2e-remote-targets.mjs"
   },
   "dependencies": {
