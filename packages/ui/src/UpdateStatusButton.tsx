@@ -10,6 +10,7 @@ import { ArrowDownToLine, LoaderCircle } from "lucide-react";
 import { formatUpdateReleaseDate, getLocalizedUpdateReleaseNotes } from "@/updateReleaseNotes.js";
 import { resolveUpdateButtonResponsiveClasses } from "@/updateStatusButtonLayout.js";
 import { deriveUpdateStatusViewModel } from "@/updateStatusModel.js";
+import { runDesktopUpdatePrimaryAction } from "@/desktop-update/index.js";
 
 export function UpdateStatusButton({
   platform,
@@ -92,13 +93,17 @@ export function UpdateStatusButton({
     [platform],
   );
   const handleUpdateEntryClick = useCallback(() => {
+    if (updateState) {
+      void runDesktopUpdatePrimaryAction(platform, updateState);
+      return;
+    }
     if (platform.openUpdateStatusWindow) {
       void platform.openUpdateStatusWindow();
       return;
     }
 
     setDialogOpen(true);
-  }, [platform]);
+  }, [platform, updateState]);
 
   if (!displayVersion) return null;
 

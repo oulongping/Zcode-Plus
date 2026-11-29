@@ -10,6 +10,9 @@
 | 事件上报（数仓） | `ZCODE_TELEMETRY_REPORT_ENDPOINT`                | 遥测事件在发送前直接返回                                          |
 | 自动更新         | `ZCODE_AUTO_UPDATE`（`1`、`true`、`yes` 为启用） | 与 Preview 形态相同，不检查、不下载更新                           |
 
+私有化构建启用自动更新时只使用 `${ZCODE_BASE_URL}/client-updates/` 自建 feed，并要求已完成签名；
+规则见 [私有化客户端自动更新](private-auto-update.md)。
+
 这样同一份源码可以产出“默认不上报、不自动更新”的构建，也可以产出启用这些能力的正式构建，
 不需要在源码里写死上报地址。
 

@@ -46,6 +46,7 @@ import {
 import { resolveWorkspaceHeaderProvider } from "@/lib/workspaceHeaderProvider.js";
 import { toast } from "@/components/ui/toast.js";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
+import { useOpenLocalAccountFeedbackEntry } from "@/local-account-feedback/index.js";
 import { useModelTrajectoryStore } from "@/store/modelTrajectoryStore.js";
 import { buildTaskFeedbackDescription } from "@/lib/taskFeedbackDraft.js";
 import { resolveGitBranchTriggerLabel } from "@/git-branch-switcher/display.js";
@@ -110,6 +111,7 @@ export function WorkspaceHeaderTitleSection({
 }: WorkspaceHeaderTitleSectionProps) {
   const { intl } = useZCodeIntl();
   const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
+  const openExternalFeedback = useOpenLocalAccountFeedbackEntry();
   const services = useWorkspaceServices(workspaceAbsPath, remoteSessionId, workspaceIdentity);
   const taskRestart = useSessionRuntimeRestart(
     workspaceAbsPath,
@@ -268,26 +270,32 @@ export function WorkspaceHeaderTitleSection({
       });
     // Header 更多菜单缺少当前任务的反馈入口，用户只能复制日志再手动新建反馈。
     // 这里打开反馈表单时预填任务标题、路径和日志线索，截图和诊断日志由用户主动选择。
+    const title = intl
+      .formatMessage(
+        { id: "feedback.submit.template.section.taskFeedbackTitle" },
+        { title: taskTitle },
+      )
+      .slice(0, 80);
+    const description = buildTaskFeedbackDescription({
+      taskTitle,
+      taskId: resolvedTaskActionTaskId ?? undefined,
+      workspacePath: workspaceAbsPath,
+      taskSessionPath: taskSessionFile.path,
+      taskLogPath: taskNativeSessionLogFile.path,
+      formatMessage: (id: string, values?: Record<string, string>) =>
+        intl.formatMessage({ id }, values),
+    });
+    if (await openExternalFeedback({ kind: "bug", title, content: description })) {
+      toast(intl.formatMessage({ id: "taskList.feedbackOpened" }));
+      return;
+    }
     openFeedbackSubmit({
-      title: intl
-        .formatMessage(
-          { id: "feedback.submit.template.section.taskFeedbackTitle" },
-          { title: taskTitle },
-        )
-        .slice(0, 80),
+      title,
       type: "bug",
       module: "Agent任务执行失败",
       severity: "P2-中",
       includeLogs: true,
-      description: buildTaskFeedbackDescription({
-        taskTitle,
-        taskId: resolvedTaskActionTaskId ?? undefined,
-        workspacePath: workspaceAbsPath,
-        taskSessionPath: taskSessionFile.path,
-        taskLogPath: taskNativeSessionLogFile.path,
-        formatMessage: (id: string, values?: Record<string, string>) =>
-          intl.formatMessage({ id }, values),
-      }),
+      description,
       screenshots: [],
     });
     toast(intl.formatMessage({ id: "taskList.feedbackOpened" }));

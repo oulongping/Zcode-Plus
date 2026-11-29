@@ -12,6 +12,7 @@ import {
   DEFAULT_LOCALE,
   DEFAULT_ZCODE_ENDPOINT_ORIGIN,
   TEST_ZCODE_ENDPOINT_ORIGIN,
+  IS_PRIVATE_DEPLOYMENT,
   PlatformChannels,
   ZCODE_VERSION,
   desktopMenuMessageIds,
@@ -142,6 +143,8 @@ interface InitAutoUpdaterOptions {
   settingService?: SettingServiceLike;
   locale?: Locale;
   updateFeedSource?: RuntimeUpdateFeedSource;
+  /** 私有化构建编译期 ZCODE_BASE_URL；启用自动更新时只允许该 origin 提供 feed。 */
+  privateFeedOrigin?: string | null;
   deviceMid?: string;
   resolveEndpointOrigin?: () => string | Promise<string>;
   resolveZcodeJwtToken?: () => Promise<string | null | undefined>;
@@ -150,6 +153,8 @@ interface InitAutoUpdaterOptions {
 let quitAndInstallState: "idle" | "preparing" | "installing" | "recovering" = "idle";
 let pendingDownloadedUpdate: { token: CancellationToken; info: UpdateDownloadedInfoLike } | null =
   null;
+// 私有化「一次点击全自动」：仅用户显式触发的下载在完成后自动安装；后台下载不置位。
+let installAfterDownloadRequested = false;
 
 function isUpdateTargetLocked(): boolean {
   return quitAndInstallState !== "idle";
@@ -975,6 +980,46 @@ function applyManifestUpdateProvider(options: InitAutoUpdaterOptions): void {
   );
 }
 
+/** 私有化自建 feed 使用 Node 风格平台名，避免与官方 darwin-aarch64 命名分叉。 */
+export function resolvePrivateUpdateFeedPlatform(
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch,
+): string {
+  const normalizedArch = arch === "x32" ? "ia32" : arch;
+  return `${platform}-${normalizedArch}`;
+}
+
+export function resolvePrivateUpdateFeedUrl(origin: string): string {
+  const url = new URL(origin);
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    throw new Error("私有化更新 feed origin 必须是 HTTP(S) 地址");
+  }
+  if (url.username || url.password) {
+    throw new Error("私有化更新 feed origin 不能包含凭据");
+  }
+  return `${url.origin}/client-updates/${resolvePrivateUpdateFeedPlatform()}`;
+}
+
+/** 私有化启用自动更新时只信任编译期 ZCODE_BASE_URL，忽略运行时 feed 覆盖。 */
+function applyPrivateUpdateProvider(options: InitAutoUpdaterOptions): boolean {
+  const origin = options.privateFeedOrigin?.trim();
+  if (!origin) {
+    logger.error("[auto-update] private feed origin missing; updater disabled");
+    return false;
+  }
+  try {
+    const feedUrl = resolvePrivateUpdateFeedUrl(origin);
+    autoUpdater.setFeedURL({ provider: "generic", url: feedUrl });
+    logger.info(
+      `[auto-update] private generic feed applied platform=${resolvePrivateUpdateFeedPlatform()} url=${redactUpdateFeedUrlForLog(feedUrl)}`,
+    );
+    return true;
+  } catch (error) {
+    logger.error("[auto-update] apply private generic feed failed:", error);
+    return false;
+  }
+}
+
 function pickFallbackReleaseNotesMarkdown(
   localized: PostUpdateReleaseNotesPayload["releaseNotesByLocale"] | undefined,
 ): string | null {
@@ -1186,6 +1231,7 @@ function shouldIgnoreCancelledDownloadError(error: unknown): boolean {
 }
 
 function handleAutoUpdateFailure(error: unknown, source: string) {
+  installAfterDownloadRequested = false;
   if (quitAndInstallState === "recovering") return;
   if (isUpdateTargetLocked() && source.endsWith("check failed")) {
     logger.info("[auto-update] ignore late check failure after install admission");
@@ -1412,16 +1458,27 @@ function publishDownloadedUpdate(info: UpdateDownloadedInfoLike): void {
   readyUpdateReleaseNotes = toPostUpdateReleaseNotesPayload(info) ?? downloadingUpdateReleaseNotes;
   clearAvailableUpdateState();
   clearDownloadingUpdateState();
-  logger.info(`[auto-update] downloaded: ${info.version}, waiting for explicit install`);
+  const autoInstall = installAfterDownloadRequested;
+  installAfterDownloadRequested = false;
+  logger.info(
+    `[auto-update] downloaded: ${info.version}${autoInstall ? ", auto install requested" : ", waiting for explicit install"}`,
+  );
   setAutoUpdaterMenuState(buildUpdateDownloadedState(info.version));
   notifyForceAutoUpdate({ kind: "ready", version: info.version });
-  if (!activeForceAutoUpdateListener) {
+  if (!activeForceAutoUpdateListener && !autoInstall) {
     recheckAfterDownload?.("download-finished");
   }
 
   if (activeForceAutoUpdateListener) {
     void quitAndInstallUpdate(false, false);
   }
+
+  const finishAutoInstall = () => {
+    if (!autoInstall || isUpdateTargetLocked()) {
+      return;
+    }
+    void quitAndInstallUpdate(false, false);
+  };
 
   if (autoUpdaterSettingService) {
     const releaseNotesPayload = readyUpdateReleaseNotes;
@@ -1436,9 +1493,17 @@ function publishDownloadedUpdate(info: UpdateDownloadedInfoLike): void {
           "update-downloaded-without-release-notes",
         );
 
-    void persistTask.catch((error) => {
-      logger.error("[auto-update] persist post-update release notes failed:", error);
-    });
+    void persistTask
+      .then(() => {
+        finishAutoInstall();
+      })
+      .catch((error) => {
+        logger.error("[auto-update] persist post-update release notes failed:", error);
+        // 更新日志持久化失败不应阻止已经确认的更新；缺失日志只影响重启后的展示。
+        finishAutoInstall();
+      });
+  } else {
+    finishAutoInstall();
   }
 
   for (const win of BrowserWindow.getAllWindows()) {
@@ -1446,7 +1511,10 @@ function publishDownloadedUpdate(info: UpdateDownloadedInfoLike): void {
   }
 }
 
-export function downloadAvailableUpdate(reason = "renderer") {
+export function downloadAvailableUpdate(
+  reason = "renderer",
+  options: { installAfterDownload?: boolean } = {},
+) {
   if (isUpdateTargetLocked()) return;
   if (!canUseAutoUpdaterInCurrentRuntime()) {
     logger.info(`[auto-update] skip ${reason} download: not packaged`);
@@ -1476,6 +1544,7 @@ export function downloadAvailableUpdate(reason = "renderer") {
   downloadingUpdateVersion = menuState.version;
   downloadingUpdateReleaseNotes = menuState.releaseNotes ?? availableUpdateReleaseNotes;
   downloadingUpdateChannel = menuState.channel ?? availableUpdateChannel;
+  installAfterDownloadRequested = IS_PRIVATE_DEPLOYMENT && options.installAfterDownload === true;
   // electron-updater 如果命中本地已下载缓存，会在 downloadUpdate() 内直接触发
   // update-downloaded。这里不能先广播 0% 下载态，否则用户会先看到“下载中”，
   // 再跳到“已下载”；真实下载态改由第一条 download-progress 事件驱动。
@@ -1522,6 +1591,7 @@ export function downloadAvailableUpdate(reason = "renderer") {
 }
 
 export function cancelDownloadingUpdate(reason = "renderer") {
+  installAfterDownloadRequested = false;
   if (activeForceAutoUpdateListener) {
     logger.info(`[auto-update] skip ${reason} cancel download: force update active`);
     return;
@@ -1774,6 +1844,7 @@ export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Pro
   availableUpdateChannel = "stable";
   clearAvailableUpdateState();
   clearDownloadingUpdateState();
+  installAfterDownloadRequested = false;
   applyDevAutoUpdateRuntimeOverrides();
 
   logger.info(`[auto-update] initializing, current version: ${getCurrentAppVersionForUpdate()}`);
@@ -1792,7 +1863,15 @@ export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Pro
     autoUpdater.verifyUpdateCodeSignature = (_publisherNames, filePath) =>
       verifyWindowsAuthenticodeSignature(filePath);
   }
-  applyManifestUpdateProvider(options);
+  if (IS_PRIVATE_DEPLOYMENT) {
+    // 私有化构建使用自建 generic feed；origin 缺失或非法时 fail closed，禁止回退官方源。
+    if (!applyPrivateUpdateProvider(options)) {
+      autoUpdaterDisabledForProductFlavor = true;
+      return;
+    }
+  } else {
+    applyManifestUpdateProvider(options);
+  }
 
   const triggerCheckForUpdates = (reason: string) => {
     if (quitAndInstallState !== "idle") return;
@@ -1875,6 +1954,7 @@ export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Pro
       const skipped = await isSkippedUpdateVersion(info.version, channel, options.settingService);
       if (isUpdateTargetLocked()) return;
       if (skipped) {
+        installAfterDownloadRequested = false;
         logger.info(
           `[auto-update] ignore skipped update channel=${channel} version=${info.version}`,
         );
@@ -2034,7 +2114,9 @@ export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Pro
     void quitAndInstallUpdate(false, true);
   });
   ipcMain.handle(PlatformChannels.DownloadUpdate, () => {
-    downloadAvailableUpdate("renderer");
+    // 私有化「一次点击全自动」：用户显式点击下载后，下载完成即安装重启。
+    // 官方构建保持原有「下载完成后等待用户确认重启」的行为，不能在这里全局打开自动安装。
+    downloadAvailableUpdate("renderer", { installAfterDownload: IS_PRIVATE_DEPLOYMENT });
   });
   ipcMain.handle(PlatformChannels.CancelUpdateDownload, () => {
     cancelDownloadingUpdate("renderer");

@@ -94,6 +94,7 @@ import {
   ZCODE_AUTO_UPDATE_ENABLED,
   DEFAULT_ZCODE_ENDPOINT_ORIGIN,
   DEFAULT_LOCALE,
+  IS_PRIVATE_DEPLOYMENT,
   toZhOrEnLocale,
   TEST_ZCODE_ENDPOINT_ORIGIN,
   ZCODE_VERSION,
@@ -167,6 +168,7 @@ import {
   getDesktopMenuLabel as getDesktopMenuLabelByLocale,
   rebuildApplicationMenu,
   resolveSystemApplicationLocale,
+  syncCheckForUpdateMenuItemLabel,
   updateZCodeStdioTapDevMenuState,
 } from "./desktopApplicationMenu.js";
 import { applyAppIcon, guardWindowNavigation } from "./desktopWindowChrome.js";
@@ -174,7 +176,16 @@ import { resolveWindowsAppUserModelIdForFlavor } from "../../scripts/desktop-pro
 import type { DesktopWindowSize } from "./desktopWindowSize.js";
 import { maybeWarnArchitectureMismatch } from "./desktopArchitectureGuard.js";
 import { maybeBlockStartupForForceUpdate } from "./forceUpdateGuard.js";
-import { createDesktopTray, updateWindowsDesktopTrayMenu } from "./desktopTray.js";
+import {
+  getClientUpdateNoticeState,
+  onClientUpdateNoticeChanged,
+  startClientUpdateNotice,
+} from "./client-update-notice/index.js";
+import {
+  createDesktopTray,
+  setDesktopTrayClientUpdateVersion,
+  updateWindowsDesktopTrayMenu,
+} from "./desktopTray.js";
 import {
   createCloseToTrayCapabilityMonitor,
   resolveCloseToTrayBootstrapValue,
@@ -200,6 +211,7 @@ import {
   loadHostProcessEnvFromLocalFiles,
   resolveBundledGlmBinaryPath,
   resolveRemoteAssetDirs,
+  resolvePackagedDeploymentEnv,
   resolveZCodeEndpointEnvBaseOrigin,
   desktopRuntimeEnv,
   resolvePreinstalledEntryShimPath,
@@ -830,6 +842,40 @@ async function resolveCurrentZCodeEndpointOrigin() {
     overrideOrigin: (await mainSettingService.get()).zcodeEndpointOrigin,
   });
 }
+
+/** 手动更新与自动更新共用同一份 renderer 状态；私有化构建只有前者会产出。 */
+function getDesktopUpdateState(): UpdateStatePayload {
+  const notice = getClientUpdateNoticeState();
+  if (notice) {
+    return {
+      kind: "update-available",
+      enabled: true,
+      version: notice.latestVersion,
+      manualDownloadUrl: notice.downloadUrl,
+    };
+  }
+  return getAutoUpdaterState();
+}
+
+/** 新窗口/刷新后补发状态，避免 renderer 先收到自动更新的 idle 覆盖手动更新入口。 */
+function syncDesktopUpdateStateToWindow(win: BrowserWindow) {
+  if (win.isDestroyed() || win.webContents.isDestroyed()) {
+    return;
+  }
+  win.webContents.send(PlatformChannels.UpdateStateChanged, getDesktopUpdateState());
+}
+
+onClientUpdateNoticeChanged(() => {
+  const payload = getDesktopUpdateState();
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
+      win.webContents.send(PlatformChannels.UpdateStateChanged, payload);
+    }
+  }
+  const version = getClientUpdateNoticeState()?.latestVersion ?? null;
+  syncCheckForUpdateMenuItemLabel(version, currentApplicationLocale);
+  setDesktopTrayClientUpdateVersion(version);
+});
 let desktopContextPromptRollout: ReturnType<typeof createDesktopContextPromptRollout> | undefined;
 function resolveDesktopContextPromptEnabledForHost(): boolean {
   const rollout = desktopContextPromptRollout;
@@ -1168,7 +1214,10 @@ const webRemoteControlManager = createWebRemoteControlManager({
     webRemoteControlSharedHostAttachments.disposeRemoteSession(remoteSessionId),
 });
 webRemoteControlManagerRef.current = webRemoteControlManager;
-webRemoteControlManager.startNotifications();
+// 私有化默认没有 relay；不启动通知轮询，避免启动即请求未实现的控制面接口。
+if (!IS_PRIVATE_DEPLOYMENT) {
+  webRemoteControlManager.startNotifications();
+}
 broadcastHub.onMobilePushRun = (run) => webRemoteControlManager.observeNotificationRun(run);
 // owner 必须在事件到达时同步确认；开关与 locale 由 MobilePushConnection 在确认后再异步读取。
 broadcastHub.onMobilePushEvent = (event) =>
@@ -1185,9 +1234,11 @@ broadcastHub.onMobilePushEvent = (event) =>
       },
     ),
   );
-app
-  .whenReady()
-  .then(() => powerMonitor.on("resume", () => void webRemoteControlManager.refreshNotifications()));
+app.whenReady().then(() => {
+  if (!IS_PRIVATE_DEPLOYMENT) {
+    powerMonitor.on("resume", () => void webRemoteControlManager.refreshNotifications());
+  }
+});
 app.on("will-quit", () => webRemoteControlManager.disposeNotifications());
 
 let forceUpdateMainWindowCreationBlocked = false;
@@ -1867,6 +1918,10 @@ function rebuildMenu() {
         // （macOS 系统菜单先于 renderer 吃掉按键，renderer 侧 preventDefault 拦不住）。
         disableShortcutAccelerators: shortcutRecordingActive,
       });
+      syncCheckForUpdateMenuItemLabel(
+        getClientUpdateNoticeState()?.latestVersion ?? null,
+        currentApplicationLocale,
+      );
     },
   );
   updateWindowsDesktopTrayMenu();
@@ -2208,7 +2263,7 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
           ? activeAppShutdownPolicy.forceKillDelayMs
           : forceKillDelayMs,
       ),
-    syncAutoUpdaterStateToWindow,
+    syncAutoUpdaterStateToWindow: syncDesktopUpdateStateToWindow,
     syncReadyUpdateToWindow,
     syncPostUpdateReleaseNotesToWindow,
     webRemoteControlManager,
@@ -2509,6 +2564,7 @@ app.whenReady().then(async () => {
   // （见 docs/desktop/build-time-optional-capabilities.md）。
   void initAutoUpdater({
     enabled: ZCODE_PRODUCT_FLAVOR === "production" && ZCODE_AUTO_UPDATE_ENABLED,
+    privateFeedOrigin: resolvePackagedDeploymentEnv().ZCODE_BASE_URL,
     onBeforeQuitAndInstall: async () => {
       notifyStabilityLifecycle("update_install");
       await prepareAppQuit("auto-update quitAndInstall", "update-install");
@@ -2545,6 +2601,10 @@ app.whenReady().then(async () => {
     showCurrentWindow: () =>
       primaryWindowCoordinator.ensurePrimaryWindow("tray-show-current-window"),
     executeDesktopCommand: executeDesktopCommandForApp,
+    openClientUpdateDownload: () => {
+      const notice = getClientUpdateNoticeState();
+      return notice ? shell.openExternal(notice.downloadUrl) : undefined;
+    },
     quitApp: () => {
       markExplicitQuit("tray-quit");
       app.quit();
@@ -2683,7 +2743,7 @@ app.whenReady().then(async () => {
         taskRealtimeBus.updateHostWorkspaceKeys(hostId, workspaceKeys);
       }
     },
-    getUpdateState: getAutoUpdaterState,
+    getUpdateState: getDesktopUpdateState,
     openUpdateStatusWindow,
     getAutoUpdatePreferences,
     setAutoDownloadAndInstallUpdates,
@@ -2692,7 +2752,9 @@ app.whenReady().then(async () => {
     }),
     syncWebRemoteControlWorkspaces: (windowId, workspaces) => {
       webRemoteControlManager.syncAvailableWorkspaces(windowId, workspaces);
-      void webRemoteControlManager.restorePreviouslyEnabled(windowId, workspaces);
+      if (!IS_PRIVATE_DEPLOYMENT) {
+        void webRemoteControlManager.restorePreviouslyEnabled(windowId, workspaces);
+      }
     },
     syncAppSettings: syncImmediateAppSettings,
     // 设置页置灰查询：monitor 带 stale 缓存，装完 AppIndicator 扩展重开设置页即可刷新。
@@ -2870,6 +2932,13 @@ app.whenReady().then(async () => {
     icon: nativeImage.createFromPath(iconPath),
   }).catch((error) => {
     logger.warn("[architecture] 架构检测弹框失败:", error);
+  });
+
+  // 私有化构建关闭了自动更新；用自建控制面下发的版本信息提示用户手动下载安装包。
+  // 官方构建不会注册该检查，避免改变原有更新入口行为。
+  startClientUpdateNotice({
+    locale: currentApplicationLocale,
+    resolveEndpointOrigin: resolveCurrentZCodeEndpointOrigin,
   });
 
   const protocolUrl = extractDeepLinkUrlFromArgs(process.argv);

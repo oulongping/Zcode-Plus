@@ -1,10 +1,21 @@
-import { DesktopCommandIds } from "@zcode/shared";
+import { DEPLOYMENT_CAPABILITIES, DesktopCommandIds } from "@zcode/shared";
 import type { UpdateStatePayload } from "@zcode/shared";
 import { useCallback, useEffect, useState } from "react";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { createHelpMenuActionHandlers } from "@/lib/helpMenuActions.js";
+import {
+  buildFeedbackUrl,
+  hasExternalFeedbackForm,
+  useDeploymentLinks,
+} from "@/lib/productDocs.js";
+import {
+  appendFeedbackLinkToken,
+  openLocalAccountFeedbackCenter,
+  useLocalAccountFeedbackLinkToken,
+  useLocalAccountFeedbackUnreadCount,
+} from "@/local-account-feedback/index.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
 import { logger } from "@/logger.js";
 import { cn } from "@/components/lib/utils.js";
@@ -20,14 +31,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
 import { WINDOWS_CAPTION_CONTROL_CLASS } from "@/windowCaptionControls.js";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, InboxIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge.js";
 
 import {
+  runDesktopUpdatePrimaryAction,
   shouldShowDesktopUpdateEntry,
   getUpdateMenuLabelId,
   getUpdateMenuLabelValues,
-} from "@/lib/desktopUpdateMenu.js";
-export { shouldShowDesktopUpdateEntry } from "@/lib/desktopUpdateMenu.js";
+} from "@/desktop-update/index.js";
+export { shouldShowDesktopUpdateEntry } from "@/desktop-update/index.js";
 
 const WINDOWS_CAPTION_MENU_ALIGN_OFFSET = -12;
 
@@ -56,15 +69,46 @@ export function WindowsCaptionMenuButton({
 }) {
   const platform = usePlatform();
   const { intl, locale } = useZCodeIntl();
+  const deploymentLinks = useDeploymentLinks();
   const newTaskShortcutLabel = useShortcutCommandLabel("newTask");
   const openWorkspaceShortcutLabel = useShortcutCommandLabel("openWorkspace");
   const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
   const openFeatureRequest = useFeedbackStore((state) => state.openFeatureRequest);
+  const { requestLinkToken } = useLocalAccountFeedbackLinkToken();
+  const unreadFeedbackCount = useLocalAccountFeedbackUnreadCount();
   const helpMenuActions = createHelpMenuActionHandlers({
     platform,
     intl,
     openSubmit: openFeedbackSubmit,
+    productDocsUrl: deploymentLinks.productDocsUrl,
   });
+  const openExternalFeedback = async (kind?: "bug" | "feature") => {
+    const baseUrl = buildFeedbackUrl(deploymentLinks, locale, kind);
+    const token = await requestLinkToken();
+    void platform.openExternal(appendFeedbackLinkToken(baseUrl, token));
+  };
+  const handleOpenIssueReport = () => {
+    if (hasExternalFeedbackForm(deploymentLinks)) {
+      void openExternalFeedback();
+      return;
+    }
+    helpMenuActions.openIssueReport();
+  };
+  // 自建部署没有官方工单接口：产品需求同样走内部反馈表单，预选「产品建议」。
+  const handleOpenProductRequest = () => {
+    if (hasExternalFeedbackForm(deploymentLinks)) {
+      void openExternalFeedback("feature");
+      return;
+    }
+    openFeatureRequest();
+  };
+  const handleOpenCommunity = () => {
+    if (deploymentLinks.communityUrl) {
+      void platform.openExternal(deploymentLinks.communityUrl);
+      return;
+    }
+    void handleExecuteDesktopCommand(DesktopCommandIds.OpenCommunity);
+  };
   const [updateState, setUpdateState] = useState<UpdateStatePayload | null>(null);
   const [stdioTapDevState, setStdioTapDevState] = useState({
     enabled: false,
@@ -248,7 +292,9 @@ export function WindowsCaptionMenuButton({
         {showDesktopUpdateEntry ? (
           <DropdownMenuItem
             disabled={updateState?.enabled === false}
-            onSelect={() => handleExecuteDesktopCommand(DesktopCommandIds.CheckForUpdates)}
+            onSelect={() => {
+              void runDesktopUpdatePrimaryAction(platform, updateState);
+            }}
           >
             {intl.formatMessage(
               { id: getUpdateMenuLabelId(updateState) },
@@ -262,22 +308,40 @@ export function WindowsCaptionMenuButton({
           {intl.formatMessage({ id: "titleBar.menu.help.resourceManager" })}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={helpMenuActions.openIssueReport}>
-          {intl.formatMessage({ id: "titleBar.menu.help.feedback" })}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={openFeatureRequest}>
-          {intl.formatMessage({ id: "workspaceHeader.help.productRequest" })}
-        </DropdownMenuItem>
-        {showCommunityMenuItem ? (
-          <DropdownMenuItem
-            onSelect={() => handleExecuteDesktopCommand(DesktopCommandIds.OpenCommunity)}
-          >
+        {DEPLOYMENT_CAPABILITIES.feedback || hasExternalFeedbackForm(deploymentLinks) ? (
+          <>
+            <DropdownMenuItem onSelect={handleOpenIssueReport}>
+              {intl.formatMessage({ id: "titleBar.menu.help.feedback" })}
+            </DropdownMenuItem>
+            {DEPLOYMENT_CAPABILITIES.feedback || hasExternalFeedbackForm(deploymentLinks) ? (
+              <DropdownMenuItem onSelect={handleOpenProductRequest}>
+                {intl.formatMessage({ id: "workspaceHeader.help.productRequest" })}
+              </DropdownMenuItem>
+            ) : null}
+            {hasExternalFeedbackForm(deploymentLinks) ? (
+              <DropdownMenuItem onSelect={openLocalAccountFeedbackCenter}>
+                <InboxIcon className="size-4" />
+                {intl.formatMessage({ id: "workspaceHeader.help.myFeedback" })}
+                {unreadFeedbackCount > 0 ? (
+                  <Badge variant="destructive" className="ml-1 h-4 min-w-4 px-1 text-[10px]">
+                    {unreadFeedbackCount > 99 ? "99+" : unreadFeedbackCount}
+                  </Badge>
+                ) : null}
+              </DropdownMenuItem>
+            ) : null}
+          </>
+        ) : null}
+        {(DEPLOYMENT_CAPABILITIES.community || deploymentLinks.communityUrl) &&
+        (showCommunityMenuItem || deploymentLinks.communityUrl) ? (
+          <DropdownMenuItem onSelect={handleOpenCommunity}>
             {intl.formatMessage({ id: "sidebar.menu.community" })}
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuItem onSelect={helpMenuActions.openProductDocs}>
-          {intl.formatMessage({ id: "workspaceHeader.help.docs" })}
-        </DropdownMenuItem>
+        {deploymentLinks.productDocsUrl ? (
+          <DropdownMenuItem onSelect={helpMenuActions.openProductDocs}>
+            {intl.formatMessage({ id: "workspaceHeader.help.docs" })}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onSelect={helpMenuActions.exportLogs}>
           {intl.formatMessage({ id: "titleBar.menu.help.exportLogs" })}
         </DropdownMenuItem>

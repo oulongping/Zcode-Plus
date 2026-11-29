@@ -47,6 +47,7 @@ import { cn } from "@/components/lib/utils.js";
 import { HighspeedComposerBackground } from "@/highspeed/HighspeedActivationVisual.js";
 import { useHighspeedComposerEntrance } from "@/highspeed/useHighspeedComposerEntrance.js";
 import {
+  DEPLOYMENT_CAPABILITIES,
   type HighspeedCardSnapshot,
   type PlanIdentitySnapshot,
   type ZCodeProvider,
@@ -775,7 +776,7 @@ function ConversationComposerImpl({
   const voiceInput = useComposerVoiceInput({
     inputApiRef,
     sessionId,
-    enabled: !isWebRemoteControl,
+    enabled: !isWebRemoteControl && DEPLOYMENT_CAPABILITIES.voiceInput,
     blocked: voiceInputBlocked,
   });
   const settleVoiceInput = voiceInput.settle;

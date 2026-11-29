@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- 设置导航意图集中管理 sessionStorage、事件桥接和解析校验，拆分会让一次性意图消费顺序更难保证。 */
+import { DEPLOYMENT_CAPABILITIES } from "@zcode/shared";
 import { logger } from "@/logger.js";
 
 export type SettingsSectionId =
@@ -102,6 +103,7 @@ function isSettingsSectionId(value: string): value is SettingsSectionId {
 }
 
 export function isSettingsSectionEnabled(section: SettingsSectionId): boolean {
+  if (section === "shares" && !DEPLOYMENT_CAPABILITIES.conversationShare) return false;
   return !HIDDEN_SETTINGS_SECTIONS.has(section);
 }
 

@@ -5,7 +5,7 @@ import {
   createAgentStateId,
   createPluginAgentStateId,
   parsePluginSubagentModelSelectionOverrides,
-  DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS,
+  resolveDefaultEnabledOfficialPluginIds,
   ZCODE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
   modelSelectionSchema,
   type SubagentRuntimeConfig,
@@ -450,7 +450,8 @@ async function readEnabledPluginRecords(
   for (const cacheRoot of await scanOfficialPluginCacheRoots(pluginStorageRoot)) {
     const id = `${cacheRoot.name}@${ZCODE_OFFICIAL_PLUGIN_MARKETPLACE_ID}`;
     if (seenIds.has(id) || config.suppressedBuiltins.includes(id)) continue;
-    const enabled = config.enabledPlugins[id] ?? DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS.has(id);
+    const enabled =
+      config.enabledPlugins[id] ?? resolveDefaultEnabledOfficialPluginIds(process.env).has(id);
     if (!enabled) continue;
     for (const versionRoot of cacheRoot.versionRoots) {
       const manifest = await readPluginManifest(versionRoot);

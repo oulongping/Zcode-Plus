@@ -806,7 +806,7 @@ const koKR: Record<string, string> = {
   "manualClaimPlan.claim.share.copyImageSucceeded": "이미지가 복사되었습니다",
   "manualClaimPlan.claim.share.actionFailed": "공유 작업에 실패했습니다. 다시 시도하세요.",
   "manualClaimPlan.claim.share.twitterText":
-    "Zcode-Plus에서 {subtitle}을(를) 받았어요. Zcode-Plus를 다운로드하고 설치해서 받아 보세요. https://zcode.z.ai",
+    "Zcode-Plus에서 {subtitle}을(를) 받았어요. Zcode-Plus를 다운로드하고 설치해서 받아 보세요.",
   "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X 게시물 텍스트",
   // Common
   "common.loading": "로드 중...",
@@ -2407,6 +2407,7 @@ const koKR: Record<string, string> = {
   "workspaceHeader.help.issueReport": "문제 신고",
   "workspaceHeader.help.reportVulnerability": "취약점 신고",
   "workspaceHeader.help.productRequest": "기능 요청",
+  "workspaceHeader.help.myFeedback": "내 피드백",
   "workspaceHeader.help.productRequestDraft": "다음을 제안하고 싶습니다: ",
   "workspaceHeader.help.community": "사용자 커뮤니티",
   "workspaceHeader.help.docs": "제품 문서",
@@ -3629,6 +3630,9 @@ const koKR: Record<string, string> = {
     "일부 GPU 또는 드라이버로 인해 빈 창, 충돌, 렌더링 문제가 발생하면 이 옵션을 끄세요. 앱을 다시 시작해야 적용됩니다.",
   "settings.desktopChromiumHardwareAccelerationSavedHint":
     "Chrome 하드웨어 가속 설정이 저장되었습니다. 앱을 다시 시작해야 적용됩니다.",
+  "settings.clientUpdate": "클라이언트 업데이트",
+  "settings.clientUpdateDescription":
+    "설치 프로그램을 다운로드해 직접 설치한 뒤 클라이언트를 다시 시작하면 적용됩니다.",
   "settings.receivePreviewUpdates": "미리 보기 업데이트 먼저 받기",
   "settings.receivePreviewUpdatesDescription":
     "켜면 새로운 기능과 개선 사항을 가장 먼저 사용할 수 있습니다. 끄면 정기 릴리스 일정에 따라 업데이트를 받습니다.",
@@ -7717,6 +7721,22 @@ const koKR: Record<string, string> = {
   "feedback.module.crashInternalError": "충돌 / 내부 오류",
   "feedback.module.docsUsage": "문서 / 사용 방법 질문",
   "feedback.module.other": "기타",
+  "feedback.statusNotification.message":
+    '"{title}" 피드백 상태가 "{status}"(으)로 업데이트되었습니다',
+  "feedback.statusNotification.untitled": "제목 없는 피드백",
+  "feedback.statusNotification.open": "대기 중",
+  "feedback.statusNotification.in_progress": "처리 중",
+  "feedback.statusNotification.closed": "종료됨",
+  "feedback.mine.title": "내 피드백",
+  "feedback.mine.empty": "아직 제출한 피드백이 없습니다",
+  "feedback.mine.emptyHint":
+    "도움말 메뉴에서 피드백을 제출하면 여기에서 처리 상태를 확인할 수 있습니다.",
+  "feedback.mine.updatedAt": "{time} 업데이트",
+  "feedback.mine.loadFailed": "피드백을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  "feedback.mine.unread": "새 상태",
+  "feedback.mine.kind.bug": "문제 신고",
+  "feedback.mine.kind.feature": "기능 제안",
+  "feedback.mine.kind.other": "기타",
   "feedback.status.pendingReview": "제출됨",
   "feedback.status.needInfo": "추가 정보 필요",
   "feedback.status.accepted": "접수됨",
@@ -8547,7 +8567,7 @@ const koKR: Record<string, string> = {
   "globalNotice.highspeed.speedSummary": "HighSpeed · {duration}",
   "globalNotice.highspeed.lessWaiting": "대기 시간 {percent}% 단축",
   "globalNotice.highspeed.copySummary":
-    "Zcode-Plus Highspeed 카드로 {duration}초를 절약했습니다. 한번 사용해 보세요. Zcode-Plus 다운로드 https://zcode.z.ai",
+    "Zcode-Plus Highspeed 카드로 {duration}초를 절약했습니다. 한번 사용해 보세요.",
   "globalNotice.highspeed.imageSummary": "{tokens} 토큰 · {duration}초 절약",
   "globalNotice.highspeed.close": "Highspeed 공유 카드 닫기",
   "remoteSync.title": "데이터 동기화",

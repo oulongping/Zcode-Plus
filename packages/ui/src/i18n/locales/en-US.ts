@@ -1063,7 +1063,7 @@ const enUS: Record<string, string> = {
   "manualClaimPlan.claim.share.copyImageSucceeded": "Image copied",
   "manualClaimPlan.claim.share.actionFailed": "Share action failed. Please try again.",
   "manualClaimPlan.claim.share.twitterText":
-    "I claimed {subtitle} on Zcode-Plus. Download and install Zcode-Plus to claim yours. https://zcode.z.ai",
+    "I claimed {subtitle} on Zcode-Plus. Download and install Zcode-Plus to claim yours.",
   "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X post text",
   // Common
   "common.loading": "Loading...",
@@ -2840,6 +2840,7 @@ const enUS: Record<string, string> = {
   "workspaceHeader.help.issueReport": "Report an issue",
   "workspaceHeader.help.reportVulnerability": "Report a vulnerability",
   "workspaceHeader.help.productRequest": "Request a feature",
+  "workspaceHeader.help.myFeedback": "My feedback",
   "workspaceHeader.help.productRequestDraft": "I would like to suggest: ",
   "workspaceHeader.help.community": "User community",
   "workspaceHeader.help.docs": "Product docs",
@@ -4074,6 +4075,9 @@ const enUS: Record<string, string> = {
     "Turn this off to work around blank windows, crashes, or rendering issues caused by some GPUs or drivers. Restart the app to take effect.",
   "settings.desktopChromiumHardwareAccelerationSavedHint":
     "Chrome hardware acceleration setting saved. Restart the app to take effect.",
+  "settings.clientUpdate": "Client update",
+  "settings.clientUpdateDescription":
+    "Download the installer, install it manually, then restart the client to finish updating.",
   "settings.receivePreviewUpdates": "Receive preview updates early",
   "settings.receivePreviewUpdatesDescription":
     "When enabled, you will get the earliest access to new features and improvements. When disabled, you will receive update pushes according to the regular release schedule.",
@@ -8240,6 +8244,21 @@ const enUS: Record<string, string> = {
   "feedback.module.crashInternalError": "Crash / Internal error",
   "feedback.module.docsUsage": "Docs / usage question",
   "feedback.module.other": "Other",
+  "feedback.statusNotification.message": 'Your feedback "{title}" was updated to "{status}"',
+  "feedback.statusNotification.untitled": "Untitled feedback",
+  "feedback.statusNotification.open": "Open",
+  "feedback.statusNotification.in_progress": "In progress",
+  "feedback.statusNotification.closed": "Closed",
+  "feedback.mine.title": "My feedback",
+  "feedback.mine.empty": "No feedback submitted yet",
+  "feedback.mine.emptyHint":
+    "After submitting feedback from the Help menu, you can track its progress here.",
+  "feedback.mine.updatedAt": "Updated {time}",
+  "feedback.mine.loadFailed": "Failed to load feedback. Please try again later.",
+  "feedback.mine.unread": "New status",
+  "feedback.mine.kind.bug": "Issue",
+  "feedback.mine.kind.feature": "Feature request",
+  "feedback.mine.kind.other": "Other",
   "feedback.status.pendingReview": "Submitted",
   "feedback.status.needInfo": "Need more info",
   "feedback.status.accepted": "Accepted",
@@ -9067,7 +9086,7 @@ const enUS: Record<string, string> = {
   "globalNotice.highspeed.speedSummary": "HighSpeed · {duration}",
   "globalNotice.highspeed.lessWaiting": "{percent}% less waiting",
   "globalNotice.highspeed.copySummary":
-    "I used the Zcode-Plus Highspeed card and saved {duration}s. Give it a try. Download Zcode-Plus https://zcode.z.ai",
+    "I used the Zcode-Plus Highspeed card and saved {duration}s. Give it a try.",
   "globalNotice.highspeed.imageSummary": "{tokens} tokens · {duration}s saved",
   "globalNotice.highspeed.close": "Close Highspeed share card",
   "remoteSync.title": "Data sync",

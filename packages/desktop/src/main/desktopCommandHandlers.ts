@@ -25,6 +25,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { showAboutDialog } from "./about.js";
 import { checkForUpdateMenuClick, relaunchDesktopApp } from "./autoUpdater.js";
+import {
+  checkClientUpdateManually,
+  getClientUpdateNoticeState,
+  shouldUseManualClientUpdate,
+} from "./client-update-notice/index.js";
 import { resolveCuaOsSupport } from "./cuaOsSupport.js";
 import { syncWindowControlsOverlayForZoomLevel } from "./desktopWindowButtonPosition.js";
 import {
@@ -697,7 +702,25 @@ export async function executeDesktopCommand(options: {
     case DesktopCommandIds.CheckForUpdates:
       // 按产品身份而不是后端环境放行：生产后端的 Preview 同样没有更新器。
       if (ZCODE_PRODUCT_FLAVOR === "production") {
-        checkForUpdateMenuClick(targetWindow);
+        if (shouldUseManualClientUpdate()) {
+          // 菜单已显示「发现新版本」时直接打开下载地址；否则再检查一次并给出对话框。
+          const knownUpdate = getClientUpdateNoticeState();
+          if (knownUpdate) {
+            await shell.openExternal(knownUpdate.downloadUrl);
+            return;
+          }
+          await checkClientUpdateManually({
+            locale: options.currentApplicationLocale,
+            parentWindow: targetWindow,
+            resolveEndpointOrigin: () =>
+              resolveCurrentZCodeEndpointOrigin({
+                ...options.settingService,
+                envBaseOrigin: options.zcodeEndpointEnvBaseOrigin,
+              }),
+          });
+        } else {
+          checkForUpdateMenuClick(targetWindow);
+        }
       } else {
         options.logger.info("[auto-update] Preview 已禁用手动更新检查");
       }

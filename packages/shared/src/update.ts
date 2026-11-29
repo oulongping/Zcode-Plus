@@ -38,6 +38,8 @@ export type UpdateStatePayload =
       version: string;
       channel?: ElectronReleaseChannel;
       releaseNotes?: PostUpdateReleaseNotesPayload;
+      /** 私有化手动更新：有值时入口直接打开该系统浏览器下载地址，而不是自动更新窗口。 */
+      manualDownloadUrl?: string;
     }
   | {
       kind: "download-progress";

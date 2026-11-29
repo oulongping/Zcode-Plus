@@ -9,9 +9,11 @@ import type {
 import {
   appToolSearchModeSchema,
   DEFAULT_APP_TOOL_SEARCH_MODE,
+  IS_PRIVATE_DEPLOYMENT,
   LOCALE_NATIVE_NAMES,
   REPLY_LANGUAGE_MAX_LENGTH,
   SUPPORTED_LOCALES,
+  ZCODE_AUTO_UPDATE_ENABLED,
 } from "@zcode/shared";
 import {
   TID_SETTINGS_ASK_USER_QUESTION_AUTO_RESOLUTION_SWITCH,
@@ -45,6 +47,11 @@ import { DataBaseDirControl } from "@/settings/DataBaseDirControl.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
+import {
+  getManualUpdateDownloadUrl,
+  runDesktopUpdatePrimaryAction,
+  useDesktopUpdateState,
+} from "@/desktop-update/index.js";
 import { isImeComposingKeyEvent } from "@/lib/imeComposition.js";
 import { logger } from "@/logger.js";
 import { ProactiveSuggestionsSetting } from "@/settings/ProactiveSuggestionsSetting.js";
@@ -244,6 +251,27 @@ export function GeneralSectionContent({
   onOpenOnboardingDialog: () => void;
 }) {
   const { intl } = useZCodeIntl();
+  const platform = usePlatform();
+  const desktopUpdateState = useDesktopUpdateState(Boolean(isDesktop));
+  const manualUpdateDownloadUrl = getManualUpdateDownloadUrl(desktopUpdateState);
+  const manualUpdateVersion =
+    desktopUpdateState?.kind === "update-available" && manualUpdateDownloadUrl
+      ? desktopUpdateState.version
+      : null;
+  const autoUpdateVersion =
+    IS_PRIVATE_DEPLOYMENT &&
+    ZCODE_AUTO_UPDATE_ENABLED &&
+    (desktopUpdateState?.kind === "update-available" ||
+      desktopUpdateState?.kind === "download-progress" ||
+      desktopUpdateState?.kind === "update-downloaded")
+      ? (desktopUpdateState.version ?? "...")
+      : null;
+  const autoUpdateActionLabelId =
+    desktopUpdateState?.kind === "update-downloaded"
+      ? "updateDialog.restartToUpdate"
+      : desktopUpdateState?.kind === "download-progress"
+        ? "updateDialog.downloadingAction"
+        : "updateDialog.downloadAndUpdate";
   const hasServices = Boolean(useOptionalServices());
   // 部分 SSR 单测会用精简 props 直接渲染本组件，新增终端设置项后旧 helper 未必同步传值。
   // 这里把运行时缺省值兜到“继承系统 profile”，避免 undefined.trim() 把无关测试打断。
@@ -634,6 +662,48 @@ export function GeneralSectionContent({
                 />
               }
             />
+            {manualUpdateVersion && manualUpdateDownloadUrl ? (
+              <SettingsRow
+                searchId="settings.clientUpdate"
+                label={intl.formatMessage(
+                  { id: "desktopMenu.help.updateAvailableVersion" },
+                  { version: manualUpdateVersion },
+                )}
+                description={intl.formatMessage({
+                  id: "settings.clientUpdateDescription",
+                })}
+                control={
+                  <Button
+                    type="button"
+                    size="lg"
+                    onClick={() => void platform.openExternal(manualUpdateDownloadUrl)}
+                  >
+                    {intl.formatMessage({ id: "updateDialog.downloadAndUpdate" })}
+                  </Button>
+                }
+              />
+            ) : autoUpdateVersion ? (
+              <SettingsRow
+                searchId="settings.clientUpdate"
+                label={intl.formatMessage(
+                  { id: "desktopMenu.help.updateAvailableVersion" },
+                  { version: autoUpdateVersion },
+                )}
+                description={intl.formatMessage({
+                  id: "settings.clientUpdateDescription",
+                })}
+                control={
+                  <Button
+                    type="button"
+                    size="lg"
+                    disabled={desktopUpdateState?.kind === "download-progress"}
+                    onClick={() => void runDesktopUpdatePrimaryAction(platform, desktopUpdateState)}
+                  >
+                    {intl.formatMessage({ id: autoUpdateActionLabelId })}
+                  </Button>
+                }
+              />
+            ) : null}
             <SettingsRow
               searchId="settings.receivePreviewUpdates"
               label={intl.formatMessage({ id: "settings.receivePreviewUpdates" })}

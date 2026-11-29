@@ -57,6 +57,8 @@ const targetPlatform = getTargetPlatform();
 // 代码和完整供应链保留在显式 opt-in 后，便于未来恢复而不影响当前发布流程。
 const shouldPackageWindowsBrowserImportHelper =
   targetPlatform.os === "win32" && process.env.ZCODE_ENABLE_WINDOWS_BROWSER_IMPORT === "1";
+const { resolveBuildTimeConfig } = await import("../../scripts/build-time-config.mjs");
+const buildTimeConfig = await resolveBuildTimeConfig(process.env);
 const builtinProviderConfig = await loadBuiltinProviderConfig();
 const desktopProductIdentity = resolveDesktopProductIdentity({
   ...process.env,
@@ -261,6 +263,23 @@ if (
   throw new Error(
     "ZCode Preview macOS packaging requires APPLE_SIGNING_IDENTITY or CSC_NAME when ZCODE_ENABLE_MAC_SIGN=1",
   );
+}
+
+// 私有化自动更新走 electron-updater；macOS/Windows 没有签名时安装阶段必然失败。
+// 在构建入口直接 fail closed，避免产出“看起来能更新、实际装不上”的安装包。
+const privateAutoUpdateEnabled =
+  buildTimeConfig.deploymentMode === "private" && buildTimeConfig.autoUpdateEnabled;
+if (privateAutoUpdateEnabled) {
+  if (targetPlatform.os === "darwin" && !shouldEnableMacSigning) {
+    throw new Error(
+      "私有化自动更新要求 macOS 签名：请设置 ZCODE_ENABLE_MAC_SIGN=1 与 APPLE_SIGNING_IDENTITY/CSC_NAME；详见 docs/desktop/macos-dmg-signing-notarization.md",
+    );
+  }
+  if (targetPlatform.os === "win32" && !shouldEnableWindowsVsign) {
+    throw new Error(
+      "私有化自动更新要求 Windows 签名：请设置 ZCODE_ENABLE_WINDOWS_SIGN=1 并配置 vsigntool；未签名安装包无法通过 electron-updater 校验。",
+    );
+  }
 }
 
 const PACKAGING_PRUNE_PATTERNS = [

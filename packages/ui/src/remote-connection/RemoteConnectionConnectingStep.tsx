@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button.js";
 import type { RemoteConnectionLogEntry } from "@/hooks/useRemoteConnectionLogs.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
+import { useOpenLocalAccountFeedbackEntry } from "@/local-account-feedback/index.js";
 import {
   formatRemoteLinkRailTarget,
   formatRemoteLinkRailDevice,
@@ -330,6 +331,7 @@ export function RemoteConnectionConnectingStep({
   const credentialInputId = useId();
   const platform = usePlatform();
   const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
+  const openExternalFeedback = useOpenLocalAccountFeedbackEntry();
   const logContainerRef = useRef<HTMLDivElement | null>(null);
   const shouldFollowLatestLogRef = useRef(true);
   const latestLogId = logs.at(-1)?.id;
@@ -443,17 +445,22 @@ export function RemoteConnectionConnectingStep({
   const handleOpenFeedback = async () => {
     // 入口草稿曾显式关闭日志，覆盖表单默认值，导致连接反馈只有正文而没有诊断附件。
     // 新反馈统一默认开启，用户仍可在表单中取消勾选；正文保留脱敏连接日志。
+    const title =
+      errorMessage.slice(0, 80) ||
+      intl.formatMessage({ id: "feedback.submit.template.section.remoteConnectFailed" });
+    const description = buildRemoteConnectionFeedbackDescription(errorMessage, logs, (id, values) =>
+      intl.formatMessage({ id }, values),
+    );
+    if (await openExternalFeedback({ kind: "bug", title, content: description })) {
+      return;
+    }
     openFeedbackSubmit({
-      title:
-        errorMessage.slice(0, 80) ||
-        intl.formatMessage({ id: "feedback.submit.template.section.remoteConnectFailed" }),
+      title,
       type: "bug",
       module: kind === "ssh" ? "SSH连接失败" : kind === "wsl" ? "WSL连接失败" : "Agent任务执行失败",
       severity: "P2-中",
       includeLogs: true,
-      description: buildRemoteConnectionFeedbackDescription(errorMessage, logs, (id, values) =>
-        intl.formatMessage({ id }, values),
-      ),
+      description,
       screenshots: [],
     });
   };

@@ -60,13 +60,16 @@ async function initialize(
 ): Promise<void> {
   setDataBaseDir(dirname(message.dataRoot));
   const settings = createSettingService();
+  // 私有化默认没有内部 CDN；未显式开启自动安装时不要启动即请求官方下载源。
+  const autoInstallDefault = process.env.ZCODE_DEPLOYMENT_MODE?.trim().toLowerCase() !== "private";
   installation = new PreinstalledToolsCoordinator({
     dataRoot: message.dataRoot,
     release: message.release,
     tools: message.tools,
     appStartup: message.autoPrepare,
     windowsEntryShim: message.windowsEntryShim,
-    readAutoInstall: async () => (await settings.get()).preinstalledToolsAutoInstall ?? true,
+    readAutoInstall: async () =>
+      (await settings.get()).preinstalledToolsAutoInstall ?? autoInstallDefault,
     persistAutoInstall: (enabled) => settings.update({ preinstalledToolsAutoInstall: enabled }),
     readAgentDisabled: async () => (await settings.get()).preinstalledToolsAgentDisabled ?? [],
     persistAgentDisabled: (toolIds) => settings.update({ preinstalledToolsAgentDisabled: toolIds }),

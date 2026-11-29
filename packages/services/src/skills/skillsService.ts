@@ -15,7 +15,7 @@ import type {
   SkillsListResult,
   SkillsCapability,
 } from "@zcode/shared";
-import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "@zcode/shared";
+import { resolveDefaultEnabledOfficialPluginIds } from "@zcode/shared";
 import type { ISkillsService } from "./skills.js";
 import { SKILL_FILE_NAME, walkSkillMarkdownPaths } from "./skillDiscoveryWalk.js";
 import { readInstalledPluginRoots } from "#src/plugins/installedPluginRoots.js";
@@ -816,7 +816,7 @@ async function resolvePluginSkillRootDescriptors(): Promise<SkillRootDescriptor[
     }
     seenPluginIds.add(pluginId);
     const defaultEnabled =
-      candidate.defaultEnabled || DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS.has(pluginId);
+      candidate.defaultEnabled || resolveDefaultEnabledOfficialPluginIds(process.env).has(pluginId);
     const enabled = config.enabledPlugins[pluginId] ?? defaultEnabled;
     if (!enabled) {
       continue;

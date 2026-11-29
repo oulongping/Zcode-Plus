@@ -5,6 +5,7 @@ import { toast } from "@/components/ui/toast.js";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { buildErrorFeedbackDescription } from "@/lib/errorFeedbackDraft.js";
+import { useOpenLocalAccountFeedbackEntry } from "@/local-account-feedback/index.js";
 
 export interface SessionSubscriptionErrorPanelProps {
   error: string;
@@ -23,30 +24,37 @@ export function SessionSubscriptionErrorPanel({
 }: SessionSubscriptionErrorPanelProps) {
   const { intl } = useZCodeIntl();
   const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
+  const openExternalFeedback = useOpenLocalAccountFeedbackEntry();
   const handleOpenFeedback = useCallback(async () => {
+    const title = error.slice(0, 80);
+    const description = buildErrorFeedbackDescription({
+      message: error,
+      contextLines: [
+        intl.formatMessage({ id: "feedback.submit.template.section.taskInfo" }),
+        intl.formatMessage({ id: "feedback.submit.template.section.taskId" }, { id: sessionId }),
+        intl.formatMessage(
+          { id: "feedback.submit.template.section.taskWorkspace" },
+          { path: workspacePath },
+        ),
+      ],
+      formatMessage: (id: string, values?: Record<string, string>) =>
+        intl.formatMessage({ id }, values),
+    });
+    if (await openExternalFeedback({ kind: "bug", title, content: description })) {
+      toast(intl.formatMessage({ id: "chat.error.feedbackOpened" }));
+      return;
+    }
     openFeedbackSubmit({
-      title: error.slice(0, 80),
+      title,
       type: "bug",
       module: "Agent任务执行失败",
       severity: "P2-中",
       includeLogs: true,
-      description: buildErrorFeedbackDescription({
-        message: error,
-        contextLines: [
-          intl.formatMessage({ id: "feedback.submit.template.section.taskInfo" }),
-          intl.formatMessage({ id: "feedback.submit.template.section.taskId" }, { id: sessionId }),
-          intl.formatMessage(
-            { id: "feedback.submit.template.section.taskWorkspace" },
-            { path: workspacePath },
-          ),
-        ],
-        formatMessage: (id: string, values?: Record<string, string>) =>
-          intl.formatMessage({ id }, values),
-      }),
+      description,
       screenshots: [],
     });
     toast(intl.formatMessage({ id: "chat.error.feedbackOpened" }));
-  }, [error, intl, openFeedbackSubmit, sessionId, workspacePath]);
+  }, [error, intl, openExternalFeedback, openFeedbackSubmit, sessionId, workspacePath]);
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-4 text-ui-base">

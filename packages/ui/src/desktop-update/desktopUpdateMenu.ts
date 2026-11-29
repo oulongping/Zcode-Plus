@@ -11,6 +11,11 @@ export function shouldShowDesktopUpdateEntry(
   return flavor === "production";
 }
 
+/** 私有化手动更新：有下载地址时入口直接打开系统浏览器，不再进入自动更新流程。 */
+export function getManualUpdateDownloadUrl(state: UpdateStatePayload | null): string | null {
+  return state?.kind === "update-available" ? (state.manualDownloadUrl ?? null) : null;
+}
+
 export function getUpdateMenuLabelId(state: UpdateStatePayload | null) {
   switch (state?.kind) {
     case "checking":

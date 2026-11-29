@@ -838,7 +838,7 @@ const jaJP: Record<string, string> = {
   "manualClaimPlan.claim.share.copyImageSucceeded": "画像をコピーしました",
   "manualClaimPlan.claim.share.actionFailed": "共有操作に失敗しました。もう一度お試しください。",
   "manualClaimPlan.claim.share.twitterText":
-    "Zcode-Plus で {subtitle}を受け取りました。Zcode-Plus をダウンロード・インストールして、あなたも受け取りましょう。https://zcode.z.ai",
+    "Zcode-Plus で {subtitle}を受け取りました。Zcode-Plus をダウンロード・インストールして、あなたも受け取りましょう。",
   "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X 投稿テキスト",
   // Common
   "common.loading": "読み込み中...",
@@ -2475,6 +2475,7 @@ const jaJP: Record<string, string> = {
   "workspaceHeader.help.issueReport": "問題を報告",
   "workspaceHeader.help.reportVulnerability": "脆弱性を報告",
   "workspaceHeader.help.productRequest": "機能をリクエスト",
+  "workspaceHeader.help.myFeedback": "マイフィードバック",
   "workspaceHeader.help.productRequestDraft": "提案したいこと: ",
   "workspaceHeader.help.community": "ユーザーコミュニティ",
   "workspaceHeader.help.docs": "製品ドキュメント",
@@ -3724,6 +3725,9 @@ const jaJP: Record<string, string> = {
     "一部の GPU やドライバーが原因の白い画面、クラッシュ、描画の問題を回避するにはオフにしてください。反映にはアプリの再起動が必要です。",
   "settings.desktopChromiumHardwareAccelerationSavedHint":
     "Chrome のハードウェアアクセラレーション設定を保存しました。反映にはアプリの再起動が必要です。",
+  "settings.clientUpdate": "クライアント更新",
+  "settings.clientUpdateDescription":
+    "インストーラーをダウンロードして手動でインストールし、クライアントを再起動すると反映されます。",
   "settings.receivePreviewUpdates": "プレビュー版の更新を早めに受け取る",
   "settings.receivePreviewUpdatesDescription":
     "有効にすると、新機能や改善をいち早く利用できます。無効にすると、通常のリリーススケジュールに従って更新が配信されます。",
@@ -7904,6 +7908,23 @@ const jaJP: Record<string, string> = {
   "feedback.module.crashInternalError": "クラッシュ / 内部エラー",
   "feedback.module.docsUsage": "ドキュメント / 使い方の質問",
   "feedback.module.other": "その他",
+  "feedback.statusNotification.message":
+    "フィードバック「{title}」の状態が「{status}」に更新されました",
+  "feedback.statusNotification.untitled": "無題のフィードバック",
+  "feedback.statusNotification.open": "未対応",
+  "feedback.statusNotification.in_progress": "対応中",
+  "feedback.statusNotification.closed": "完了",
+  "feedback.mine.title": "マイフィードバック",
+  "feedback.mine.empty": "まだフィードバックを送信していません",
+  "feedback.mine.emptyHint":
+    "ヘルプメニューからフィードバックを送信すると、ここで対応状況を確認できます。",
+  "feedback.mine.updatedAt": "{time} に更新",
+  "feedback.mine.loadFailed":
+    "フィードバックの読み込みに失敗しました。しばらくしてから再試行してください。",
+  "feedback.mine.unread": "新しいステータス",
+  "feedback.mine.kind.bug": "問題報告",
+  "feedback.mine.kind.feature": "機能リクエスト",
+  "feedback.mine.kind.other": "その他",
   "feedback.status.pendingReview": "送信済み",
   "feedback.status.needInfo": "追加情報が必要",
   "feedback.status.accepted": "受理済み",
@@ -8754,7 +8775,7 @@ const jaJP: Record<string, string> = {
   "globalNotice.highspeed.speedSummary": "HighSpeed · {duration}",
   "globalNotice.highspeed.lessWaiting": "待ち時間を {percent}% 短縮",
   "globalNotice.highspeed.copySummary":
-    "Zcode-Plus の Highspeed カードを使って {duration} 秒短縮しました。ぜひ試してみてください。Zcode-Plus のダウンロード: https://zcode.z.ai",
+    "Zcode-Plus の Highspeed カードを使って {duration} 秒短縮しました。ぜひ試してみてください。",
   "globalNotice.highspeed.imageSummary": "{tokens} トークン · {duration}秒 短縮",
   "globalNotice.highspeed.close": "Highspeed の共有カードを閉じる",
   "remoteSync.title": "データ同期",

@@ -529,6 +529,7 @@ import { createAccountProjectTokenClient } from "./model-provider/accountProject
 import { AccountProviderApiKeyResolver } from "./model-provider/accountProviderApiKeyResolver.js";
 import { createProviderConfigRuntime } from "./model-provider/providerConfigRuntime.js";
 import {
+  createLocalAccountFeedbackProvider,
   createLocalAccountModelConfigSync,
   createLocalAccountQuotaProvider,
   createLocalAccountShareProvider,
@@ -1817,6 +1818,12 @@ export function createLocalServices(options: {
   });
   // 私有化部署分享面板：读取部署地址与注册开关。
   const localAccountShareProvider = createLocalAccountShareProvider({
+    apiClient,
+    resolveEndpointOrigin: resolveCurrentZCodeEndpointOrigin,
+    loadZcodeJwtToken: () => credentialService.load("zcodejwttoken"),
+  });
+  // 反馈状态通知：link token 关联账号，轮询未读状态事件。
+  const localAccountFeedbackProvider = createLocalAccountFeedbackProvider({
     apiClient,
     resolveEndpointOrigin: resolveCurrentZCodeEndpointOrigin,
     loadZcodeJwtToken: () => credentialService.load("zcodejwttoken"),
@@ -3133,6 +3140,7 @@ export function createLocalServices(options: {
         officialMcpCredentialSource,
         localAccountQuota: localAccountQuotaProvider,
         localAccountShare: localAccountShareProvider,
+        localAccountFeedback: localAccountFeedbackProvider,
       }),
     )
     .register(ICodingPlanSubscriptionService, codingPlanSubscriptionService)

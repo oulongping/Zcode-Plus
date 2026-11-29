@@ -31,12 +31,15 @@ export interface LocalAccountModelConfigSyncOptions {
 
 export { createLocalAccountModelConfigSync } from "./sync.js";
 export { createLocalAccountQuotaProvider } from "./quota.js";
-export type {
-  LocalAccountQuotaProvider,
-  LocalAccountQuotaProviderOptions,
-} from "./quota.js";
+export type { LocalAccountQuotaProvider, LocalAccountQuotaProviderOptions } from "./quota.js";
 export { createLocalAccountShareProvider } from "./share.js";
+export type { LocalAccountShareProvider, LocalAccountShareProviderOptions } from "./share.js";
+export { createLocalAccountFeedbackProvider } from "./feedback.js";
 export type {
-  LocalAccountShareProvider,
-  LocalAccountShareProviderOptions,
-} from "./share.js";
+  LocalAccountFeedbackKind,
+  LocalAccountFeedbackNotification,
+  LocalAccountFeedbackProvider,
+  LocalAccountFeedbackProviderOptions,
+  LocalAccountFeedbackStatus,
+  LocalAccountFeedbackSubmission,
+} from "./feedback.js";

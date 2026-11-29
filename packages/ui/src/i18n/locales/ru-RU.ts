@@ -828,7 +828,7 @@ const ruRU: Record<string, string> = {
   "manualClaimPlan.claim.share.copyImageSucceeded": "Изображение скопировано",
   "manualClaimPlan.claim.share.actionFailed": "Не удалось поделиться. Повторите попытку.",
   "manualClaimPlan.claim.share.twitterText":
-    "Я получил {subtitle} в Zcode-Plus. Скачайте и установите Zcode-Plus, чтобы получить свой. https://zcode.z.ai",
+    "Я получил {subtitle} в Zcode-Plus. Скачайте и установите Zcode-Plus, чтобы получить свой.",
   "manualClaimPlan.claim.share.twitterTextLabel": "Текст поста для Twitter/X",
   // Common
   "common.loading": "Загрузка...",
@@ -2448,6 +2448,7 @@ const ruRU: Record<string, string> = {
   "workspaceHeader.help.issueReport": "Сообщить о проблеме",
   "workspaceHeader.help.reportVulnerability": "Сообщить об уязвимости",
   "workspaceHeader.help.productRequest": "Предложить функцию",
+  "workspaceHeader.help.myFeedback": "Мои отзывы",
   "workspaceHeader.help.productRequestDraft": "Хочу предложить: ",
   "workspaceHeader.help.community": "Сообщество пользователей",
   "workspaceHeader.help.docs": "Документация",
@@ -3700,6 +3701,9 @@ const ruRU: Record<string, string> = {
     "Отключите, если из-за некоторых GPU или драйверов окна пустые, приложение падает или есть проблемы с отрисовкой. Требуется перезапуск приложения.",
   "settings.desktopChromiumHardwareAccelerationSavedHint":
     "Настройка аппаратного ускорения Chrome сохранена. Перезапустите приложение, чтобы она вступила в силу.",
+  "settings.clientUpdate": "Обновление клиента",
+  "settings.clientUpdateDescription":
+    "Скачайте установщик, установите его вручную и перезапустите клиент.",
   "settings.receivePreviewUpdates": "Получать предварительные обновления",
   "settings.receivePreviewUpdatesDescription":
     "Если включено, вы первыми получаете новые функции и улучшения. Если выключено, обновления приходят по обычному графику релизов.",
@@ -7870,6 +7874,21 @@ const ruRU: Record<string, string> = {
   "feedback.module.crashInternalError": "Сбой / внутренняя ошибка",
   "feedback.module.docsUsage": "Документация / вопрос по использованию",
   "feedback.module.other": "Другое",
+  "feedback.statusNotification.message": "Статус вашего отзыва «{title}» изменён на «{status}»",
+  "feedback.statusNotification.untitled": "Отзыв без названия",
+  "feedback.statusNotification.open": "Ожидает",
+  "feedback.statusNotification.in_progress": "В работе",
+  "feedback.statusNotification.closed": "Закрыт",
+  "feedback.mine.title": "Мои отзывы",
+  "feedback.mine.empty": "Вы ещё не отправляли отзывы",
+  "feedback.mine.emptyHint":
+    "После отправки отзыва через меню «Справка» здесь можно следить за его статусом.",
+  "feedback.mine.updatedAt": "Обновлено {time}",
+  "feedback.mine.loadFailed": "Не удалось загрузить отзывы. Попробуйте позже.",
+  "feedback.mine.unread": "Новый статус",
+  "feedback.mine.kind.bug": "Проблема",
+  "feedback.mine.kind.feature": "Предложение",
+  "feedback.mine.kind.other": "Другое",
   "feedback.status.pendingReview": "Отправлено",
   "feedback.status.needInfo": "Нужны подробности",
   "feedback.status.accepted": "Принято",
@@ -8711,7 +8730,7 @@ const ruRU: Record<string, string> = {
   "globalNotice.highspeed.speedSummary": "HighSpeed · {duration}",
   "globalNotice.highspeed.lessWaiting": "На {percent}% меньше ожидания",
   "globalNotice.highspeed.copySummary":
-    "Я воспользовался картой Zcode-Plus Highspeed и сэкономил {duration} с. Попробуйте и вы. Скачать Zcode-Plus: https://zcode.z.ai",
+    "Я воспользовался картой Zcode-Plus Highspeed и сэкономил {duration} с. Попробуйте и вы.",
   "globalNotice.highspeed.imageSummary": "Токенов: {tokens} · сэкономлено {duration} с",
   "globalNotice.highspeed.close": "Закрыть карточку Highspeed",
   "remoteSync.title": "Синхронизация данных",

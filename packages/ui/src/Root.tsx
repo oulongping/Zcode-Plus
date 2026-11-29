@@ -30,14 +30,19 @@ import {
 import { LucideProvider, RefreshCw } from "lucide-react";
 import {
   APP_RUNTIME_PREFERENCES_CHANGED_BROADCAST_CHANNEL,
+  DEPLOYMENT_CAPABILITIES,
   DesktopCommandIds,
   IS_PRIVATE_DEPLOYMENT,
+  ZCODE_AUTO_UPDATE_ENABLED,
   appRuntimePreferencesChangedBroadcastPayloadSchema,
+  type PostUpdateReleaseNotesPayload,
 } from "@zcode/shared";
+import { PostUpdateReleaseNotesDialog } from "@/root/PostUpdateReleaseNotesDialog.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { Button } from "@/components/ui/button.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
 import { ServiceProvider, useComposerClientNamespace } from "@/hooks/useServices.js";
+import { LocalAccountFeedbackCenter } from "@/local-account-feedback/index.js";
 import {
   readComposerWorkspaceScope,
   readV4ComposerDraft,
@@ -178,6 +183,7 @@ export function Root(props: RootProps) {
           composerClientNamespace={props.composerClientNamespace}
           terminalOwnerId={props.terminalOwnerId}
         >
+          <LocalAccountFeedbackCenter />
           <PlatformProvider platform={props.platform}>
             <StoreProvider
               broadcastService={props.services.broadcastService}
@@ -186,7 +192,12 @@ export function Root(props: RootProps) {
               <TabStoreProvider>
                 <ProjectDirectoryProvider isDesktop={props.isDesktop}>
                   <DiffsWorkerPoolProvider>
-                    <WebRemoteControlFeatureProvider enabled={props.webRemoteControlFeatureEnabled}>
+                    <WebRemoteControlFeatureProvider
+                      enabled={
+                        props.webRemoteControlFeatureEnabled &&
+                        DEPLOYMENT_CAPABILITIES.webRemoteControl
+                      }
+                    >
                       <AssistantCodeCommentFeatureProvider
                         enabled={props.assistantCodeCommentCardsEnabled}
                       >
@@ -366,6 +377,8 @@ function RootInner({
     Boolean(initialWorkspaceAbsPath),
   );
   const acknowledgingReleaseNotesVersionRef = useRef<string | null>(null);
+  const [postUpdateReleaseNotes, setPostUpdateReleaseNotes] =
+    useState<PostUpdateReleaseNotesPayload | null>(null);
   const previousRemoteConnectionInProgressRef = useRef(false);
   const didRequestFallbackWorkspaceRef = useRef(false);
   const rootInnerMountedRef = useRef(true);
@@ -1133,6 +1146,14 @@ function RootInner({
   useEffect(
     () =>
       platform.onPostUpdateReleaseNotes((payload) => {
+        if (IS_PRIVATE_DEPLOYMENT && ZCODE_AUTO_UPDATE_ENABLED) {
+          logger.info("[Root] 收到更新说明，展示更新日志", {
+            version: payload.version,
+            title: payload.title,
+          });
+          setPostUpdateReleaseNotes(payload);
+          return;
+        }
         logger.info("[Root] 收到更新说明，改为静默确认", {
           version: payload.version,
           title: payload.title,
@@ -1167,6 +1188,20 @@ function RootInner({
       }),
     [platform],
   );
+
+  const postUpdateReleaseNotesDialog = postUpdateReleaseNotes ? (
+    <PostUpdateReleaseNotesDialog
+      payload={postUpdateReleaseNotes}
+      onAcknowledge={() => {
+        const version = postUpdateReleaseNotes.version;
+        setPostUpdateReleaseNotes(null);
+        void platform.acknowledgePostUpdateReleaseNotes(version).catch((error) => {
+          logger.error("[Root] 更新说明确认失败", { version, error });
+        });
+      }}
+      onOpenExternalUrl={(url) => void platform.openExternal(url)}
+    />
+  ) : null;
 
   const canEnterNativeThemeSyncSurface = Boolean(
     !isStartupRenderBlocked &&
@@ -1570,6 +1605,7 @@ function RootInner({
         {requestSecurityBridgeNode}
         {remoteConnectionDialog}
         {directoryBrowserDialog}
+        {postUpdateReleaseNotesDialog}
         {/* 修复原因：HTML 启动壳已经展示 ZCode SVG，但 React 接管 root 后旧壳会被整棵替换。
             之前阻塞恢复 tab / 初始 workspace 注入时重新渲染纯文字“加载中...”，所以启动被拆成两套 loading。
             这里复用同一套 SVG 启动画面，只把文案保留到 aria-label，保证视觉始终连续且不牺牲可访问性。 */}
@@ -1585,6 +1621,7 @@ function RootInner({
         {requestSecurityBridgeNode}
         {remoteConnectionDialog}
         {directoryBrowserDialog}
+        {postUpdateReleaseNotesDialog}
         <WelcomeScreen onComplete={handleWelcomeScreenComplete} />
       </RootShell>
     );
@@ -1596,6 +1633,7 @@ function RootInner({
         {rootModelSelectionErrorNode}
         {remoteConnectionDialog}
         {directoryBrowserDialog}
+        {postUpdateReleaseNotesDialog}
         <ScopedErrorBoundary
           scope="settings-page"
           resetKeys={["settings-root"]}
@@ -1623,6 +1661,7 @@ function RootInner({
         {requestSecurityBridgeNode}
         {initialWorkspaceLoadingFallback}
         {directoryBrowserDialog}
+        {postUpdateReleaseNotesDialog}
       </RootShell>
     );
   }
@@ -1633,6 +1672,7 @@ function RootInner({
         {rootModelSelectionErrorNode}
         {remoteConnectionDialogOpen ? remoteConnectionDialog : null}
         {directoryBrowserDialog}
+        {postUpdateReleaseNotesDialog}
       </RootShell>
     ) : null;
   }
@@ -1643,6 +1683,7 @@ function RootInner({
       {requestSecurityBridgeNode}
       {remoteConnectionDialog}
       {directoryBrowserDialog}
+      {postUpdateReleaseNotesDialog}
       <OccupationOnboarding
         showWindowControls={Boolean(isWindowsDesktop || (isDesktop && !isMacDesktop))}
         showChildrenWhileLoading={!workspaceShellPath && isSettingsTabActive}

@@ -32,6 +32,7 @@ import {
 import { cn } from "./components/lib/utils.js";
 import { toast } from "./components/ui/toast.js";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
+import { useOpenLocalAccountFeedbackEntry } from "@/local-account-feedback/index.js";
 import { getProviderBusinessErrorMessageId } from "@/lib/providerBusinessError.js";
 import { buildErrorFeedbackDescription } from "@/lib/errorFeedbackDraft.js";
 import {
@@ -207,6 +208,7 @@ export function ChatErrorBanner({
 }) {
   const { intl } = useZCodeIntl();
   const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
+  const openExternalFeedback = useOpenLocalAccountFeedbackEntry();
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
   const actionButtonClassName = "shrink-0";
   const requestConfigError = Boolean(resolveRequestSecurityErrorMessageId(error));
@@ -224,8 +226,20 @@ export function ChatErrorBanner({
   }
 
   const handleOpenFeedback = async () => {
+    const title = localizedErrorMessage.slice(0, 80);
+    const description = buildErrorFeedbackDescription({
+      message: localizedErrorMessage,
+      detail: error.detail,
+      traceId: error.traceId,
+      formatMessage: (id: string, values?: Record<string, string>) =>
+        intl.formatMessage({ id }, values),
+    });
+    if (await openExternalFeedback({ kind: "bug", title, content: description })) {
+      toast(intl.formatMessage({ id: "chat.error.feedbackOpened" }));
+      return;
+    }
     openFeedbackSubmit({
-      title: localizedErrorMessage.slice(0, 80),
+      title,
       type: "bug",
       module: remoteConnectionFailure
         ? remoteKind === "ssh"
@@ -236,13 +250,7 @@ export function ChatErrorBanner({
         : "模型调用报错",
       severity: "P2-中",
       includeLogs: true,
-      description: buildErrorFeedbackDescription({
-        message: localizedErrorMessage,
-        detail: error.detail,
-        traceId: error.traceId,
-        formatMessage: (id: string, values?: Record<string, string>) =>
-          intl.formatMessage({ id }, values),
-      }),
+      description,
       screenshots: [],
     });
     toast(intl.formatMessage({ id: "chat.error.feedbackOpened" }));

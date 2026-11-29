@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LoaderCircle, TriangleAlertIcon } from "lucide-react";
+import { useDeploymentLinks } from "@/lib/productDocs.js";
 import {
   type OAuthProviderMeta,
   BIGMODEL_PROVIDER_ID,
@@ -131,9 +132,6 @@ export function CredentialStoreRecovery({
   );
 }
 
-const LOGIN_TERMS_URL = "https://zcode.z.ai/terms";
-const LOGIN_PRIVACY_URL = "https://zcode.z.ai/privacy";
-
 interface WelcomeScreenProps {
   onComplete: (reason: LoginCompleteReason) => void | Promise<void>;
 }
@@ -151,6 +149,7 @@ export function resolveLoginRegionForLocale(locale: string): SingleLoginRegion {
 export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
   const { intl } = useZCodeIntl();
   const platform = usePlatform();
+  const { termsUrl, privacyUrl } = useDeploymentLinks();
   return (
     <main className="relative h-full min-h-dvh overflow-hidden bg-background text-foreground">
       <ThemeHeroVisual className="absolute inset-0" />
@@ -165,29 +164,35 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
           </section>
         </div>
         <footer className="pointer-events-none flex shrink-0 flex-col items-center gap-2 text-center text-ui-xs text-foreground-subtle">
-          {/* 私有化安装包不能把用户带到官方站点，协议与隐私入口只在官方构建展示。 */}
-          {!IS_PRIVATE_DEPLOYMENT ? (
+          {/* 运行时的自建协议地址优先；都没有时隐藏入口。 */}
+          {termsUrl || privacyUrl ? (
             <p className="flex flex-wrap items-center justify-center gap-x-1">
               <span>{intl.formatMessage({ id: "login.agreement.prefix" })}</span>
-              <button
-                type="button"
-                className="pointer-events-auto rounded-sm underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => {
-                  void platform.openExternal(LOGIN_TERMS_URL);
-                }}
-              >
-                {intl.formatMessage({ id: "login.agreement.terms" })}
-              </button>
-              <span>{intl.formatMessage({ id: "login.agreement.conjunction" })}</span>
-              <button
-                type="button"
-                className="pointer-events-auto rounded-sm underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => {
-                  void platform.openExternal(LOGIN_PRIVACY_URL);
-                }}
-              >
-                {intl.formatMessage({ id: "login.agreement.privacy" })}
-              </button>
+              {termsUrl ? (
+                <button
+                  type="button"
+                  className="pointer-events-auto rounded-sm underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => {
+                    void platform.openExternal(termsUrl);
+                  }}
+                >
+                  {intl.formatMessage({ id: "login.agreement.terms" })}
+                </button>
+              ) : null}
+              {termsUrl && privacyUrl ? (
+                <span>{intl.formatMessage({ id: "login.agreement.conjunction" })}</span>
+              ) : null}
+              {privacyUrl ? (
+                <button
+                  type="button"
+                  className="pointer-events-auto rounded-sm underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => {
+                    void platform.openExternal(privacyUrl);
+                  }}
+                >
+                  {intl.formatMessage({ id: "login.agreement.privacy" })}
+                </button>
+              ) : null}
             </p>
           ) : null}
           <p>{intl.formatMessage({ id: "login.copyright" })}</p>

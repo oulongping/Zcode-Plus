@@ -19,7 +19,7 @@ import {
   type UserCommand,
   type ZCodeCommand,
 } from "@zcode/shared";
-import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "@zcode/shared";
+import { resolveDefaultEnabledOfficialPluginIds } from "@zcode/shared";
 import type { ICommandsService } from "./commands.js";
 import { CommandFileParser, type CommandFileFormat } from "./commandFileParser.js";
 import { readInstalledPluginRoots } from "#src/plugins/installedPluginRoots.js";
@@ -412,7 +412,7 @@ async function resolvePluginCommandRootDescriptors(): Promise<PluginCommandRootD
     }
     seenPluginIds.add(pluginId);
     const defaultEnabled =
-      candidate.defaultEnabled || DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS.has(pluginId);
+      candidate.defaultEnabled || resolveDefaultEnabledOfficialPluginIds(process.env).has(pluginId);
     const enabled = config.enabledPlugins[pluginId] ?? defaultEnabled;
     if (!enabled) {
       continue;

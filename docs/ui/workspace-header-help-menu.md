@@ -16,10 +16,16 @@ Workspace header action 区在终端按钮左侧提供轻量帮助菜单，作�
 
 第一组从上到下：
 
-1. 产品文档：打开 `https://zcode.z.ai/docs`。
-2. 用户社群：走 `IPlatformService.openCommunity()`。
-3. 问题上报：打开内置反馈表单，保持 `type=bug`、`module=其它`、`includeLogs=true` 和截图行为。
-4. 给产品提需求：打开独立需求弹窗，保持 `type=feature`、`includeLogs=false`。
+1. 产品文档：优先打开 `/api/v1/client/configs` 下发的 `deploymentLinks.docsUrl`；未下发时回退构建期地址。两者都为空时隐藏。
+2. 用户社群：优先打开 `deploymentLinks.communityUrl`；未下发时走 `IPlatformService.openCommunity()` 的既有判断。
+3. 问题上报：有 `deploymentLinks.feedbackUrl` 时打开自建反馈表单（附带界面语言）；否则打开内置反馈中心。
+4. 给产品提需求：仅内置反馈中心能力可用时展示，保持 `type=feature`、`includeLogs=false`。
+5. 我的反馈：有 `deploymentLinks.feedbackUrl` 时展示，打开自建账号的反馈列表；未读状态事件在按钮上显示红点，
+   菜单项显示未读数量。列表展示标题、类型、状态、更新时间和未读标记，进入后标记已读。
+
+私有化构建默认关闭内置反馈中心；帮助菜单、Windows 标题栏菜单和 QuickPick 共用同一份运行时链接，
+因此配置自建 `/api/v1/client/configs` 后三个入口同时生效。加载中或读取失败时保持构建期兜底值，
+不会阻塞启动。
 
 第二组仅桌面端展示，从上到下：导出日志、复制设备 MID、资源管理器、检查更新、关于 ZCode。复制设备 MID 读取 `IPlatformService.getDeviceId()` 的当前设备标识，并通过标准剪贴板 API 写入文本；成功或失败均显示本地化提示。检查更新仅 production 显示，保留已有动态文案及禁用状态；Preview 隐藏。关于始终为最后一项。
 
@@ -34,7 +40,9 @@ Workspace header action 区在终端按钮左侧提供轻量帮助菜单，作�
                                                     main exportLogs → 日志包 / 系统定位
 ```
 
-更新状态链路：main updater（唯一 owner）→ 平台快照 / 状态事件 → 菜单展示；点击 → 现有桌面命令 → main updater。实时事件优先于较早发出的快照，卸载后不应用响应。
+更新状态链路：main updater / 私有化手动更新（唯一 owner）→ 平台快照 / 状态事件 → 菜单、标题栏与设置页展示；
+点击 → 现有桌面命令或下载地址。私有化手动更新发现新版本时菜单文案为「发现新版本 vX」，点击直接打开
+下载地址；清除后恢复「检查更新」。实时事件优先于较早发出的快照，卸载后不应用响应。
 
 验收：桌面任务页、草稿态和设置页的共享问号菜单均可打开关于窗口，中英文显示“关于 ZCode” / “About ZCode”；Web 不出现无效入口。
 

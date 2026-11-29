@@ -1,4 +1,5 @@
 import { WorkspaceEditorButtonGroup } from "@/WorkspaceEditorButtonGroup.js";
+import { DEPLOYMENT_CAPABILITIES } from "@zcode/shared";
 import { WorkspaceSidePaneToggleButton } from "@/WorkspaceSidePaneToggleButton.js";
 import { WorkspaceTerminalToggleButton } from "@/WorkspaceTerminalToggleButton.js";
 import { cn } from "@/components/lib/utils.js";
@@ -6,6 +7,7 @@ import type { WorkspaceHeaderActionSectionProps } from "@/WorkspaceHeaderSection
 import { WorkspaceHelpMenuButton } from "@/WorkspaceHelpMenuButton.js";
 import { ConversationShareMenu } from "@/ConversationShareMenu.js";
 import { DesktopWindowControls } from "@/DesktopWindowControls.js";
+import { useIsLocalAccountDeployment } from "@/local-account-share/index.js";
 
 export type { WorkspaceHeaderActionSectionProps } from "@/WorkspaceHeaderSections/shared.js";
 
@@ -30,6 +32,7 @@ export function WorkspaceHeaderActionSection({
   showWindowControls = false,
   useWindowsCaptionSpacing = false,
 }: WorkspaceHeaderActionSectionProps) {
+  const isLocalAccountDeployment = useIsLocalAccountDeployment();
   return (
     <div
       className={cn(
@@ -49,7 +52,10 @@ export function WorkspaceHeaderActionSection({
         />
       ) : null}
       {/* 分享发布接口依赖登录态；未登录时隐藏入口，避免用户打开后只能得到鉴权失败。 */}
-      {activeTaskId &&
+      {/* 自建账号部署尚未实现 `/shares/*`，隐藏入口避免发布/管理必然失败。 */}
+      {DEPLOYMENT_CAPABILITIES.conversationShare &&
+      !isLocalAccountDeployment &&
+      activeTaskId &&
       user &&
       isDesktop !== false &&
       !isWebRemoteControl &&

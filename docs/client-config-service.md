@@ -13,7 +13,9 @@ Nacos 的 pluginStoreOrder 格式不变，无需调整已发布配置。
 - `packages/services/src/client-config/clientConfig.ts`：IClientConfigService 契约与服务频道。
 - `packages/services/src/client-config/clientConfigService.ts`：请求、校验、缓存、刷新和并发合并。
 - `getSnapshot({ forceRefresh? })` 返回校验后的公开字段；当前包含 pluginStoreOrder、zsrcUrl、
-  uiPluginRecommendations 和 draftModelMigration（规则见 [草稿模型迁移](chat/draft-model-migration.md)）。
+  uiPluginRecommendations、draftModelMigration（规则见 [草稿模型迁移](chat/draft-model-migration.md)）、
+  deploymentLinks（帮助 / 社区 / 反馈 / 协议 / 隐私链接）和 deploymentCapabilities（自建服务实际提供的
+  运行时能力，逐项覆盖构建期默认值）。
   不返回整个远端响应，不把账户或 provider 数据暴露到 Renderer。刷新间隔只供服务内部使用，不进入快照。
 - 服务成功但缺失/撤销 pluginStoreOrder 时返回 null；格式损坏的单个模式继续按原排序契约降级。
   envelope/HTTP/网络失败拒绝本次读取，保留服务已有快照；业务端决定默认展示。
@@ -172,3 +174,44 @@ sequenceDiagram
     end
   end
 ```
+
+## 部署链接（2026-11-28）
+
+私有化部署把帮助、社区、反馈和登录协议链接放到自建账号服务的 `/api/v1/client/configs`，
+由客户端运行时读取，而不是把地址编译进安装包。官方构建的服务端不返回该字段时继续使用构建期
+`VITE_ZCODE_*` 默认值，官方行为不变。
+
+```json
+{
+  "code": 0,
+  "data": {
+    "configs": {
+      "deploymentLinks": {
+        "docsUrl": "http://zcode.intranet:8080/help/docs",
+        "communityUrl": "http://zcode.intranet:8080/help/community",
+        "feedbackUrl": "http://zcode.intranet:8080/feedback",
+        "termsUrl": "http://zcode.intranet:8080/help/terms",
+        "privacyUrl": "http://zcode.intranet:8080/help/privacy"
+      },
+      "deploymentCapabilities": {
+        "pluginMarketplace": true,
+        "productDocs": true,
+        "community": true,
+        "loginLegalLinks": true
+      }
+    }
+  }
+}
+```
+
+- local-account-service 的链接优先级为：管理端 `admin_settings.deployment_links` > 环境变量 >
+  内置 `/help/*` 与 `/feedback`。管理端修改后下一次请求生效，不需要重新构建客户端；
+  自建服务把刷新间隔设为 60 秒，客户端最迟约 1 分钟拿到新链接。
+- `packages/shared/src/clientConfig.ts` 只接受非空 HTTP(S) 绝对地址；缺失或非法字段回落为 `null`，
+  不影响其它公开字段。
+- 快照新增 `deploymentLinks`；UI 通过 `useDeploymentLinks()` 合并运行时值优先、构建期默认兜底。
+  读取失败或字段缺失时继续使用构建期链接，私有化无构建期链接则隐藏入口。
+- 帮助菜单、Windows 标题栏菜单、QuickPick、登录页协议/隐私共用同一份解析结果，不新增请求缓存、
+  Host、Agent 或 relay；desktop-continuous 与 web-remote-replayable 边界不变。
+- 验收：官方响应缺失字段 → 保持原链接；私有化返回内部链接 → 菜单点击打开内部地址；
+  返回非法协议/空值 → 回落；请求失败 → 不阻塞启动并按兜底展示。

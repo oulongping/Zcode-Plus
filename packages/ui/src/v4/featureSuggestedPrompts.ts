@@ -7,8 +7,9 @@ import pdfIcon from "@/assets/plugin-icons/pdf.png";
 import presentationsIcon from "@/assets/plugin-icons/presentations.png";
 import spreadsheetsIcon from "@/assets/plugin-icons/spreadsheets.png";
 import type { DraftSuggestedPromptItem } from "@/v4/draftSuggestedPromptItems.js";
+import { buildOfficialPluginAssetUrl, withDeploymentPluginIcon } from "@/plugin-assets/index.js";
 
-const ASSETS = "https://cdn-zcode.z.ai/zcode/official-plugin/assets";
+const ASSETS = buildOfficialPluginAssetUrl("");
 
 type FeatureRecommendedPrompt = DraftSuggestedPromptItem & {
   mode: "office" | "coding";
@@ -564,5 +565,5 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
 
 export function getRecommendedPromptPool(isOfficeMode: boolean): DraftSuggestedPromptItem[] {
   const mode = isOfficeMode ? "office" : "coding";
-  return featureSuggestedPrompts.filter((item) => item.mode === mode);
+  return featureSuggestedPrompts.filter((item) => item.mode === mode).map(withDeploymentPluginIcon);
 }

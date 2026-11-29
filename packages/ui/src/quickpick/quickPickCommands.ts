@@ -74,6 +74,8 @@ interface QuickPickCommandHandlers {
 interface CreateQuickPickCommandsOptions {
   allowOpenWorkspace: boolean;
   canOpenCommunity: boolean;
+  canOpenFeedback?: boolean;
+  canOpenProductDocs?: boolean;
   isSidebarVisible: boolean;
   isLoggedIn: boolean;
   supportsEmbeddedBrowser?: boolean;
@@ -92,6 +94,8 @@ interface CreateQuickPickCommandsOptions {
 export function createQuickPickCommands({
   allowOpenWorkspace,
   canOpenCommunity,
+  canOpenFeedback = true,
+  canOpenProductDocs = true,
   isSidebarVisible,
   isLoggedIn,
   supportsEmbeddedBrowser = true,
@@ -235,24 +239,26 @@ export function createQuickPickCommands({
     },
   ];
 
-  commands.push({
-    id: "feedback",
-    sectionId: "app",
-    titleId: "quickPick.command.feedback",
-    icon: "feedback",
-    keywords: [
-      "feedback",
-      "issue",
-      "support",
-      "tickets",
-      "问题上报",
-      "问题反馈",
-      "反馈",
-      "我的反馈",
-      "工单",
-    ],
-    run: handlers.openFeedback,
-  });
+  if (canOpenFeedback) {
+    commands.push({
+      id: "feedback",
+      sectionId: "app",
+      titleId: "quickPick.command.feedback",
+      icon: "feedback",
+      keywords: [
+        "feedback",
+        "issue",
+        "support",
+        "tickets",
+        "问题上报",
+        "问题反馈",
+        "反馈",
+        "我的反馈",
+        "工单",
+      ],
+      run: handlers.openFeedback,
+    });
+  }
 
   if (canOpenCommunity) {
     commands.push({
@@ -287,14 +293,16 @@ export function createQuickPickCommands({
     });
   }
 
-  commands.push({
-    id: "product-docs",
-    sectionId: "app",
-    titleId: "quickPick.command.productDocs",
-    icon: "book",
-    keywords: ["docs", "documentation", "product docs", "文档", "产品文档"],
-    run: handlers.openProductDocs,
-  });
+  if (canOpenProductDocs) {
+    commands.push({
+      id: "product-docs",
+      sectionId: "app",
+      titleId: "quickPick.command.productDocs",
+      icon: "book",
+      keywords: ["docs", "documentation", "product docs", "文档", "产品文档"],
+      run: handlers.openProductDocs,
+    });
+  }
 
   if (isLoggedIn && handlers.logout) {
     commands.push({

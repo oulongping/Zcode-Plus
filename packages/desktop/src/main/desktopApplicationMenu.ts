@@ -2,6 +2,7 @@ import { app, BrowserWindow, Menu } from "electron";
 import {
   DesktopCommandIds,
   desktopMenuMessageIds,
+  formatDesktopMenuMessage,
   getDesktopMenuMessage,
   isValidShortcutBinding,
   resolveLocaleFromLanguageTag,
@@ -38,6 +39,19 @@ export function resolveSystemApplicationLocale(): Locale {
   const systemLocale = app.getPreferredSystemLanguages?.()[0] ?? app.getLocale();
   // 「跟随系统」映射：zh*/ja*/ru*/ko* 到对应界面语言，其它走 en-US。
   return resolveLocaleFromLanguageTag(systemLocale);
+}
+
+/** 私有化手动更新可用时，把帮助菜单入口改成「发现新版本 vX」；清除后恢复「检查更新」。 */
+export function syncCheckForUpdateMenuItemLabel(version: string | null, locale: Locale) {
+  const item = Menu.getApplicationMenu()?.getMenuItemById(CHECK_FOR_UPDATE_MENU_ID);
+  if (!item) {
+    return;
+  }
+  item.label = version
+    ? formatDesktopMenuMessage(locale, desktopMenuMessageIds.helpUpdateAvailableVersion, {
+        version,
+      })
+    : getDesktopMenuMessage(locale, desktopMenuMessageIds.helpCheckForUpdates);
 }
 
 export function updateZCodeStdioTapDevMenuState() {

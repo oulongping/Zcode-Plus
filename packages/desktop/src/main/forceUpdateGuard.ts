@@ -76,7 +76,42 @@ function getForceUpdateMinimalVersionFromClientConfig(config: unknown): string |
   return getForceUpdateMinimalVersionFromConfig(envelope.data?.configs);
 }
 
-async function fetchRemoteForceUpdateConfig(
+function getClientUpdateDownloadUrlFromClientConfig(config: unknown): string | undefined {
+  if (typeof config !== "object" || config === null) {
+    return undefined;
+  }
+
+  const envelope = config as {
+    code?: unknown;
+    data?: {
+      configs?: {
+        clientUpdate?: unknown;
+      };
+    };
+  };
+  if (typeof envelope.code === "number" && envelope.code !== 0) {
+    return undefined;
+  }
+
+  const clientUpdate = envelope.data?.configs?.clientUpdate;
+  if (typeof clientUpdate !== "object" || clientUpdate === null || Array.isArray(clientUpdate)) {
+    return undefined;
+  }
+  const downloadUrl = (clientUpdate as { downloadUrl?: unknown }).downloadUrl;
+  if (typeof downloadUrl !== "string") {
+    return undefined;
+  }
+
+  const trimmed = downloadUrl.trim();
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? trimmed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function fetchRemoteClientConfig(
   endpointOrigin?: string,
   fetchRemoteConfig?: () => Promise<unknown>,
   resolveZcodeJwtToken?: ZCodeJwtTokenResolver,
@@ -158,12 +193,18 @@ async function fetchRemoteForceUpdateConfig(
   });
 }
 
+interface DesktopForceUpdateResolution {
+  requirement: ForceUpdateRequirement;
+  /** 自建控制面下发的安装包地址；未配置时调用方回退原有按语言拼接的下载页。 */
+  downloadUrl?: string;
+}
+
 export async function resolveDesktopForceUpdateRequirement(options: {
   logger: ForceUpdateGuardLogger;
   endpointOrigin?: string;
   fetchRemoteConfig?: () => Promise<unknown>;
   resolveZcodeJwtToken?: ZCodeJwtTokenResolver;
-}): Promise<ForceUpdateRequirement | null> {
+}): Promise<DesktopForceUpdateResolution | null> {
   const resolveFromConfig = (config: unknown) =>
     resolveForceUpdateRequirement({
       currentVersion: ZCODE_VERSION,
@@ -176,14 +217,17 @@ export async function resolveDesktopForceUpdateRequirement(options: {
     });
 
   try {
-    const remoteConfig = await fetchRemoteForceUpdateConfig(
+    const remoteConfig = await fetchRemoteClientConfig(
       options.endpointOrigin,
       options.fetchRemoteConfig,
       options.resolveZcodeJwtToken,
     );
     const remoteRequirement = resolveFromConfig(remoteConfig);
     if (remoteRequirement) {
-      return remoteRequirement;
+      return {
+        requirement: remoteRequirement,
+        downloadUrl: getClientUpdateDownloadUrlFromClientConfig(remoteConfig),
+      };
     }
   } catch (error) {
     // 预留离线跳过接口：完全离线时先不拉闸，后续可在这里接入显式 offline bypass 策略。
@@ -230,13 +274,14 @@ export function formatForceUpdateDialogText(
 export async function maybeBlockStartupForForceUpdate(
   options: ForceUpdateGuardOptions,
 ): Promise<ForceUpdateGuardResult> {
-  const requirement = await resolveDesktopForceUpdateRequirement({
+  const resolution = await resolveDesktopForceUpdateRequirement({
     ...options,
     endpointOrigin: options.endpointOrigin,
   });
-  if (!requirement) {
+  if (!resolution) {
     return { blocked: false };
   }
+  const { requirement, downloadUrl } = resolution;
 
   options.logger.warn("[force-update] 远端配置要求强制升级，阻止创建主窗口", requirement);
   options.onBlocked?.(requirement);
@@ -256,7 +301,9 @@ export async function maybeBlockStartupForForceUpdate(
   }
 
   if (action === "manual") {
-    const url = resolveForceUpdateDownloadUrl(options.locale, options.endpointOrigin);
+    // 私有化构建没有官方下载页；优先使用自建控制面下发的安装包地址。
+    const url =
+      downloadUrl ?? resolveForceUpdateDownloadUrl(options.locale, options.endpointOrigin);
     options.logger.info(`[force-update] 用户选择手动升级：${url}`);
     await shell.openExternal(url);
   }

@@ -21,6 +21,7 @@ import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import { buildTaskFeedbackDescription } from "@/lib/taskFeedbackDraft.js";
 import { useTaskListItemContextActions } from "@/useTaskListItemContextActions.js";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
+import { useOpenLocalAccountFeedbackEntry } from "@/local-account-feedback/index.js";
 import {
   getTaskListAttention,
   getTaskListRowActivity,
@@ -244,6 +245,7 @@ function GroupedTaskRowComponent({
       window.matchMedia("(hover: none)").matches,
   );
   const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
+  const openExternalFeedback = useOpenLocalAccountFeedbackEntry();
   const {
     taskSessionFile,
     taskNativeSessionLogFile,
@@ -305,26 +307,32 @@ function GroupedTaskRowComponent({
     onMoveTaskToTop(task);
   };
   const handleOpenTaskFeedback = async () => {
+    const title = intl
+      .formatMessage(
+        { id: "feedback.submit.template.section.taskFeedbackTitle" },
+        { title: taskTitle },
+      )
+      .slice(0, 80);
+    const description = buildTaskFeedbackDescription({
+      taskTitle,
+      taskId: task.taskId,
+      workspacePath: task.workspacePath,
+      taskSessionPath: taskSessionFile.path,
+      taskLogPath: taskNativeSessionLogFile.path,
+      formatMessage: (id: string, values?: Record<string, string>) =>
+        intl.formatMessage({ id }, values),
+    });
+    if (await openExternalFeedback({ kind: "bug", title, content: description })) {
+      toast(intl.formatMessage({ id: "taskList.feedbackOpened" }));
+      return;
+    }
     openFeedbackSubmit({
-      title: intl
-        .formatMessage(
-          { id: "feedback.submit.template.section.taskFeedbackTitle" },
-          { title: taskTitle },
-        )
-        .slice(0, 80),
+      title,
       type: "bug",
       module: "Agent任务执行失败",
       severity: "P2-中",
       includeLogs: true,
-      description: buildTaskFeedbackDescription({
-        taskTitle,
-        taskId: task.taskId,
-        workspacePath: task.workspacePath,
-        taskSessionPath: taskSessionFile.path,
-        taskLogPath: taskNativeSessionLogFile.path,
-        formatMessage: (id: string, values?: Record<string, string>) =>
-          intl.formatMessage({ id }, values),
-      }),
+      description,
       screenshots: [],
     });
     toast(intl.formatMessage({ id: "taskList.feedbackOpened" }));

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { DeploymentCapabilities } from "./deployment-capabilities/index.js";
 import { parsePluginStoreOrder, type PluginStoreOrder } from "./pluginStoreOrder.js";
 
 /** 气泡文案：语言标签 → 纯文本；只含校验通过的条目，客户端没有默认文案。 */
@@ -13,12 +14,26 @@ export interface DraftModelMigrationRule {
   notice?: DraftModelMigrationNotice;
 }
 
+/** 自建控制面下发的部署链接；缺失或非法项为 null，由调用方决定构建期兜底。 */
+export interface ClientDeploymentLinks {
+  docsUrl: string | null;
+  communityUrl: string | null;
+  feedbackUrl: string | null;
+  termsUrl: string | null;
+  privacyUrl: string | null;
+}
+
+/** 服务端只下发自己确实提供的能力；未下发的键继续使用构建期默认值。 */
+export type ClientDeploymentCapabilities = Partial<DeploymentCapabilities>;
+
 /** 只允许显式接入的公开字段进入服务快照，不透传账户或 Provider 配置。 */
 export interface ClientConfigSnapshot {
   pluginStoreOrder: PluginStoreOrder | null;
   zsrcUrl: string | null;
   uiPluginRecommendations: { pluginId: string; surfaceId: string }[];
   draftModelMigration: DraftModelMigrationRule | null;
+  deploymentLinks: ClientDeploymentLinks;
+  deploymentCapabilities: ClientDeploymentCapabilities;
 }
 
 /** 刷新间隔属于读取方的缓存策略，不进入公开快照。 */
@@ -68,13 +83,67 @@ function parseDraftModelMigration(value: unknown): DraftModelMigrationRule | nul
   return notice ? { ...rule, notice } : rule;
 }
 
+const httpUrlSchema = z
+  .string()
+  .trim()
+  .url()
+  .refine((value) => /^https?:\/\//i.test(value));
+
 const zsrcSchema = z.object({
-  url: z
-    .string()
-    .trim()
-    .url()
-    .refine((value) => /^https?:\/\//i.test(value)),
+  url: httpUrlSchema,
 });
+
+const EMPTY_DEPLOYMENT_LINKS: ClientDeploymentLinks = {
+  docsUrl: null,
+  communityUrl: null,
+  feedbackUrl: null,
+  termsUrl: null,
+  privacyUrl: null,
+};
+
+const CAPABILITY_KEYS = [
+  "conversationShare",
+  "voiceInput",
+  "feedback",
+  "webRemoteControl",
+  "pluginMarketplace",
+  "sites",
+  "imageSearch",
+  "codingPlan",
+  "rewards",
+  "marketing",
+  "productDocs",
+  "community",
+  "loginLegalLinks",
+] as const satisfies ReadonlyArray<keyof DeploymentCapabilities>;
+
+function parseDeploymentCapabilities(value: unknown): ClientDeploymentCapabilities {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const record = value as Record<string, unknown>;
+  const entries = CAPABILITY_KEYS.flatMap((key) =>
+    typeof record[key] === "boolean" ? [[key, record[key]] as const] : [],
+  );
+  return Object.fromEntries(entries) as ClientDeploymentCapabilities;
+}
+
+function parseHttpUrl(value: unknown): string | null {
+  return httpUrlSchema.safeParse(value).data ?? null;
+}
+
+// 单个非法链接只丢弃自己，不能让整份公开配置解析失败。
+function parseDeploymentLinks(value: unknown): ClientDeploymentLinks {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return EMPTY_DEPLOYMENT_LINKS;
+  }
+  const record = value as Record<string, unknown>;
+  return {
+    docsUrl: parseHttpUrl(record.docsUrl),
+    communityUrl: parseHttpUrl(record.communityUrl),
+    feedbackUrl: parseHttpUrl(record.feedbackUrl),
+    termsUrl: parseHttpUrl(record.termsUrl),
+    privacyUrl: parseHttpUrl(record.privacyUrl),
+  };
+}
 
 // 运营可把刷新调到分钟级；上限保持原有的一小时，缺省或非法值不能让客户端比原来更频繁或更慢。
 const REFRESH_INTERVAL_DEFAULT_SECONDS = 3600;
@@ -112,6 +181,8 @@ const envelopeSchema = z.object({
           zsrc: z.unknown().optional(),
           uiPluginRecommendations: z.unknown().optional(),
           draftModelMigration: z.unknown().optional(),
+          deploymentLinks: z.unknown().optional(),
+          deploymentCapabilities: z.unknown().optional(),
           clientConfigRefreshIntervalSeconds: z.unknown().optional(),
         })
         .nullish(),
@@ -130,6 +201,8 @@ export function parseClientConfigResponse(payload: unknown): ClientConfigRespons
         uiPluginRecommendationsSchema.safeParse(configs?.uiPluginRecommendations).data ?? [],
       zsrcUrl: zsrcSchema.safeParse(configs?.zsrc).data?.url ?? null,
       draftModelMigration: parseDraftModelMigration(configs?.draftModelMigration),
+      deploymentLinks: parseDeploymentLinks(configs?.deploymentLinks),
+      deploymentCapabilities: parseDeploymentCapabilities(configs?.deploymentCapabilities),
     },
     refreshIntervalMs: resolveClientConfigRefreshIntervalMs(configs),
   };

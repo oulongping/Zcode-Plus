@@ -18,6 +18,8 @@ export const projectSidebarModule = {
     "task-row-hover",
     // 主导航挂 nav.primary 插槽组件（docs/plugins/extension-host.md §16.4）。
     "extension-slots",
+    // 任务行反馈入口在自建部署下统一打开外部反馈表单。
+    "local-account-feedback-ui",
   ],
   provides: ["project-sidebar"],
   publicEntrypoints: [

@@ -1,6 +1,6 @@
 import { PreinstalledToolsDialog } from "@/preinstalled-tools/index.js";
 import { useState } from "react";
-import { DesktopCommandIds } from "@zcode/shared";
+import { DEPLOYMENT_CAPABILITIES, DesktopCommandIds } from "@zcode/shared";
 import {
   TID_WORKSPACE_HELP_MENU_RESOURCE_MANAGER,
   TID_WORKSPACE_HELP_MENU_TRIGGER,
@@ -13,6 +13,7 @@ import {
   DownloadIcon,
   LightbulbIcon,
   InfoIcon,
+  InboxIcon,
   MessageSquareIcon,
   UsersIcon,
   RefreshCwIcon,
@@ -30,11 +31,22 @@ import {
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
-import { useDesktopUpdateMenu } from "@/hooks/useDesktopUpdateMenu.js";
+import { useDesktopUpdateMenu } from "@/desktop-update/index.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useVulnerabilityReportUrl } from "@/hooks/useVulnerabilityReportUrl.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { createHelpMenuActionHandlers } from "@/lib/helpMenuActions.js";
+import {
+  appendFeedbackLinkToken,
+  openLocalAccountFeedbackCenter,
+  useLocalAccountFeedbackLinkToken,
+  useLocalAccountFeedbackUnreadCount,
+} from "@/local-account-feedback/index.js";
+import {
+  buildFeedbackUrl,
+  hasExternalFeedbackForm,
+  useDeploymentLinks,
+} from "@/lib/productDocs.js";
 import { toast } from "@/components/ui/toast.js";
 
 export function WorkspaceHelpMenuButton({
@@ -48,23 +60,52 @@ export function WorkspaceHelpMenuButton({
    */
   isDesktop?: boolean;
 }) {
-  const { intl } = useZCodeIntl();
+  const { intl, locale } = useZCodeIntl();
   const platform = usePlatform();
+  const deploymentLinks = useDeploymentLinks();
   const [open, setOpen] = useState(false);
   const [preinstalledToolsOpen, setPreinstalledToolsOpen] = useState(false);
   const { url: vulnerabilityReportUrl, loading: vulnerabilityReportLoading } =
-    useVulnerabilityReportUrl(open);
+    useVulnerabilityReportUrl(open && DEPLOYMENT_CAPABILITIES.feedback);
   const updateMenu = useDesktopUpdateMenu(isDesktop);
   const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
   const openFeatureRequest = useFeedbackStore((state) => state.openFeatureRequest);
+  const { requestLinkToken } = useLocalAccountFeedbackLinkToken();
+  const unreadFeedbackCount = useLocalAccountFeedbackUnreadCount();
   const helpMenuLabel = intl.formatMessage({ id: "workspaceHeader.help.menu" });
   const helpMenuActions = createHelpMenuActionHandlers({
     platform,
     intl,
     openSubmit: openFeedbackSubmit,
+    productDocsUrl: deploymentLinks.productDocsUrl,
   });
   const handleOpenCommunity = () => {
+    if (deploymentLinks.communityUrl) {
+      void platform.openExternal(deploymentLinks.communityUrl);
+      return;
+    }
     void platform.openCommunity();
+  };
+  // 自建部署：先取短时效 link token，让反馈页提交时关联登录账号并接收状态通知。
+  const openExternalFeedback = async (kind?: "bug" | "feature") => {
+    const baseUrl = buildFeedbackUrl(deploymentLinks, locale, kind);
+    const token = await requestLinkToken();
+    void platform.openExternal(appendFeedbackLinkToken(baseUrl, token));
+  };
+  const handleOpenIssueReport = () => {
+    if (hasExternalFeedbackForm(deploymentLinks)) {
+      void openExternalFeedback();
+      return;
+    }
+    helpMenuActions.openIssueReport();
+  };
+  // 自建部署没有官方工单接口：产品需求同样走内部反馈表单，预选「产品建议」。
+  const handleOpenProductRequest = () => {
+    if (hasExternalFeedbackForm(deploymentLinks)) {
+      void openExternalFeedback("feature");
+      return;
+    }
+    openFeatureRequest();
   };
   const handleOpenResourceManager = () => {
     void platform.executeDesktopCommand(DesktopCommandIds.OpenResourceManager);
@@ -99,13 +140,16 @@ export function WorkspaceHelpMenuButton({
               // Settings 页会把帮助按钮绝对定位在 Electron 顶部拖拽区上方。
               // 只依赖外层容器 no-drag 时，真实 trigger 仍可能被标题栏 drag 区吞掉点击。
               className={cn(
-                "text-foreground hover:bg-hover hover:text-foreground [app-region:no-drag]",
+                "relative text-foreground hover:bg-hover hover:text-foreground [app-region:no-drag]",
                 className,
               )}
               aria-label={helpMenuLabel}
               data-testid={TID_WORKSPACE_HELP_MENU_TRIGGER}
             >
               <CircleHelpIcon className="size-4" />
+              {unreadFeedbackCount > 0 ? (
+                <span className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-destructive" />
+              ) : null}
             </Button>
           </DropdownMenuTrigger>
         </ControlHintTooltip>
@@ -113,36 +157,58 @@ export function WorkspaceHelpMenuButton({
           align="end"
           className="min-w-0 w-max [&_[data-slot=dropdown-menu-item]]:pr-6"
         >
-          <DropdownMenuItem onSelect={helpMenuActions.openProductDocs}>
-            <BookOpenIcon className="size-4" />
-            {intl.formatMessage({ id: "workspaceHeader.help.docs" })}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={handleOpenCommunity}>
-            <UsersIcon className="size-4" />
-            {intl.formatMessage({ id: "workspaceHeader.help.community" })}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={helpMenuActions.openIssueReport}>
-            <MessageSquareIcon className="size-4" />
-            {intl.formatMessage({ id: "workspaceHeader.help.issueReport" })}
-          </DropdownMenuItem>
-          {vulnerabilityReportLoading || vulnerabilityReportUrl ? (
-            <DropdownMenuItem
-              disabled={vulnerabilityReportLoading}
-              aria-busy={vulnerabilityReportLoading}
-              onSelect={
-                vulnerabilityReportUrl
-                  ? () => platform.openExternal(vulnerabilityReportUrl)
-                  : undefined
-              }
-            >
-              <ShieldAlertIcon className="size-4" />
-              {intl.formatMessage({ id: "workspaceHeader.help.reportVulnerability" })}
+          {deploymentLinks.productDocsUrl ? (
+            <DropdownMenuItem onSelect={helpMenuActions.openProductDocs}>
+              <BookOpenIcon className="size-4" />
+              {intl.formatMessage({ id: "workspaceHeader.help.docs" })}
             </DropdownMenuItem>
           ) : null}
-          <DropdownMenuItem onSelect={openFeatureRequest}>
-            <LightbulbIcon className="size-4" />
-            {intl.formatMessage({ id: "workspaceHeader.help.productRequest" })}
-          </DropdownMenuItem>
+          {DEPLOYMENT_CAPABILITIES.community || deploymentLinks.communityUrl ? (
+            <DropdownMenuItem onSelect={handleOpenCommunity}>
+              <UsersIcon className="size-4" />
+              {intl.formatMessage({ id: "workspaceHeader.help.community" })}
+            </DropdownMenuItem>
+          ) : null}
+          {DEPLOYMENT_CAPABILITIES.feedback || hasExternalFeedbackForm(deploymentLinks) ? (
+            <>
+              <DropdownMenuItem onSelect={handleOpenIssueReport}>
+                <MessageSquareIcon className="size-4" />
+                {intl.formatMessage({ id: "workspaceHeader.help.issueReport" })}
+              </DropdownMenuItem>
+              {DEPLOYMENT_CAPABILITIES.feedback &&
+              (vulnerabilityReportLoading || vulnerabilityReportUrl) ? (
+                <DropdownMenuItem
+                  disabled={vulnerabilityReportLoading}
+                  aria-busy={vulnerabilityReportLoading}
+                  onSelect={
+                    vulnerabilityReportUrl
+                      ? () => platform.openExternal(vulnerabilityReportUrl)
+                      : undefined
+                  }
+                >
+                  <ShieldAlertIcon className="size-4" />
+                  {intl.formatMessage({ id: "workspaceHeader.help.reportVulnerability" })}
+                </DropdownMenuItem>
+              ) : null}
+              {DEPLOYMENT_CAPABILITIES.feedback || hasExternalFeedbackForm(deploymentLinks) ? (
+                <DropdownMenuItem onSelect={handleOpenProductRequest}>
+                  <LightbulbIcon className="size-4" />
+                  {intl.formatMessage({ id: "workspaceHeader.help.productRequest" })}
+                </DropdownMenuItem>
+              ) : null}
+              {hasExternalFeedbackForm(deploymentLinks) ? (
+                <DropdownMenuItem onSelect={openLocalAccountFeedbackCenter}>
+                  <InboxIcon className="size-4" />
+                  {intl.formatMessage({ id: "workspaceHeader.help.myFeedback" })}
+                  {unreadFeedbackCount > 0 ? (
+                    <Badge variant="destructive" className="ml-1 h-4 min-w-4 px-1 text-[10px]">
+                      {unreadFeedbackCount > 99 ? "99+" : unreadFeedbackCount}
+                    </Badge>
+                  ) : null}
+                </DropdownMenuItem>
+              ) : null}
+            </>
+          ) : null}
           {/* Windows/Linux 没有原生菜单栏，自绘标题栏箭头菜单也已下线，
             资源管理器只能从这里进；Web 端没有该窗口，不渲染。 */}
           {isDesktop ? (

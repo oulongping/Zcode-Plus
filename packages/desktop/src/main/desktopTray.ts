@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   DesktopCommandIds,
   desktopMenuMessageIds,
+  formatDesktopMenuMessage,
   getDesktopMenuMessage,
   ZCODE_PRODUCT_FLAVOR,
   type DesktopCommandId,
@@ -11,6 +12,7 @@ import {
 
 let desktopTray: Tray | null = null;
 let rebuildDesktopTrayContextMenu: (() => void) | null = null;
+let clientUpdateVersion: string | null = null;
 
 export function resolveDesktopTrayIconPath(platform: NodeJS.Platform = process.platform) {
   // Linux 托盘只接受 PNG（.ico 不会渲染）；打包态 icon.png 已由 extraResources 无条件放入
@@ -30,6 +32,8 @@ export function createDesktopTray(options: {
   getLocale: () => Locale;
   showCurrentWindow: () => Promise<void> | void;
   executeDesktopCommand: (command: DesktopCommandId) => Promise<unknown>;
+  /** 私有化手动更新可用时，托盘入口直接打开下载地址。 */
+  openClientUpdateDownload?: () => Promise<unknown> | void;
   quitApp: () => void;
   logger: { warn: (...args: unknown[]) => void };
 }) {
@@ -87,8 +91,25 @@ export function createDesktopTray(options: {
         ...(ZCODE_PRODUCT_FLAVOR === "production"
           ? [
               {
-                label: getLabel(desktopMenuMessageIds.helpCheckForUpdates),
-                click: () => executeTrayCommand(DesktopCommandIds.CheckForUpdates),
+                label: clientUpdateVersion
+                  ? formatDesktopMenuMessage(
+                      options.getLocale(),
+                      desktopMenuMessageIds.helpUpdateAvailableVersion,
+                      { version: clientUpdateVersion },
+                    )
+                  : getLabel(desktopMenuMessageIds.helpCheckForUpdates),
+                click: () => {
+                  if (clientUpdateVersion && options.openClientUpdateDownload) {
+                    void Promise.resolve(options.openClientUpdateDownload()).catch((error) => {
+                      options.logger.warn(
+                        "[desktop-tray] failed to open client update download",
+                        error,
+                      );
+                    });
+                    return;
+                  }
+                  executeTrayCommand(DesktopCommandIds.CheckForUpdates);
+                },
               },
             ]
           : []),
@@ -119,5 +140,14 @@ export function createDesktopTray(options: {
 }
 
 export function updateWindowsDesktopTrayMenu() {
+  rebuildDesktopTrayContextMenu?.();
+}
+
+/** 私有化手动更新可用时，托盘入口同步显示「发现新版本 vX」。 */
+export function setDesktopTrayClientUpdateVersion(version: string | null) {
+  if (clientUpdateVersion === version) {
+    return;
+  }
+  clientUpdateVersion = version;
   rebuildDesktopTrayContextMenu?.();
 }

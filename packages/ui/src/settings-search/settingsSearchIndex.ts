@@ -79,6 +79,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     visibility: "desktop",
   },
   {
+    id: "settings.clientUpdate",
+    section: "general",
+    description: "settings.clientUpdateDescription",
+    visibility: "desktop",
+  },
+  {
     id: "settings.receivePreviewUpdates",
     section: "general",
     description: "settings.receivePreviewUpdatesDescription",

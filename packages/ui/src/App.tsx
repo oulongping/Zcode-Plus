@@ -3,7 +3,12 @@ import { PluginUiWorkspaceProvider } from "@/plugin-ui/index.js";
 /* eslint-disable max-lines -- App 当前集中编排 workspace 级状态、导航、Git 派生数据和 shell wiring；已将新增 side pane memory 桥接抽出，剩余拆分需要按 shell 边界单独重构。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { resolveWorkspaceKey, type GitChangeSourceId, type WorkspacePurpose } from "@zcode/shared";
+import {
+  DEPLOYMENT_CAPABILITIES,
+  resolveWorkspaceKey,
+  type GitChangeSourceId,
+  type WorkspacePurpose,
+} from "@zcode/shared";
 import { useZCodeStore } from "@/store/StoreProvider.js";
 import { getVisibleTaskMetas, useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import { useTaskQueryCacheStore } from "@/store/taskQueryCacheStore.js";
@@ -45,6 +50,7 @@ import {
 import { CommandCenterDialog } from "@/command-center/CommandCenterDialog.js";
 import { FeedbackHost } from "@/feedback/FeedbackHost.js";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
+import { useOpenLocalAccountFeedbackEntry } from "@/local-account-feedback/index.js";
 import {
   resolveQuickPickConversationNavigation,
   selectQuickPickConversationTaskIds,
@@ -55,7 +61,7 @@ import {
   type SettingsSectionId,
 } from "@/lib/settingsNavigation.js";
 import { runWorkspaceVisibleCommand } from "@/lib/workspaceVisibleCommand.js";
-import { ZCODE_PRODUCT_DOCS_URL } from "@/lib/productDocs.js";
+import { hasExternalFeedbackForm, useDeploymentLinks } from "@/lib/productDocs.js";
 import appLogoUrl from "@/assets/provider-icons/logo-zai.svg";
 import { resolveTheme } from "@/useTheme.js";
 import { WorkspaceShellLayout } from "@/app-shell/WorkspaceShellLayout.js";
@@ -155,6 +161,7 @@ export function App({
   const { intl, locale, setLocale } = useZCodeIntl();
   const isOfficeMode = useIsOfficeMode();
   const platform = usePlatform();
+  const deploymentLinks = useDeploymentLinks();
   // 命令中心「重新加载扩展」：只有桌面本机 Host 提供扩展门面时才出现。
   const reloadExtensions = useReloadExtensions();
   // 进程内存本地诊断日志：每窗口一个 60s 采样器，
@@ -730,10 +737,12 @@ export function App({
   }, []);
   const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
   const openFeedbackTickets = useFeedbackStore((state) => state.openTickets);
+  const openExternalFeedback = useOpenLocalAccountFeedbackEntry();
   const isLoggedIn = Boolean(user);
-  const handleOpenFeedback = useCallback(() => {
+  const handleOpenFeedback = useCallback(async () => {
+    if (await openExternalFeedback()) return;
     void platform.openFeedback();
-  }, [platform]);
+  }, [openExternalFeedback, platform]);
 
   useEffect(() => {
     // 内置反馈中心合并了"提交反馈 / 我的反馈"两个 Tab，
@@ -749,10 +758,18 @@ export function App({
       disposeTicketsPanel?.();
     };
   }, [openFeedbackSubmit, openFeedbackTickets, platform]);
-  const handleOpenCommunity = useCallback(() => platform.openCommunity(), [platform]);
+  const handleOpenCommunity = useCallback(() => {
+    if (deploymentLinks.communityUrl) {
+      void platform.openExternal(deploymentLinks.communityUrl);
+      return;
+    }
+    void platform.openCommunity();
+  }, [deploymentLinks, platform]);
   const handleOpenProductDocs = useCallback(() => {
-    platform.openExternal(ZCODE_PRODUCT_DOCS_URL);
-  }, [platform]);
+    if (deploymentLinks.productDocsUrl) {
+      platform.openExternal(deploymentLinks.productDocsUrl);
+    }
+  }, [deploymentLinks, platform]);
   const themeTarget = resolveTheme(theme) === "dark" ? "light" : "dark";
   const handleSwitchTheme = useCallback(() => {
     setTheme(themeTarget);
@@ -1103,7 +1120,12 @@ export function App({
         supportsTerminal: !isOfficeMode,
         supportsReview: !isOfficeMode,
         allowOpenWorkspace,
-        canOpenCommunity: canOpenCommunityFromQuickPick,
+        canOpenCommunity:
+          (DEPLOYMENT_CAPABILITIES.community || Boolean(deploymentLinks.communityUrl)) &&
+          (canOpenCommunityFromQuickPick || Boolean(deploymentLinks.communityUrl)),
+        canOpenFeedback:
+          DEPLOYMENT_CAPABILITIES.feedback || hasExternalFeedbackForm(deploymentLinks),
+        canOpenProductDocs: Boolean(deploymentLinks.productDocsUrl),
         isSidebarVisible,
         supportsEmbeddedBrowser,
         // quick pick 命令只关心登录态布尔值。
@@ -1155,6 +1177,7 @@ export function App({
       allowOpenWorkspace,
       isOfficeMode,
       canOpenCommunityFromQuickPick,
+      deploymentLinks,
       handleOpenCommunity,
       handleOpenFeedback,
       handleOpenProductDocs,
@@ -1291,9 +1314,12 @@ export function App({
         onSearchResultHighlightRequest={handleSearchResultHighlightRequest}
         onOpenCodeViewer={handleOpenCodeViewerIfWritable}
       />
-      {/* Bugfix: 反馈是应用级能力，必须固定走本机 base host；SSH session 连接中或断开时，
-          workspace-scoped services 会切成断连代理，不能让反馈提交跟随远程 session 失效。 */}
-      <FeedbackHost feedbackService={baseFeedbackService} platform={platform} />
+      {/* Bugfix：反馈是应用级能力，必须固定走本机 base host；SSH session 连接中或断开时，
+          workspace-scoped services 会切成断连代理，不能让反馈提交跟随远程 session 失效。
+          私有化没有反馈后端时不挂载入口，避免按钮打开空面板。 */}
+      {DEPLOYMENT_CAPABILITIES.feedback ? (
+        <FeedbackHost feedbackService={baseFeedbackService} platform={platform} />
+      ) : null}
       <PluginUiWorkspaceProvider onOpenSidePane={handleOpenPluginUi}>
         {/* 扩展视图标签的打开入口：启动页条目与能力 views.open（docs/plugins/extension-host.md §8）。 */}
         <ExtensionViewsProvider

@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { z } from "zod";
+import { IS_PRIVATE_DEPLOYMENT } from "@zcode/shared";
 import { GEN_UI_OUTPUT_DIRECTORY } from "@zcode/shared/node";
 import {
   GEN_UI_STATIC_DOMAINS,
@@ -62,7 +63,9 @@ export function createGenUiService(
         html: `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--__ZCODE_GEN_UI_STYLES__--><script type="application/json" id="zcode-gen-ui-initial-state">${initial}</script><script src="__ZCODE_GEN_UI_RUNTIME__"></script></head><body>${input.html}<!--__ZCODE_GEN_UI_INNER_KIT__--></body></html>`,
         csp: {
           connectDomains: [],
-          resourceDomains: GEN_UI_STATIC_DOMAINS.map((host) => `https://${host}`),
+          resourceDomains: GEN_UI_STATIC_DOMAINS.filter(
+            (host) => !IS_PRIVATE_DEPLOYMENT || host !== "zcode.z.ai",
+          ).map((host) => `https://${host}`),
           frameDomains: [],
           baseUriDomains: [],
         },

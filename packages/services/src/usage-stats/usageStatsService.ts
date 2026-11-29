@@ -23,6 +23,7 @@ import type { OAuthAccountMaterial } from "#src/oauth/repo/oauthCredentialRepo.j
 import type { IAccountRequestAuthService } from "../model-provider/accountRequestAuthService.js";
 import type { IZCodeAgentService } from "../zcode-agent/zcodeAgent.js";
 import type { IUsageStatsService } from "./usageStats.js";
+import type { LocalAccountFeedbackProvider } from "../local-account-model-sync/contract.js";
 import {
   BigModelUsageQuotaProvider,
   type UsageApiAuthorizationRequest,
@@ -51,6 +52,8 @@ interface UsageStatsServiceDependencies {
   localAccountShare?: {
     getInfo(): Promise<LocalAccountShareInfo>;
   };
+  /** 本地账号反馈 link token 与状态通知；缺省时反馈保持匿名且不轮询。 */
+  localAccountFeedback?: LocalAccountFeedbackProvider;
   /**
    * 官方 Server MCP 额度的凭证来源（与 server MCP 调用同一套 5 个身份头）。
    * 缺省时 entitlement 快照不含 MCP 额度。
@@ -125,6 +128,24 @@ export function createUsageStatsService(
         };
       }
       return dependencies.localAccountShare.getInfo();
+    },
+    async getLocalAccountFeedbackLinkToken(): Promise<string> {
+      if (!dependencies.localAccountFeedback) {
+        throw new Error("local account feedback unavailable");
+      }
+      return dependencies.localAccountFeedback.getLinkToken();
+    },
+    async getLocalAccountFeedbackNotifications() {
+      if (!dependencies.localAccountFeedback) return [];
+      return dependencies.localAccountFeedback.listNotifications();
+    },
+    async getLocalAccountFeedbackSubmissions() {
+      if (!dependencies.localAccountFeedback) return [];
+      return dependencies.localAccountFeedback.listSubmissions();
+    },
+    async markLocalAccountFeedbackNotificationsRead(ids: string[]): Promise<number> {
+      if (!dependencies.localAccountFeedback) return 0;
+      return dependencies.localAccountFeedback.markNotificationsRead(ids);
     },
     async getCodingPlanUsageSnapshot(
       request: CodingPlanUsageRequest,
