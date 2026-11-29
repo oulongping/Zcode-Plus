@@ -266,7 +266,7 @@ ZCODE_PLUGIN_ASSETS_BASE_URL=http://127.0.0.1:4780/plugin-marketplace/assets
 
 ### 产品文档
 
-帮助菜单的「产品文档」指向 `/help/docs`，由仓库内提交的 ZCode 官方中文文档快照渲染，包含 29 篇文档和本地图片/视频，不依赖官方站点。官方文档更新后运行：
+帮助菜单的「产品文档」指向 `/help/docs`，由仓库内提交的 ZCode 官方中文文档快照渲染，包含 28 篇文档（跳过官方欢迎页 ZCode for GLM-5.4）和本地图片/视频，不依赖官方站点。官方文档更新后运行：
 
 ```bash
 pnpm sync:help-docs
