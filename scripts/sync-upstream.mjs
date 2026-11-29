@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * 把本地 main 镜像到 ZCode 官方 main，并推送到 Zcode-Plus fork。
+ * 把官方 main 合并到本地 main，保留 Zcode-Plus README，并推送到 fork。
  *
  * 分支模型：
- *   - main        -> 始终与 zai-org/ZCode 的 main 一致，只允许快进
+ *   - main        -> 官方代码 + Zcode-Plus README（除 README.md / README.en.md 外与官方一致）
  *   - release/<x> -> 私有化提交与发行版本
  *
  * 默认约定：
@@ -19,13 +19,14 @@ import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
 
 const MIRROR_BRANCH = "main";
+const README_ONLY = new Set(["README.md", "README.en.md"]);
 const DEFAULTS = {
   remote: process.env.ZCODE_UPSTREAM_REMOTE || "upstream",
   pushRemote: process.env.ZCODE_PLUS_REMOTE || "origin",
 };
 
 function printHelp() {
-  console.log(`镜像 ZCode 上游 main
+  console.log(`同步 ZCode 上游 main
 
 用法：
   pnpm sync:upstream [选项]
@@ -33,15 +34,17 @@ function printHelp() {
 选项：
   --remote <name>       上游 remote，默认 ${DEFAULTS.remote}
   --push-remote <name>  推送 remote，默认 ${DEFAULTS.pushRemote}
-  --no-push             只 fetch + 更新本地 main，不推送
+  --no-push             只 fetch + 合并本地 main，不推送
   --dry-run             只打印将要执行的命令
   -h, --help            显示帮助
 
 流程：
   1. 检查工作区与 remote
   2. fetch 上游 main 与标签
-  3. 把本地 main 快进到上游（只允许快进）
-  4. 推送到 fork 的 main（可通过 --no-push 跳过）
+  3. 不在 main 时临时切换到 main
+  4. merge 上游 main 到本地 main，保留 Zcode-Plus README
+  5. 校验除 README.md / README.en.md 外与上游无差异
+  6. 推送到 fork 的 main，并切回原分支
 
 私有化提交放在 release/<版本> 分支；main 更新后，在 release 分支执行 git merge main。
 `);
@@ -118,17 +121,17 @@ function main() {
   const upstreamRef = `${upstreamRemote}/${MIRROR_BRANCH}`;
   const pushRef = `${pushRemote}/${MIRROR_BRANCH}`;
   const shallow = gitText(["rev-parse", "--is-shallow-repository"]) === "true";
+  const switched = currentBranch !== MIRROR_BRANCH;
 
   if (dryRun) {
     console.log("[sync-upstream] 将执行：");
     if (shallow) console.log(`  git fetch --unshallow ${upstreamRemote}`);
     console.log(`  git fetch ${upstreamRemote} ${MIRROR_BRANCH} --tags`);
-    console.log(
-      currentBranch === MIRROR_BRANCH
-        ? `  git merge --ff-only ${upstreamRef}`
-        : `  git fetch ${upstreamRemote} ${MIRROR_BRANCH}:${MIRROR_BRANCH}`,
-    );
+    if (switched) console.log(`  git switch ${MIRROR_BRANCH}`);
+    console.log(`  git merge --no-edit ${upstreamRef}`);
+    console.log("  校验差异仅含 README.md / README.en.md");
     if (shouldPush) console.log(`  git push ${pushRemote} ${MIRROR_BRANCH}:${MIRROR_BRANCH}`);
+    if (switched) console.log(`  git switch ${currentBranch}`);
     return;
   }
 
@@ -148,56 +151,73 @@ function main() {
     fail(`本地没有 ${MIRROR_BRANCH} 分支。`);
   }
 
-  const localMain = gitText(["rev-parse", MIRROR_BRANCH]);
-  const upstreamMain = gitText(["rev-parse", upstreamRef]);
-  if (localMain === upstreamMain) {
-    console.log(
-      `[sync-upstream] ${MIRROR_BRANCH} 已与 ${upstreamRef} 一致（${upstreamMain.slice(0, 8)}）。`,
-    );
-  } else {
-    const fastForward = git(["merge-base", "--is-ancestor", MIRROR_BRANCH, upstreamRef], {
-      allowFailure: true,
-    });
-    if (fastForward.status !== 0) {
-      fail(
-        `本地 ${MIRROR_BRANCH} 包含 ${upstreamRef} 之外的提交，镜像分支只允许快进。\n` +
-          `请把私有化提交放到 release/<版本> 分支；确认 ${MIRROR_BRANCH} 上的提交已被 release 分支包含后，执行：\n` +
-          `  git switch release/<版本>\n  git branch -f ${MIRROR_BRANCH} ${upstreamRef}`,
+  const originalBranch = currentBranch;
+  if (switched) {
+    console.log(`[sync-upstream] 临时切换到 ${MIRROR_BRANCH} 执行合并...`);
+    git(["switch", MIRROR_BRANCH]);
+  }
+
+  let keepOnMirror = false;
+  try {
+    console.log(`[sync-upstream] 合并 ${upstreamRef} 到 ${MIRROR_BRANCH}...`);
+    const merge = git(["merge", "--no-edit", upstreamRef], { allowFailure: true });
+    if (merge.status !== 0) {
+      keepOnMirror = true;
+      const conflicts = gitText(["diff", "--name-only", "--diff-filter=U"]);
+      throw new Error(
+        `合并 ${upstreamRef} 存在冲突${conflicts ? `：\n${conflicts}` : ""}\n` +
+          `保留私有 README 时执行：\n` +
+          `  git checkout --ours README.md README.en.md\n` +
+          `  git add README.md README.en.md\n` +
+          `  git commit\n` +
+          `解决后重新运行 pnpm sync:upstream。`,
       );
     }
-    if (currentBranch === MIRROR_BRANCH) {
-      git(["merge", "--ff-only", upstreamRef]);
-    } else {
-      // 当前不在 main 时通过 refspec 快进本地 main，避免切换分支影响 release 工作区。
-      git(["fetch", upstreamRemote, `${MIRROR_BRANCH}:${MIRROR_BRANCH}`]);
+
+    const changed = gitText(["diff", "--name-only", `${upstreamRef}..${MIRROR_BRANCH}`])
+      .split(/\r?\n/u)
+      .filter(Boolean);
+    const unexpected = changed.filter((file) => !README_ONLY.has(file));
+    if (unexpected.length) {
+      throw new Error(
+        `${MIRROR_BRANCH} 与 ${upstreamRef} 的差异超出 README，无法推送到镜像分支：\n${unexpected.join("\n")}\n` +
+          `私有化提交请放到 release/<版本> 分支；如确认要保留这些差异，请手动处理后再推送。`,
+      );
     }
-    console.log(`[sync-upstream] ${MIRROR_BRANCH} 已快进到 ${upstreamMain.slice(0, 8)}。`);
-  }
-
-  if (!shouldPush) {
-    console.log("[sync-upstream] 已跳过推送（--no-push）。");
-    return;
-  }
-
-  // pre-push 使用上次推送点作为 affected 测试基线；fork 尚未建立 main 时退回上游。
-  const prePushBase = gitText(["rev-parse", "--verify", "--quiet", `${pushRef}^{commit}`], {
-    allowFailure: true,
-  })
-    ? pushRef
-    : upstreamRef;
-  console.log(`[sync-upstream] 推送 ${MIRROR_BRANCH} 到 ${pushRemote}（基线 ${prePushBase}）...`);
-  const push = git(["push", pushRemote, `${MIRROR_BRANCH}:${MIRROR_BRANCH}`], {
-    allowFailure: true,
-    env: { ZCODE_PRE_PUSH_BASE: process.env.ZCODE_PRE_PUSH_BASE || prePushBase },
-  });
-  if (push.status !== 0) {
-    fail(
-      `推送失败。本地 ${MIRROR_BRANCH} 已更新，可修复后重新执行 git push ${pushRemote} ${MIRROR_BRANCH}。`,
+    console.log(
+      `[sync-upstream] 差异校验通过：${changed.length ? changed.join("、") : "无差异"}。`,
     );
+
+    if (!shouldPush) {
+      console.log("[sync-upstream] 已跳过推送（--no-push）。");
+      return;
+    }
+
+    // pre-push 使用上次推送点作为 affected 测试基线；fork 尚未建立 main 时退回上游。
+    const prePushBase = gitText(["rev-parse", "--verify", "--quiet", `${pushRef}^{commit}`], {
+      allowFailure: true,
+    })
+      ? pushRef
+      : upstreamRef;
+    console.log(`[sync-upstream] 推送 ${MIRROR_BRANCH} 到 ${pushRemote}（基线 ${prePushBase}）...`);
+    const push = git(["push", pushRemote, `${MIRROR_BRANCH}:${MIRROR_BRANCH}`], {
+      allowFailure: true,
+      env: { ZCODE_PRE_PUSH_BASE: process.env.ZCODE_PRE_PUSH_BASE || prePushBase },
+    });
+    if (push.status !== 0) {
+      throw new Error(
+        `推送失败。本地 ${MIRROR_BRANCH} 已更新，可修复后重新执行 git push ${pushRemote} ${MIRROR_BRANCH}。`,
+      );
+    }
+    console.log(
+      `[sync-upstream] 完成：${MIRROR_BRANCH} 已推送到 ${pushRef}。更新私有化分支请在 release/<版本> 上执行 git merge ${MIRROR_BRANCH}。`,
+    );
+  } finally {
+    if (switched && !keepOnMirror) {
+      const back = git(["switch", originalBranch], { allowFailure: true });
+      if (back.status === 0) console.log(`[sync-upstream] 已切回 ${originalBranch}。`);
+    }
   }
-  console.log(
-    `[sync-upstream] 完成：${MIRROR_BRANCH} 已推送到 ${pushRef}。更新私有化分支请在 release/<版本> 上执行 git merge ${MIRROR_BRANCH}。`,
-  );
 }
 
 try {
