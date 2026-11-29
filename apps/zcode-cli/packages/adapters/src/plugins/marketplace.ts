@@ -11,7 +11,11 @@ import type {
   PluginStoreRegion,
 } from "@zcode/contracts";
 import { isOfficialMarketplaceId, ZCODE_OFFICIAL_PLUGIN_MARKETPLACE } from "@zcode/contracts";
-import { DEFAULT_PLUGIN_MARKETPLACES, sanitizeZCodeRuntimeEnv } from "@zcode/shared";
+import {
+  resolveDefaultPluginMarketplaces,
+  resolvePluginAssetsBaseUrl,
+  sanitizeZCodeRuntimeEnv,
+} from "@zcode/shared";
 import { loadPluginMcpServerDefinitions, resolvePluginMcpServers } from "./mcp.js";
 import {
   appendPluginSourceCleanupError,
@@ -57,8 +61,6 @@ const INSTALLED_PLUGINS_FILE = "installed_plugins.json";
 const MARKETPLACE_FILE = "marketplace.json";
 const CLAUDE_OFFICIAL_MARKETPLACE = "claude-plugins-official";
 const PLUGIN_ICON_SOURCES_FILE = "icon-sources.json";
-const PLUGIN_ICON_ASSETS_BASE_URL = "https://cdn-zcode.z.ai/zcode/official-plugin/assets/";
-const PLUGIN_ICON_SOURCES_URL = `${PLUGIN_ICON_ASSETS_BASE_URL}${PLUGIN_ICON_SOURCES_FILE}`;
 const MARKETPLACE_JSON_MAX_BYTES = 10 * 1024 * 1024;
 const MARKETPLACE_JSON_MAX_REDIRECTS = 5;
 const MARKETPLACE_JSON_TIMEOUT_MS = 180_000;
@@ -354,7 +356,7 @@ export async function ensureDefaultPluginMarketplaces(
   const known = loadKnownMarketplacesSync(storageRoot);
   const existingIds = new Set(known.map((record) => record.id));
   const now = new Date().toISOString();
-  const missing = DEFAULT_PLUGIN_MARKETPLACES.filter(
+  const missing = resolveDefaultPluginMarketplaces(process.env).filter(
     (marketplace) => !existingIds.has(marketplace.id),
   ).map(
     (marketplace): KnownMarketplaceRecord => ({
@@ -554,6 +556,8 @@ export async function addMarketplace(input: {
 
 export function parsePluginIconSources(value: unknown): Map<string, string> {
   const result = new Map<string, string>();
+  const assetsBaseUrl = resolvePluginAssetsBaseUrl(process.env);
+  if (!assetsBaseUrl) return result;
   if (!Array.isArray(value)) return result;
   for (const item of value) {
     if (!isRecord(item)) continue;
@@ -564,7 +568,7 @@ export function parsePluginIconSources(value: unknown): Map<string, string> {
     if (!PLUGIN_NAME_PATTERN.test(name) || !isSafePluginIconPath(icon)) continue;
     if (mimeType !== undefined && mimeType !== "image/png") continue;
     if (sha256 !== undefined && !SOURCE_SHA256_PATTERN.test(sha256)) continue;
-    result.set(name, new URL(icon, PLUGIN_ICON_ASSETS_BASE_URL).href);
+    result.set(name, new URL(icon, `${assetsBaseUrl}/`).href);
   }
   return result;
 }
@@ -625,13 +629,15 @@ async function loadClaudePluginIconSources(
 ): Promise<Map<string, string>> {
   const cachePath = join(storageRoot, PLUGIN_ICON_SOURCES_FILE);
   const cached = (): Map<string, string> => parsePluginIconSources(readJsonFileSync(cachePath));
+  const assetsBaseUrl = resolvePluginAssetsBaseUrl(process.env);
+  if (!assetsBaseUrl) return cached();
   const controller = new AbortController();
   const abort = (): void => controller.abort();
   operationSignal?.addEventListener("abort", abort, { once: true });
   const timeout = setTimeout(abort, 10_000);
   try {
     const response = await requestMarketplaceJson(
-      PLUGIN_ICON_SOURCES_URL,
+      `${assetsBaseUrl}/${PLUGIN_ICON_SOURCES_FILE}`,
       undefined,
       controller.signal,
       10_000,
@@ -642,7 +648,7 @@ async function loadClaudePluginIconSources(
     // 缓存只保留产品需要的字段，不落盘素材源机器路径等 provenance 信息。
     const sanitized: PluginIconSourceRecord[] = [...parsed.entries()].map(([name, iconUrl]) => ({
       name,
-      icon: new URL(iconUrl).pathname.slice(new URL(PLUGIN_ICON_ASSETS_BASE_URL).pathname.length),
+      icon: new URL(iconUrl).pathname.slice(new URL(`${assetsBaseUrl}/`).pathname.length),
       mimeType: "image/png",
     }));
     try {

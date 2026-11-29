@@ -51,6 +51,7 @@ import {
   type StorePluginItem,
 } from "@/settings/pluginStoreListing.js";
 import { ZCODE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@zcode/shared";
+import { useDeploymentCapabilities } from "@/deployment-config/index.js";
 import { useOAuth } from "@/hooks/useOAuth.js";
 import { useZCodeStore } from "@/store/StoreProvider.js";
 import { PluginUninstallConfirmDialog } from "@/settings/PluginUninstallConfirmDialog.js";
@@ -142,8 +143,17 @@ export function PluginStorePage({
   const restoreBuiltin = usePluginManagementStore((state) => state.restoreBuiltin);
   const setEnabled = usePluginManagementStore((state) => state.setEnabled);
   const togglingPluginId = usePluginManagementStore((state) => state.togglingPluginId);
+  const deploymentCapabilities = useDeploymentCapabilities();
 
-  const [view, setView] = useState<PluginStoreView>("store");
+  const [view, setView] = useState<PluginStoreView>(
+    deploymentCapabilities.pluginMarketplace ? "store" : "manage",
+  );
+  // 自建控制面可能在首帧后才下发插件市场能力；只补一次“默认进入商店”，不覆盖用户手动切换。
+  useEffect(() => {
+    if (deploymentCapabilities.pluginMarketplace) {
+      setView((current) => (current === "manage" ? "store" : current));
+    }
+  }, [deploymentCapabilities.pluginMarketplace]);
   const operationService = useMemo(() => {
     const telemetry = {
       entry: embedded
@@ -197,6 +207,7 @@ export function PluginStorePage({
   useEffect(() => {
     const official = marketplaces.find((item) => item.id === ZCODE_OFFICIAL_PLUGIN_MARKETPLACE_ID);
     if (
+      deploymentCapabilities.pluginMarketplace &&
       official &&
       claimMarketplaceAutoRefresh(ZCODE_OFFICIAL_PLUGIN_MARKETPLACE_ID, official.lastUpdated)
     ) {
@@ -208,7 +219,13 @@ export function PluginStorePage({
         }),
       );
     }
-  }, [marketplaces, isWebRemoteControl, pluginManagementService, updateMarketplace]);
+  }, [
+    deploymentCapabilities.pluginMarketplace,
+    marketplaces,
+    isWebRemoteControl,
+    pluginManagementService,
+    updateMarketplace,
+  ]);
 
   const { region: loginRegion, pending: loginRegionPending } = usePluginLoginRegion();
   // 商店浏览（分段、Featured、分类、UI 专区、搜索、详情定位）只看当前登录区域可见的条目；

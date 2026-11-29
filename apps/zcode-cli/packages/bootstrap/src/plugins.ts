@@ -55,7 +55,7 @@ import type {
 } from "@zcode/contracts";
 import { ZCODE_OFFICIAL_PLUGIN_MARKETPLACE, isOfficialMarketplaceId } from "@zcode/contracts";
 import {
-  DEFAULT_PLUGIN_MARKETPLACES,
+  resolveDefaultPluginMarketplaces,
   ZCODE_CUA_OFFICIAL_PLUGIN_ID,
   isZCodeCuaInternalFeatureEnabled,
 } from "@zcode/shared";
@@ -363,7 +363,9 @@ export async function getZCodePluginsOverview(
 ): Promise<ZCodePluginsOverviewData> {
   const { configResult, pluginStorageRoot, workingDirectory } = await resolvePluginContext(options);
   const knownIds = new Set(loadKnownMarketplacesSync(pluginStorageRoot).map(({ id }) => id));
-  if (DEFAULT_PLUGIN_MARKETPLACES.some(({ id }) => !knownIds.has(id))) {
+  if (
+    resolveDefaultPluginMarketplaces(options.env).some(({ id }) => !knownIds.has(id))
+  ) {
     // 只有首次登记缺失的默认市场才写入，锁内重读；已有目录的普通浏览无需等下载。
     await withPluginStorageLock(
       pluginStorageRoot,

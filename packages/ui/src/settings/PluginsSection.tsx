@@ -15,6 +15,7 @@ import { useConfirmExtensionEnable } from "@/extension-slots/index.js";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { TID_PLUGIN_STORE_BROWSE } from "@zcode/shared/test-ids";
+import { useDeploymentCapabilities } from "@/deployment-config/index.js";
 import type { ZCodePluginInfo, ZCodePluginScope, ZCodePluginUserConfigOption } from "@zcode/shared";
 import type { CreateTaskRequest } from "@/app-shell/types.js";
 import type { IServiceAccessor } from "@zcode/services";
@@ -164,6 +165,7 @@ function PluginList({
   cacheAuthorityKey?: string;
 }) {
   const { intl, locale } = useZCodeIntl();
+  const deploymentCapabilities = useDeploymentCapabilities();
   // 「用户」由 Scope 显式给出服务（本机 base / 远端 source-settings），不按路径推断 Host：
   // 本机项目路径可能与远程 tab 路径相同，推断会把本机「用户」路由到远端。
   const targetServiceResolution = useWorkspaceServicesResolution(
@@ -873,12 +875,14 @@ function PluginList({
                 </Button>
               </ControlHintTooltip>
             ) : null}
-            <PluginUpdateAllButton
-              items={updateAllItems}
-              actions={actions}
-              pending={updatingAll}
-              onUpdateAll={(pluginIds) => void handleUpdateAll(pluginIds)}
-            />
+            {deploymentCapabilities.pluginMarketplace ? (
+              <PluginUpdateAllButton
+                items={updateAllItems}
+                actions={actions}
+                pending={updatingAll}
+                onUpdateAll={(pluginIds) => void handleUpdateAll(pluginIds)}
+              />
+            ) : null}
             <SettingsResourceHeaderActions onRefresh={() => void refreshAfterPluginChange()} />
             {configScope === "user" && onAdd ? (
               <>
@@ -1014,6 +1018,7 @@ export function PluginsSection({
   showMarketplaceBreadcrumb = false,
 }: PluginsSectionProps) {
   const { intl } = useZCodeIntl();
+  const deploymentCapabilities = useDeploymentCapabilities();
   const storeActiveWorkspacePath = useTabStore((state) => state.activeWorkspacePath);
   const storeActiveWorkspaceIdentity = useTabStore((state) => state.activeWorkspaceIdentity);
   const activeWorkspacePath = workspacePath ?? storeActiveWorkspacePath;
@@ -1085,7 +1090,10 @@ export function PluginsSection({
   }, [scope.resolution]);
   // 插件商店作用于当前 workspace 的 Host；只有选中当前 workspace 所在设备的「用户」时提供入口，
   // 否则在商店里安装会写到另一台设备。
-  const marketplaceAvailable = selectedScope.kind === "user" && scope.isActiveWorkspaceDevice;
+  const marketplaceAvailable =
+    deploymentCapabilities.pluginMarketplace &&
+    selectedScope.kind === "user" &&
+    scope.isActiveWorkspaceDevice;
   const openPluginStoreForSelectedScope = useCallback(
     (_returnScopeKey?: string, intent?: "add-marketplace") => {
       // Workspace 是已安装 Plugin 的配置视图，不提供 Marketplace 入口；市场只在 User

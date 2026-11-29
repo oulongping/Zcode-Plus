@@ -25,6 +25,7 @@ import {
 import { isExtensionEngineCompatible } from "@zcode/shared/extension-host";
 import { DEFAULT_MARKETPLACE_ID } from "@/settings/recommendedPlugins.js";
 import { pluginSearchMatches } from "@/settings/pluginSearch.js";
+import { resolveDeploymentListingIcon } from "@/plugin-assets/index.js";
 
 export {
   formatCanonicalPluginName,
@@ -414,7 +415,10 @@ export function buildStoreItems(input: {
       ...(metaById.get(info.id) ? { installedMeta: metaById.get(info.id) } : {}),
     });
   }
-  return [...items.values()];
+  return [...items.values()].map((item) => {
+    const listing = resolveDeploymentListingIcon(item.listing);
+    return listing === item.listing ? item : { ...item, listing };
+  });
 }
 
 /**
