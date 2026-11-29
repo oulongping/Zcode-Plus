@@ -221,10 +221,15 @@ See [private deployment](docs/private-deployment.md) for production setup, rever
 
 ## Branch model and syncing upstream
 
-The repository is a GitHub fork of [ZCode](https://github.com/zai-org/ZCode):
+The repository is a GitHub fork of [ZCode](https://github.com/zai-org/ZCode), with the following branches:
 
-- `main`: mirror of `zai-org/ZCode`'s `main`; no private commits.
-- `release/<version>`: private release branch based on the matching upstream version; currently `release/4.0.0`.
+| Branch / ref        | Purpose                                                | Relationship to upstream                                                                                |
+| ------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `main`              | Default branch with the Zcode-Plus intro               | Upstream `main` plus the Zcode-Plus README; identical to upstream except `README.md` and `README.en.md` |
+| `release/<version>` | Private release branch; daily development happens here | Based on the matching upstream version and carries all private commits; currently `release/4.0.0`       |
+| `v<version>` tag    | Version marker                                         | Mirrors `zai-org/ZCode` release tags and points to the same commit                                      |
+
+`main` only follows upstream updates; private code, deployment configuration, and release builds live on `release/<version>`.
 
 `origin` points at the fork `oulongping/Zcode-Plus`, `upstream` points at `zai-org/ZCode`, and `ghfast` mirrors upstream. If a fresh clone lacks the upstream remote, add it first:
 
@@ -238,9 +243,9 @@ After upstream updates:
 pnpm sync:upstream
 ```
 
-The script ships with the private release branch, so run it from `release/<version>`. It checks the worktree, fetches upstream `main` and tags, fast-forwards local `main`, and pushes it to `origin`. It only allows fast-forwards and never merges upstream commits into a release branch. Useful flags:
+The script ships with the private release branch, so run it from `release/<version>`. It fetches upstream `main` and tags, temporarily switches to `main`, merges upstream while keeping the Zcode-Plus README, verifies that only the README files differ, pushes to `origin`, and switches back. If upstream also changed the README, the script stops; run `git checkout --ours README.md README.en.md`, commit, and rerun. Useful flags:
 
-- `--no-push`: fetch and update local `main` without pushing
+- `--no-push`: fetch and merge into local `main` without pushing
 - `--remote ghfast`: fetch through the mirror
 
 To update the private branch:
