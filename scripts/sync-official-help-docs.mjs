@@ -20,6 +20,9 @@ const INDEX_URL = `${DOCS_ORIGIN}${DOCS_PREFIX}/welcome`;
 const USER_AGENT = "ZCode-HelpDocs-Sync/1.0";
 const FETCH_DELAY_MS = 150;
 const DOWNLOAD_CONCURRENCY = 6;
+// 私有化文档不迁移官方欢迎页（ZCode for GLM-5.4）：该页介绍官方模型与套餐，
+// 与私有化部署使用自建账号和模型网关的场景不符，导航直接从「安装」开始。
+const EXCLUDED_SLUGS = new Set(["welcome"]);
 
 const REMOVED_TAGS = ["script", "style", "noscript", "iframe", "template"];
 const REMOVED_ATTRIBUTES =
@@ -249,7 +252,12 @@ async function downloadMedia(article) {
 
 async function main() {
   const indexHtml = await fetchText(INDEX_URL);
-  const groups = extractGroups(indexHtml);
+  const groups = extractGroups(indexHtml)
+    .map((group) => ({
+      ...group,
+      pages: group.pages.filter((page) => !EXCLUDED_SLUGS.has(page.slug)),
+    }))
+    .filter((group) => group.pages.length > 0);
   const sidebarPages = groups.flatMap((group) => group.pages);
   const known = new Set();
   for (const page of sidebarPages) {
@@ -257,9 +265,6 @@ async function main() {
       throw new Error(`官方侧边栏出现重复页面：${page.slug}`);
     }
     known.add(page.slug);
-  }
-  if (!known.has("welcome")) {
-    throw new Error("官方文档侧边栏缺少 welcome 页面");
   }
 
   const pageHtmlBySlug = new Map();
@@ -284,7 +289,7 @@ async function main() {
     const article = extractArticle(pageHtml, slug);
     for (const match of article.matchAll(/href="\/cn\/docs\/([^"#?]+)"/gu)) {
       const linked = match[1];
-      if (known.has(linked)) continue;
+      if (known.has(linked) || EXCLUDED_SLUGS.has(linked)) continue;
       known.add(linked);
       const extra = { slug: linked, title: linked };
       extraPages.push(extra);

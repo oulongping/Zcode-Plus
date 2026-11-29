@@ -16,13 +16,16 @@ function readIndex() {
   return JSON.parse(readFileSync(INDEX_URL, "utf8"));
 }
 
-test("help docs snapshot contains every official sidebar page", () => {
+test("help docs snapshot contains every official sidebar page except welcome", () => {
   assert.equal(hasHelpDocsSnapshot(), true);
   const index = readIndex();
   const pages = index.groups.flatMap((group) => group.pages);
-  assert.equal(pages.length, 29);
+  assert.equal(pages.length, 28);
   assert.equal(new Set(pages.map((page) => page.slug)).size, pages.length);
-  assert.ok(pages.some((page) => page.slug === "welcome"));
+  assert.equal(
+    pages.some((page) => page.slug === "welcome"),
+    false,
+  );
   assert.ok(pages.some((page) => page.slug === "linux-wsl"));
   for (const page of pages) {
     assert.equal(
@@ -37,10 +40,11 @@ test("help docs renders sidebar, article and local media", () => {
   const indexHtml = renderHelpDocsPage("/help/docs");
   assert.ok(indexHtml);
   assert.match(indexHtml, /ZCode 文档/u);
-  assert.match(indexHtml, /欢迎使用 ZCode/u);
+  assert.match(indexHtml, /ZCode 提供 macOS、Windows 和 Linux 桌面应用/u);
   assert.match(indexHtml, /href="\/help\/docs\/plugin"/u);
   assert.match(indexHtml, /class="active"/u);
   assert.match(indexHtml, /\/help\/docs\/assets\/content\/docs\//u);
+  assert.equal(renderHelpDocsPage("/help/docs/welcome"), null);
 
   const pluginHtml = renderHelpDocsPage("/help/docs/plugin");
   assert.ok(pluginHtml);

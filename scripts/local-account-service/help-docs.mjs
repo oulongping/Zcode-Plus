@@ -214,7 +214,8 @@ export function renderHelpDocsPage(pathname) {
   const pages = flattenPages(index);
   if (pages.length === 0) return null;
 
-  let slug = "welcome";
+  // 目录首页默认渲染第一篇；快照不包含官方欢迎页（ZCode for GLM-5.4）。
+  let slug = pages[0].slug;
   const isDocsRoot = pathname === DOCS_PATH || pathname === `${DOCS_PATH}/`;
   if (!isDocsRoot) {
     let decoded;
@@ -229,9 +230,8 @@ export function renderHelpDocsPage(pathname) {
     slug = decoded;
   }
   const pageIndex = pages.findIndex((page) => page.slug === slug);
-  const page = pageIndex >= 0 ? pages[pageIndex] : pages.find((item) => item.slug === "welcome");
-  if (!page) return null;
-  if (pathname !== DOCS_PATH && page.slug !== slug) return null;
+  if (pageIndex < 0) return null;
+  const page = pages[pageIndex];
   const article = readPageHtml(page.slug);
   if (!article) return null;
   return renderDocsShell({

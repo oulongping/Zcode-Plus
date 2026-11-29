@@ -295,8 +295,8 @@ local-account-service 的 API listener 提供第一批内部资源，桌面端�
 
 内置帮助菜单的「使用文档」由仓库内提交的 ZCode 官方中文文档快照渲染，运行时不访问官方站点：
 
-- 来源：`https://zcode.z.ai/cn/docs`，同步官方侧边栏中的全部中文页面，并补抓正文链接到但侧边栏
-  未列出的页面（当前 29 篇，含 `linux-wsl`）。
+- 来源：`https://zcode.z.ai/cn/docs`，同步官方侧边栏中的中文页面（跳过欢迎页
+  `ZCode for GLM-5.4`），并补抓正文链接到但侧边栏未列出的页面（当前 28 篇，含 `linux-wsl`）。
 - 生成：`pnpm sync:help-docs` 重新拉取并覆盖快照；同步脚本负责正文抽取、去噪、链接改写和媒体下载。
 - 快照目录 `scripts/local-account-service/help-docs/`：
   - `index.json`：分组、页面顺序、标题与同步时间；
@@ -304,7 +304,7 @@ local-account-service 的 API listener 提供第一批内部资源，桌面端�
     与事件属性，保留标题 `id` 供锚点跳转；
   - `assets/`：正文图片、视频与 poster，使用本地相对路径，不依赖官方 CDN。
 - 路由行为：
-  - `GET /help/docs`：文档首页，默认渲染 `welcome`；
+  - `GET /help/docs`：文档首页，默认渲染目录第一篇（`install`）；
   - `GET /help/docs/<slug>`：单篇文档，带分组侧边栏与上一篇/下一篇；
   - `GET /help/docs/assets/<path>`：按扩展名返回 MIME，拒绝路径穿越与 symlink 逃逸；
   - 快照缺失时 `/help/docs` 回退到原内置占位页，未知 slug 返回 404。

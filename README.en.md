@@ -201,7 +201,7 @@ The admin page `/admin/client-packages` uploads installers per platform and mana
 
 ### Product docs
 
-The Help menu's Product docs entry opens `/help/docs`, which renders the bundled snapshot of the official Chinese ZCode docs: 29 pages with local images and video, with no runtime dependency on the official site. Refresh the snapshot with:
+The Help menu's Product docs entry opens `/help/docs`, which renders the bundled snapshot of the official Chinese ZCode docs: 28 pages (excluding the official welcome page, ZCode for GLM-5.4) with local images and video, with no runtime dependency on the official site. Refresh the snapshot with:
 
 ```bash
 pnpm sync:help-docs

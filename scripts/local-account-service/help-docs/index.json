@@ -6,10 +6,6 @@
       "title": "开始使用",
       "pages": [
         {
-          "slug": "welcome",
-          "title": "ZCode for GLM-5.4"
-        },
-        {
           "slug": "install",
           "title": "安装"
         },
