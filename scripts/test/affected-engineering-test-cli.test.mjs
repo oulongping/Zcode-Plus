@@ -192,6 +192,20 @@ test("Push 使用 remote SHA；新分支使用 staging 共同祖先；手动模�
   }
 });
 
+test("fork 模式首次推送回退 upstream/main 作为基线", async (t) => {
+  const { write, git, base, invoke } = await fixture(t);
+  await git("update-ref", "refs/remotes/upstream/main", base);
+  await write("source.mjs", "export const value = 2;");
+  await git("add", ".");
+  await git("commit", "-m", "task");
+  const head = await git("rev-parse", "HEAD");
+  const result = await invoke(["--scope", "push", "--dry-run", "--json"], {
+    ZCODE_PRE_PUSH_STDIN: `refs/heads/release/4.0.0 ${head} refs/heads/release/4.0.0 ${zero}`,
+  });
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(paths(result), ["a.test.mjs"]);
+});
+
 test("无基线、无效基线、非 HEAD 推送均报错；删除 ref 不测试", async (t) => {
   const { invoke, hook, base } = await fixture(t);
   for (const [args, env] of [
