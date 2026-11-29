@@ -25,6 +25,15 @@ import {
   renderUsagePage,
 } from "./admin-pages-system.mjs";
 import { renderClientsPage } from "./admin-pages-clients.mjs";
+import { renderFeedbackDetailPage, renderFeedbackPage } from "./admin-pages-feedback.mjs";
+import { renderPluginMarketplacePage } from "./admin-pages-plugin-marketplace.mjs";
+import { renderClientPackagesPage } from "./admin-pages-client-packages.mjs";
+import { CLIENT_PACKAGE_MAX_BYTES } from "./admin-client-packages-service.mjs";
+import { buildPluginPackageUrl } from "./plugin-packages.mjs";
+import { buildClientPackageUrl } from "./client-packages.mjs";
+import { resolveClientUpdateLatestVersion } from "./client-update-config.mjs";
+import { resolveDeploymentLinks } from "./deployment-links.mjs";
+import { formatDateInTimeZone, shiftDate } from "./admin-time.mjs";
 
 const PAGE_LIMIT = 50;
 
@@ -138,8 +147,8 @@ export async function handleAdminPage(request, response, url, auth, context) {
 
   if (segments.length === 1) {
     if (!requirePage(response, auth, "admin.dashboard.read")) return;
-    const to = new Date().toISOString().slice(0, 10);
-    const from = new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10);
+    const to = formatDateInTimeZone();
+    const from = shiftDate(to, -6);
     const [dashboard, usageReport] = await Promise.all([
       service.getDashboard(),
       service.getUsageReport({ from, to }),
@@ -459,6 +468,77 @@ export async function handleAdminPage(request, response, url, auth, context) {
     return;
   }
 
+  if (segments[1] === "feedback") {
+    if (!requirePage(response, auth, "feedback.read")) return;
+    if (segments.length === 3) {
+      let item = null;
+      try {
+        item = await service.getFeedbackDetail(segments[2]);
+      } catch {
+        item = null;
+      }
+      if (!item) {
+        sendErrorPage(response, 404, "反馈不存在", "请返回反馈列表重新选择。");
+        return;
+      }
+      sendHtml(
+        response,
+        200,
+        renderFeedbackDetailPage({
+          ...pageOptions,
+          item,
+          canManage: hasPermission(auth.access, "feedback.manage"),
+        }),
+      );
+      return;
+    }
+    if (segments.length > 3) {
+      sendErrorPage(response, 404, "页面不存在", "请返回反馈列表重新选择。");
+      return;
+    }
+    const data = await service.listFeedback({
+      status: url.searchParams.get("status") ?? "",
+      kind: url.searchParams.get("kind") ?? "",
+      search: url.searchParams.get("search") ?? "",
+      page: url.searchParams.get("page"),
+      pageSize: url.searchParams.get("page_size"),
+    });
+    sendHtml(
+      response,
+      200,
+      renderFeedbackPage({
+        ...pageOptions,
+        data,
+      }),
+    );
+    return;
+  }
+
+  if (segments[1] === "plugin-marketplace") {
+    if (!requirePage(response, auth, "plugin_marketplace.read")) return;
+    const origin = typeof context.publicOrigin === "function" ? context.publicOrigin() : "";
+    const [overview, packageRecords] = await Promise.all([
+      service.getPluginMarketplaceOverview(),
+      service.listPluginPackages(),
+    ]);
+    const packages = packageRecords.map((item) => ({
+      ...item,
+      url: buildPluginPackageUrl(origin, item.objectKey),
+    }));
+    sendHtml(
+      response,
+      200,
+      renderPluginMarketplacePage({
+        ...pageOptions,
+        overview,
+        packages,
+        origin,
+        canManage: hasPermission(auth.access, "plugin_marketplace.manage"),
+      }),
+    );
+    return;
+  }
+
   if (segments[1] === "audit") {
     if (!requirePage(response, auth, "audit.read")) return;
     const offset = Math.max(Number(url.searchParams.get("offset")) || 0, 0);
@@ -474,12 +554,72 @@ export async function handleAdminPage(request, response, url, auth, context) {
     return;
   }
 
+  if (segments[1] === "client-packages") {
+    if (!requirePage(response, auth, "client_packages.read")) return;
+    const origin = typeof context.publicOrigin === "function" ? context.publicOrigin() : "";
+    let packages = [];
+    let packageError = "";
+    try {
+      packages = (await service.listClientPackages()).map((item) => ({
+        ...item,
+        url: buildClientPackageUrl(origin, item.objectKey),
+      }));
+    } catch (error) {
+      packageError = error instanceof Error ? error.message : String(error);
+    }
+    let clientUpdate = {};
+    try {
+      clientUpdate = (await service.getClientUpdateConfig()) ?? {};
+    } catch {
+      clientUpdate = {};
+    }
+    const updateEnvEntries = Object.entries(context.env ?? {})
+      .filter(
+        ([name]) =>
+          name === "LOCAL_ACCOUNT_CLIENT_LATEST_VERSION" ||
+          name === "LOCAL_ACCOUNT_CLIENT_PACKAGE_KEY" ||
+          name === "LOCAL_ACCOUNT_CLIENT_DOWNLOAD_URL" ||
+          name.startsWith("LOCAL_ACCOUNT_CLIENT_PACKAGE_KEY_") ||
+          name.startsWith("LOCAL_ACCOUNT_CLIENT_DOWNLOAD_URL_"),
+      )
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([name, value]) => ({ name, value: typeof value === "string" ? value : "" }));
+    sendHtml(
+      response,
+      200,
+      renderClientPackagesPage({
+        ...pageOptions,
+        origin,
+        packages,
+        packageError,
+        storageConfigured: Boolean(context.objectStorage),
+        canManage: hasPermission(auth.access, "client_packages.manage"),
+        latestVersion: resolveClientUpdateLatestVersion({
+          env: context.env,
+          overrides: clientUpdate,
+        }),
+        envEntries: updateEnvEntries,
+        clientUpdate,
+        packageMaxBytes: CLIENT_PACKAGE_MAX_BYTES,
+      }),
+    );
+    return;
+  }
+
   if (segments[1] === "settings") {
     if (!requirePage(response, auth, "admin.dashboard.read")) return;
-    const [retention, clientPresence] = await Promise.all([
+    const [retention, clientPresence, deploymentLinks, feedbackNotification] = await Promise.all([
       service.getRetention(),
       service.getClientPresence(),
+      service.getDeploymentLinks(),
+      service.getFeedbackNotification(),
     ]);
+    // 展示当前真实生效地址：未配置时由本服务内置页面兜底，客户端无需额外配置。
+    const effectiveLinks = resolveDeploymentLinks({
+      origin: typeof context.publicOrigin === "function" ? context.publicOrigin() : "",
+      env: context.env,
+      overrides: deploymentLinks,
+    });
     sendHtml(
       response,
       200,
@@ -487,7 +627,10 @@ export async function handleAdminPage(request, response, url, auth, context) {
         ...pageOptions,
         retention,
         clientPresence,
-        canWrite: hasPermission(auth.access, "settings.write"),
+        deploymentLinks,
+        effectiveLinks,
+        feedbackNotification,
+        canWrite: hasPermission(auth.access, "gateway.manage"),
       }),
     );
     return;

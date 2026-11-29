@@ -49,11 +49,7 @@ export function resolvePeriodWindow(period, now = new Date()) {
   if (normalized === "week") {
     // ISO 周：周一为起点。
     const weekday = (today.getUTCDay() + 6) % 7;
-    const from = utcDate(
-      today.getUTCFullYear(),
-      today.getUTCMonth(),
-      today.getUTCDate() - weekday,
-    );
+    const from = utcDate(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - weekday);
     const to = utcDate(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() + 6);
     return { period: normalized, from: utcDateString(from), to: utcDateString(to) };
   }
@@ -97,25 +93,29 @@ export function resolveEffectiveQuotaLimits({ roleLimits, personal, organization
       personal?.periodTokenLimit ?? null,
       organization?.periodTokenLimit ?? null,
     ),
-    creditLimit: strictestLimit(
-      personal?.creditLimit ?? null,
-      organization?.creditLimit ?? null,
-    ),
+    creditLimit: strictestLimit(personal?.creditLimit ?? null, organization?.creditLimit ?? null),
   };
 }
 
-/** 网关按模型定价折算积分；未配置定价的模型不计积分。 */
+/**
+ * 网关按模型定价折算积分；未配置定价的模型不计积分。
+ *
+ * 缓存命中的输入 token 不计积分：OpenAI `cached_tokens`、DeepSeek
+ * `prompt_cache_hit_tokens` 都是输入 token 的子集，计价前需从输入中扣除。
+ */
 export function computeUsageCredits(usage, pricing) {
   const inputPrice = toOptionalQuotaNumber(pricing?.inputPerMillionCredits);
   const outputPrice = toOptionalQuotaNumber(pricing?.outputPerMillionCredits);
   if (inputPrice == null && outputPrice == null) {
     return 0;
   }
-  const inputTokens = Number(usage?.inputTokens ?? 0);
-  const outputTokens = Number(usage?.outputTokens ?? 0);
+  const inputTokens = Math.max(Number(usage?.inputTokens ?? 0) || 0, 0);
+  const cachedInputTokens = Math.max(Number(usage?.cachedInputTokens ?? 0) || 0, 0);
+  const billableInputTokens = Math.max(inputTokens - cachedInputTokens, 0);
+  const outputTokens = Math.max(Number(usage?.outputTokens ?? 0) || 0, 0);
   const credits =
-    (Math.max(inputTokens, 0) / 1_000_000) * (inputPrice ?? 0) +
-    (Math.max(outputTokens, 0) / 1_000_000) * (outputPrice ?? 0);
+    (billableInputTokens / 1_000_000) * (inputPrice ?? 0) +
+    (outputTokens / 1_000_000) * (outputPrice ?? 0);
   return credits > 0 ? Math.round(credits * 1_000_000) / 1_000_000 : 0;
 }
 

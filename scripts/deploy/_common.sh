@@ -49,3 +49,30 @@ deploy_preflight() {
     echo "[deploy] mode=$ZCODE_DEPLOYMENT_MODE env=$ZCODE_ENV"
   fi
 }
+
+# 构建完成后提示客户端更新的发布路径；脚本不自动上传，避免依赖 MinIO 凭据。
+print_client_update_hint() {
+  local dist_dir="${1:-packages/desktop/dist}"
+  cat <<EOF
+
+[deploy] 安装包目录：$dist_dir
+[deploy] 发布客户端更新：
+  1. 登录管理端 /admin/client-packages 上传安装包（或用 mc cp 写入 MinIO client-packages/）
+  2. 复制对象键，配置 LOCAL_ACCOUNT_CLIENT_PACKAGE_KEY_<PLATFORM>_<ARCH>
+  3. 配置 LOCAL_ACCOUNT_CLIENT_LATEST_VERSION，并重启账号服务
+  手动更新详见 scripts/deploy/README.md 的 6.1 节
+  启用自动更新（ZCODE_AUTO_UPDATE=1 + 平台签名）时，还需在「更新配置 → 自动更新」中
+  为各平台选择 .zip/.exe/.AppImage 并填写本次更新日志；详见 docs/desktop/private-auto-update.md
+EOF
+}
+
+# --dry-run 只验证命令，不产出安装包，跳过发布提示。
+print_client_update_hint_after_build() {
+  local arg
+  for arg in "$@"; do
+    if [[ "$arg" == "--dry-run" ]]; then
+      return 0
+    fi
+  done
+  print_client_update_hint "packages/desktop/dist"
+}

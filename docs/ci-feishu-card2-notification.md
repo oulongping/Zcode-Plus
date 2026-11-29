@@ -47,7 +47,7 @@ CLI build/upload → 成功时 notifyCiResult；失败时 after_script ──┘
 
 ## 消息契约
 
-通知由 CI 脚本组装 Feishu Card 2.0，交给 zcode-internal 的通用飞书通知服务发送：
+通知由 CI 脚本组装 Feishu Card 2.0，交给 zcode-plus 的通用飞书通知服务发送：
 
 ```
 POST <ZCODE_FEISHU_NOTIFY_BASE_URL>/api/v1/feishu/messages

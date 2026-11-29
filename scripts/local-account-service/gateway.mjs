@@ -7,6 +7,7 @@ import {
   anthropicMessagesUrl,
   createAnthropicStreamTranslation,
   isAnthropicUpstream,
+  readAnthropicUsageTokens,
   translateAnthropicErrorText,
   translateAnthropicMessageToOpenAi,
   translateAnthropicStreamEvent,
@@ -22,6 +23,12 @@ import {
   utcDateString,
 } from "./quotas.mjs";
 import { isBlockedClientDevice } from "./client-presence.mjs";
+import {
+  estimateInputTokens,
+  extractUsageFromJson,
+  normalizeUsage,
+  parseSsePayload,
+} from "./gateway-usage.mjs";
 
 const GATEWAY_BODY_LIMIT = 8 * 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 10 * 60 * 1000;
@@ -36,148 +43,8 @@ function sendOpenAiError(
   sendJson(response, status, { error: { message, type, code, param: null } }, headers);
 }
 
-export function estimateTokensFromText(text) {
-  return estimateTokensFromChars(typeof text === "string" ? text.length : 0);
-}
-
-function estimateTokensFromChars(chars) {
-  return chars > 0 ? Math.max(1, Math.ceil(chars / 4)) : 0;
-}
-
-function collectContentText(content) {
-  if (typeof content === "string") {
-    return content;
-  }
-  if (!Array.isArray(content)) {
-    return "";
-  }
-  return content
-    .map((part) => {
-      if (typeof part === "string") {
-        return part;
-      }
-      if (part && typeof part === "object" && typeof part.text === "string") {
-        return part.text;
-      }
-      return "";
-    })
-    .join("");
-}
-
-export function estimateInputTokens(body) {
-  let text = "";
-  if (Array.isArray(body?.messages)) {
-    for (const message of body.messages) {
-      text += collectContentText(message?.content);
-      if (typeof message?.name === "string") {
-        text += message.name;
-      }
-    }
-  }
-  if (typeof body?.input === "string") {
-    text += body.input;
-  } else if (Array.isArray(body?.input)) {
-    for (const item of body.input) {
-      if (typeof item === "string") {
-        text += item;
-      } else if (item && typeof item === "object") {
-        text += collectContentText(item.content ?? item.text);
-      }
-    }
-  }
-  if (typeof body?.instructions === "string") {
-    text += body.instructions;
-  }
-  return estimateTokensFromText(text);
-}
-
-function numberOrNull(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
-}
-
-/**
- * 解析 SSE data JSON 中的 usage/输出文本/tool call；kind 为 chat 或 responses。
- * 返回 null 表示该 chunk 没有可提取的信息。
- */
-export function parseSsePayload(kind, payload) {
-  if (!payload || typeof payload !== "object") {
-    return null;
-  }
-  if (kind === "responses") {
-    if (payload.type === "response.output_text.delta" && typeof payload.delta === "string") {
-      return { outputText: payload.delta };
-    }
-    if (payload.type === "response.output_item.added" && payload.item?.type === "function_call") {
-      return { toolCalls: 1 };
-    }
-    if (payload.type === "response.completed" && payload.response?.usage) {
-      const usage = payload.response.usage;
-      return {
-        inputTokens: numberOrNull(usage.input_tokens),
-        outputTokens: numberOrNull(usage.output_tokens),
-        totalTokens: numberOrNull(usage.total_tokens),
-      };
-    }
-    return null;
-  }
-  let result = null;
-  if (payload.usage && typeof payload.usage === "object") {
-    result = {
-      inputTokens: numberOrNull(payload.usage.prompt_tokens),
-      outputTokens: numberOrNull(payload.usage.completion_tokens),
-      totalTokens: numberOrNull(payload.usage.total_tokens),
-    };
-  }
-  if (Array.isArray(payload.choices)) {
-    const delta = payload.choices[0]?.delta;
-    const outputText = typeof delta?.content === "string" ? delta.content : "";
-    const toolCalls = Array.isArray(delta?.tool_calls) ? delta.tool_calls.length : 0;
-    if (outputText || toolCalls > 0) {
-      result = { ...result, outputText, toolCalls };
-    }
-  }
-  return result;
-}
-
-export function extractUsageFromJson(kind, body) {
-  if (!body || typeof body !== "object") {
-    return null;
-  }
-  if (kind === "responses") {
-    const usage = body.usage ?? body.response?.usage;
-    if (!usage) {
-      return null;
-    }
-    return {
-      inputTokens: numberOrNull(usage.input_tokens),
-      outputTokens: numberOrNull(usage.output_tokens),
-      totalTokens: numberOrNull(usage.total_tokens),
-    };
-  }
-  if (!body.usage) {
-    return null;
-  }
-  return {
-    inputTokens: numberOrNull(body.usage.prompt_tokens),
-    outputTokens: numberOrNull(body.usage.completion_tokens),
-    totalTokens: numberOrNull(body.usage.total_tokens),
-  };
-}
-
 function joinUpstreamUrl(baseUrl, endpoint) {
   return `${String(baseUrl).replace(/\/+$/u, "")}/${endpoint}`;
-}
-
-function normalizeUsage({ observed, estimatedInput, collectedChars }) {
-  const inputTokens = observed.inputTokens ?? estimatedInput;
-  const outputTokens = observed.outputTokens ?? estimateTokensFromChars(collectedChars);
-  return {
-    inputTokens,
-    outputTokens,
-    totalTokens: observed.totalTokens ?? inputTokens + outputTokens,
-    estimated: observed.inputTokens == null || observed.outputTokens == null,
-  };
 }
 
 async function recordUsage(context, event) {
@@ -370,6 +237,9 @@ function forwardStreamUsage(line, kind, state) {
   }
   if (result.totalTokens != null) {
     state.totalTokens = result.totalTokens;
+  }
+  if (result.cachedInputTokens != null) {
+    state.cachedInputTokens = result.cachedInputTokens;
   }
   if (typeof result.outputText === "string") {
     state.collectedChars += result.outputText.length;
@@ -659,11 +529,15 @@ export function createGatewayHandler(context) {
           ? translateAnthropicMessageToOpenAi(parsed, responseModel)
           : parsed;
       const outgoingText = anthropicUpstream && translated ? JSON.stringify(translated) : text;
+      const anthropicUsage = anthropicUpstream ? readAnthropicUsageTokens(parsed?.usage) : null;
       const observed = anthropicUpstream
         ? {
-            inputTokens: numberOrNull(parsed?.usage?.input_tokens),
+            inputTokens: anthropicUsage?.inputTokens ?? null,
             outputTokens: numberOrNull(parsed?.usage?.output_tokens),
             totalTokens: null,
+            ...(anthropicUsage?.cachedInputTokens
+              ? { cachedInputTokens: anthropicUsage.cachedInputTokens }
+              : {}),
           }
         : (extractUsageFromJson(kind, parsed) ?? {});
       const usage = normalizeUsage({
@@ -721,6 +595,7 @@ export function createGatewayHandler(context) {
       inputTokens: null,
       outputTokens: null,
       totalTokens: null,
+      cachedInputTokens: null,
       collectedChars: 0,
       toolCalls: 0,
     };
@@ -780,6 +655,7 @@ export function createGatewayHandler(context) {
         }
         finishAnthropicStream();
         state.inputTokens = anthropicStream.inputTokens;
+        state.cachedInputTokens = anthropicStream.cachedInputTokens;
         state.outputTokens = anthropicStream.outputTokens;
         state.toolCalls = anthropicStream.toolCalls;
         state.collectedChars = anthropicStream.outputChars;

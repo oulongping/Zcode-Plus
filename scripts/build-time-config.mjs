@@ -117,11 +117,11 @@ export async function resolveBuildTimeConfig(
   return {
     armsRumEndpoint: pickValue(env, defaults, "ZCODE_ARMS_RUM_ENDPOINT"),
     telemetryReportEndpoint: pickValue(env, defaults, "ZCODE_TELEMETRY_REPORT_ENDPOINT"),
-    // 私有化安装包没有官方更新源；即使私有默认配置打开了自动更新也必须关闭，
-    // 否则安装包会检查官方更新并下载官方构建，脱离私有化控制面。
-    autoUpdateEnabled:
-      deploymentMode !== "private" &&
-      ENABLED_VALUES.has(pickValue(env, defaults, "ZCODE_AUTO_UPDATE").toLowerCase()),
+    // 私有化自动更新使用自建 generic feed，运行时不会再访问官方更新源；
+    // 默认仍关闭，必须显式 ZCODE_AUTO_UPDATE=1 且安装包已完成签名。
+    autoUpdateEnabled: ENABLED_VALUES.has(
+      pickValue(env, defaults, "ZCODE_AUTO_UPDATE").toLowerCase(),
+    ),
     deploymentMode,
     deploymentEnv,
   };

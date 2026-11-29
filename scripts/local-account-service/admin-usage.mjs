@@ -1,4 +1,10 @@
 /** 管理端概览与会话用量的聚合查询，避免页面路由重复拼装统计口径。 */
+import {
+  daysInclusive,
+  formatDateInTimeZone,
+  resolveAdminTimeZone,
+  shiftDate,
+} from "./admin-time.mjs";
 import { utcDateString } from "./quotas.mjs";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
@@ -6,8 +12,9 @@ const DASHBOARD_DAYS = 7;
 const DEFAULT_PAGE_SIZE = 20;
 
 export function normalizeUsageFilters({ from, to, accountId, providerId, modelId, source } = {}) {
-  const today = utcDateString();
-  const defaultFrom = shiftUtcDate(today, -(DASHBOARD_DAYS - 1));
+  const timeZone = resolveAdminTimeZone();
+  const today = formatDateInTimeZone(new Date(), timeZone);
+  const defaultFrom = shiftDate(today, -(DASHBOARD_DAYS - 1));
   return {
     from: DATE_PATTERN.test(String(from ?? "")) ? String(from) : defaultFrom,
     to: DATE_PATTERN.test(String(to ?? "")) ? String(to) : today,
@@ -15,24 +22,17 @@ export function normalizeUsageFilters({ from, to, accountId, providerId, modelId
     providerId: typeof providerId === "string" && providerId.trim() ? providerId.trim() : undefined,
     modelId: typeof modelId === "string" && modelId.trim() ? modelId.trim() : undefined,
     source: source === "gateway" || source === "client" ? source : undefined,
+    timeZone,
   };
 }
 
-function shiftUtcDate(date, days) {
-  const time = Date.parse(`${date}T00:00:00.000Z`);
-  return new Date(time + days * 86_400_000).toISOString().slice(0, 10);
-}
-
-function daysInclusive(from, to) {
-  const start = Date.parse(`${from}T00:00:00.000Z`);
-  const end = Date.parse(`${to}T00:00:00.000Z`);
-  return Math.max(1, Math.round((end - start) / 86_400_000) + 1);
-}
-
 export async function collectDashboardData({ adminStore, usageStore }) {
-  const today = utcDateString();
-  const yesterday = shiftUtcDate(today, -1);
-  const rangeFrom = shiftUtcDate(today, -(DASHBOARD_DAYS - 1));
+  const timeZone = resolveAdminTimeZone();
+  const today = formatDateInTimeZone(new Date(), timeZone);
+  const yesterday = shiftDate(today, -1);
+  // 账号增长与配额日额度仍按 UTC 日界统计，避免改变既有额度语义。
+  const utcToday = utcDateString();
+  const utcRangeFrom = shiftDate(utcToday, -(DASHBOARD_DAYS - 1));
   const [
     counts,
     usageToday,
@@ -48,17 +48,17 @@ export async function collectDashboardData({ adminStore, usageStore }) {
     staleDisabledAccounts,
   ] = await Promise.all([
     adminStore.getDashboardCounts(),
-    usageStore.summary({ from: today, to: today }),
-    usageStore.summary({ from: yesterday, to: yesterday }),
+    usageStore.summary({ from: today, to: today, timeZone }),
+    usageStore.summary({ from: yesterday, to: yesterday, timeZone }),
     // 概览卡片把网关与客户端上报分开展示，避免把两类来源混成一个数。
-    usageStore.summary({ from: today, to: today, source: "gateway" }),
-    usageStore.summary({ from: today, to: today, source: "client" }),
+    usageStore.summary({ from: today, to: today, source: "gateway", timeZone }),
+    usageStore.summary({ from: today, to: today, source: "client", timeZone }),
     adminStore.listAuditLogs({ limit: 5 }),
     usageStore.getLatestReportedAt(),
-    adminStore.getAccountCreatedCounts({ from: rangeFrom, to: today }),
-    adminStore.getAssignmentGrowth({ from: rangeFrom, to: today }),
+    adminStore.getAccountCreatedCounts({ from: utcRangeFrom, to: utcToday }),
+    adminStore.getAssignmentGrowth({ from: utcRangeFrom, to: utcToday }),
     adminStore.listDraftConfigs(3),
-    adminStore.getRoleDailyUsage(today),
+    adminStore.getRoleDailyUsage(utcToday),
     adminStore.listStaleDisabledAccounts({ days: 7, limit: 3 }),
   ]);
   const createdByDate = new Map(createdCounts.map((row) => [row.date, row.count]));
@@ -66,7 +66,7 @@ export async function collectDashboardData({ adminStore, usageStore }) {
   let cumulative = Math.max(counts.accounts - createdInRange, 0);
   const accountGrowth = [];
   for (let index = 0; index < DASHBOARD_DAYS; index += 1) {
-    const date = shiftUtcDate(rangeFrom, index);
+    const date = shiftDate(utcRangeFrom, index);
     cumulative += createdByDate.get(date) ?? 0;
     accountGrowth.push({ date, total: cumulative });
   }
@@ -83,6 +83,7 @@ export async function collectDashboardData({ adminStore, usageStore }) {
     draftConfigs,
     roleUsageToday,
     staleDisabledAccounts,
+    timeZone,
   };
 }
 
@@ -94,8 +95,8 @@ export async function collectUsageReport({ adminStore, usageStore, filters, opti
     100,
   );
   const span = daysInclusive(normalized.from, normalized.to);
-  const previousTo = shiftUtcDate(normalized.from, -1);
-  const previousFrom = shiftUtcDate(previousTo, -(span - 1));
+  const previousTo = shiftDate(normalized.from, -1);
+  const previousFrom = shiftDate(previousTo, -(span - 1));
   // 来源构成不受 source 筛选影响：即使只看客户端，也要能看到同区间网关的占比。
   const sourceScope = { ...normalized, source: undefined };
   const [

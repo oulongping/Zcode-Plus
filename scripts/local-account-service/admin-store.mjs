@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- 管理端存储按同一连接池聚合账号、RBAC、审计与设置；拆分会增加跨模块事务与初始化耦合。 */
 /**
  * PostgreSQL 管理存储：管理员会话、RBAC、用户、组织、网关 token、审计与设置。
  * 表结构见 schema.sql（schema v2）。模型配置与用量分别见 model-config-store / usage-store。
@@ -90,6 +91,16 @@ export function createPostgresAdminStore({ pool }) {
   if (!pool) {
     throw new Error("createPostgresAdminStore 需要共享的 PostgreSQL pool");
   }
+
+  const setSetting = async (key, value) => {
+    await pool.query(
+      `INSERT INTO admin_settings (key, value, updated_at)
+       VALUES ($1, $2::jsonb, now())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+      [key, JSON.stringify(value)],
+    );
+    return value;
+  };
 
   return {
     async createAdminSession({ accountId, tokenHash, csrfToken, userAgent, ip, ttlMs }) {
@@ -669,6 +680,47 @@ export function createPostgresAdminStore({ pool }) {
       }
       return settings;
     },
+    async getClientPackageMetadata(objectKey) {
+      const result = await pool.query(
+        `SELECT object_key, size, sha512_base64, etag, computed_at
+         FROM client_package_metadata WHERE object_key = $1`,
+        [objectKey],
+      );
+      const row = result.rows[0];
+      return row
+        ? {
+            objectKey: row.object_key,
+            size: Number(row.size),
+            sha512Base64: row.sha512_base64,
+            etag: row.etag ?? "",
+            computedAt: toIsoString(row.computed_at),
+          }
+        : null;
+    },
+    async upsertClientPackageMetadata({ objectKey, size, sha512Base64, etag = "" }) {
+      const result = await pool.query(
+        `INSERT INTO client_package_metadata (object_key, size, sha512_base64, etag, computed_at)
+         VALUES ($1, $2, $3, $4, now())
+         ON CONFLICT (object_key) DO UPDATE SET
+           size = EXCLUDED.size,
+           sha512_base64 = EXCLUDED.sha512_base64,
+           etag = EXCLUDED.etag,
+           computed_at = now()
+         RETURNING object_key, size, sha512_base64, etag, computed_at`,
+        [objectKey, size, sha512Base64, etag],
+      );
+      const row = result.rows[0];
+      return {
+        objectKey: row.object_key,
+        size: Number(row.size),
+        sha512Base64: row.sha512_base64,
+        etag: row.etag ?? "",
+        computedAt: toIsoString(row.computed_at),
+      };
+    },
+    async deleteClientPackageMetadata(objectKey) {
+      await pool.query(`DELETE FROM client_package_metadata WHERE object_key = $1`, [objectKey]);
+    },
     async getRetentionDays() {
       const settings = await this.getSettings();
       const retention = settings.retention_days ?? {};
@@ -678,14 +730,10 @@ export function createPostgresAdminStore({ pool }) {
       };
     },
     async setRetentionDays({ audit, usage }) {
-      await pool.query(
-        `INSERT INTO admin_settings (key, value, updated_at)
-         VALUES ('retention_days', $1::jsonb, now())
-         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-        [JSON.stringify({ audit, usage })],
-      );
+      await setSetting("retention_days", { audit, usage });
       return { audit, usage };
     },
+    setSetting,
     async getDashboardCounts() {
       const result = await pool.query(
         `SELECT

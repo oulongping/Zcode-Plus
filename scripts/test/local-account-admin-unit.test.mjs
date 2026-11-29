@@ -20,7 +20,7 @@ import {
   estimateTokensFromText,
   extractUsageFromJson,
   parseSsePayload,
-} from "../local-account-service/gateway.mjs";
+} from "../local-account-service/gateway-usage.mjs";
 import {
   createAnthropicStreamTranslation,
   translateAnthropicMessageToOpenAi,
@@ -33,6 +33,12 @@ import {
   miniStats,
 } from "../local-account-service/admin-ui/components.mjs";
 import { createRpmLimiter, resolveQuotaLimits } from "../local-account-service/quotas.mjs";
+import {
+  formatDateInTimeZone,
+  resolveAdminTimeZone,
+  shiftDate,
+} from "../local-account-service/admin-time.mjs";
+import { createPostgresUsageStore } from "../local-account-service/usage-store.mjs";
 
 test("miniStats() 渲染一组 .ms 统计块并支持 tone", () => {
   const html = miniStats([
@@ -314,6 +320,44 @@ test("SSE and JSON usage extraction covers chat and responses", () => {
     }),
     { inputTokens: 2, outputTokens: 1, totalTokens: 3 },
   );
+  // 缓存命中 token 是输入子集，需单独上报供积分计价扣除。
+  assert.deepEqual(
+    parseSsePayload("chat", {
+      choices: [],
+      usage: {
+        prompt_tokens: 10,
+        completion_tokens: 2,
+        total_tokens: 12,
+        prompt_tokens_details: { cached_tokens: 6 },
+      },
+    }),
+    { inputTokens: 10, outputTokens: 2, totalTokens: 12, cachedInputTokens: 6 },
+  );
+  assert.deepEqual(
+    parseSsePayload("responses", {
+      type: "response.completed",
+      response: {
+        usage: {
+          input_tokens: 10,
+          output_tokens: 2,
+          total_tokens: 12,
+          input_tokens_details: { cached_tokens: 4 },
+        },
+      },
+    }),
+    { inputTokens: 10, outputTokens: 2, totalTokens: 12, cachedInputTokens: 4 },
+  );
+  assert.deepEqual(
+    extractUsageFromJson("chat", {
+      usage: {
+        prompt_tokens: 10,
+        completion_tokens: 2,
+        total_tokens: 12,
+        prompt_cache_hit_tokens: 7,
+      },
+    }),
+    { inputTokens: 10, outputTokens: 2, totalTokens: 12, cachedInputTokens: 7 },
+  );
   assert.deepEqual(extractUsageFromJson("responses", { usage: { input_tokens: 4 } }), {
     inputTokens: 4,
     outputTokens: null,
@@ -371,19 +415,24 @@ test("Anthropic adapter translates requests, responses and streams", () => {
         { type: "tool_use", id: "toolu_1", name: "get_weather", input: { city: "NY" } },
       ],
       stop_reason: "tool_use",
-      usage: { input_tokens: 10, output_tokens: 5 },
+      usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 6 },
     },
     "corp/claude",
   );
   assert.equal(translated.choices[0].message.content, "hello");
   assert.equal(translated.choices[0].finish_reason, "tool_calls");
   assert.equal(translated.choices[0].message.tool_calls[0].function.arguments, '{"city":"NY"}');
-  assert.equal(translated.usage.total_tokens, 15);
+  // Anthropic 的 input_tokens 不含缓存读取；总量需补上缓存 token。
+  assert.equal(translated.usage.total_tokens, 21);
+  assert.equal(translated.usage.prompt_tokens_details.cached_tokens, 6);
 
   const state = createAnthropicStreamTranslation("corp/claude", true);
   const events = [
     ...translateAnthropicStreamEvent(
-      { type: "message_start", message: { id: "msg_1", usage: { input_tokens: 10 } } },
+      {
+        type: "message_start",
+        message: { id: "msg_1", usage: { input_tokens: 10, cache_read_input_tokens: 6 } },
+      },
       state,
     ),
     ...translateAnthropicStreamEvent(
@@ -411,12 +460,14 @@ test("Anthropic adapter translates requests, responses and streams", () => {
     ...translateAnthropicStreamEvent({ type: "message_stop" }, state),
   ];
   assert.equal(state.done, true);
-  assert.equal(state.inputTokens, 10);
+  assert.equal(state.inputTokens, 16);
+  assert.equal(state.cachedInputTokens, 6);
   assert.equal(state.outputTokens, 5);
   assert.equal(state.toolCalls, 1);
   assert.equal(state.outputChars, 2);
   assert.ok(events.some((event) => event.choices?.[0]?.delta?.tool_calls));
-  assert.equal(events.find((event) => event.usage)?.usage.total_tokens, 15);
+  assert.equal(events.find((event) => event.usage)?.usage.total_tokens, 21);
+  assert.equal(events.find((event) => event.usage)?.usage.prompt_tokens_details.cached_tokens, 6);
 });
 
 test("token estimation is deterministic", () => {
@@ -519,6 +570,21 @@ test("credits use per-million token pricing", () => {
   assert.equal(
     computeUsageCredits({ inputTokens: 100, outputTokens: 100 }, { inputPerMillionCredits: 0 }),
     0,
+  );
+  // 缓存命中的输入 token 不计积分。
+  assert.equal(
+    computeUsageCredits(
+      { inputTokens: 1_000_000, outputTokens: 0, cachedInputTokens: 1_000_000 },
+      { inputPerMillionCredits: 2 },
+    ),
+    0,
+  );
+  assert.equal(
+    computeUsageCredits(
+      { inputTokens: 1_000_000, outputTokens: 0, cachedInputTokens: 400_000 },
+      { inputPerMillionCredits: 2 },
+    ),
+    1.2,
   );
 });
 
@@ -714,6 +780,41 @@ test("client OS label is derived from platform and os version headers", () => {
     arch: "x64",
   });
   assert.deepEqual(formatClientOs("", ""), { label: "未知系统", arch: "" });
+});
+
+test("admin usage dates use the configured time zone", () => {
+  assert.equal(
+    resolveAdminTimeZone({ LOCAL_ACCOUNT_TIME_ZONE: "Asia/Shanghai", TZ: "UTC" }),
+    "Asia/Shanghai",
+  );
+  assert.equal(resolveAdminTimeZone({ LOCAL_ACCOUNT_TIME_ZONE: "Not/AZone", TZ: "UTC" }), "UTC");
+  assert.equal(
+    formatDateInTimeZone(new Date("2026-11-28T18:29:39.000Z"), "Asia/Shanghai"),
+    "2026-11-29",
+  );
+  assert.equal(formatDateInTimeZone(new Date("2026-11-28T18:29:39.000Z"), "UTC"), "2026-11-28");
+  assert.equal(shiftDate("2026-11-29", -1), "2026-11-28");
+  assert.equal(shiftDate("2026-03-01", -1), "2026-02-28");
+});
+
+test("usage store applies the configured time zone to date filters", async () => {
+  const queries = [];
+  const pool = {
+    async query(sql, values) {
+      queries.push({ sql, values });
+      return { rows: [] };
+    },
+  };
+  const store = createPostgresUsageStore({ pool });
+  await store.summary({ from: "2026-11-29", to: "2026-11-29", timeZone: "Asia/Shanghai" });
+  await store.daily({ from: "2026-11-23", to: "2026-11-29", timeZone: "Asia/Shanghai" });
+  await store.summary({ from: "2026-11-29", to: "2026-11-29", timeZone: "Not/AZone" });
+
+  assert.deepEqual(queries[0].values, ["Asia/Shanghai", "2026-11-29", "2026-11-29"]);
+  assert.match(queries[0].sql, /AT TIME ZONE \$1::text/u);
+  assert.deepEqual(queries[1].values, ["Asia/Shanghai", "2026-11-23", "2026-11-29"]);
+  assert.match(queries[1].sql, /GROUP BY \(reported_at AT TIME ZONE \$1::text\)::date/u);
+  assert.equal(queries[2].values[0], "UTC");
 });
 
 test("dashboard daily series fills missing UTC days", () => {

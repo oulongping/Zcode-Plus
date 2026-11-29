@@ -24,7 +24,7 @@ const ACCOUNT_COLUMNS = `id, username, display_name, email, password_algo,
   password_salt, password_hash, password_params, disabled, token_version, last_login_at,
   created_by, created_at, updated_at`;
 
-function parseDotenv(content) {
+export function parseDotenv(content) {
   const values = {};
   for (const rawLine of content.split("\n")) {
     const line = rawLine.trim();

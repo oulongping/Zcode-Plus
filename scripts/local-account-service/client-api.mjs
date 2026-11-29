@@ -1,10 +1,16 @@
 /** Client API 增补：/api/v1/me、/client/config、/gateway/token、/usage/report。 */
-import { readLocalAccountToken } from "./tokens.mjs";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { createLocalAccountToken, readLocalAccountToken } from "./tokens.mjs";
+import { resolveDeploymentLinks } from "./deployment-links.mjs";
+import { FEEDBACK_LINK_TOKEN_TTL_SECONDS, FEEDBACK_LINK_TOKEN_TYP } from "./feedback.mjs";
 import { readBearer, readJsonBody, sendJson } from "./http-utils.mjs";
 import { createOpaqueToken, hashToken } from "./ids.mjs";
 import { buildClientModelConfig, computeEtag } from "./model-config-schema.mjs";
 import { readClientDeviceInfo } from "./client-presence.mjs";
+import { resolveClientUpdateConfig } from "./client-update-config.mjs";
 import {
+  normalizeQuotaPeriod,
   resolveEffectiveQuotaLimits,
   resolvePeriodWindow,
   resolveQuotaLimits,
@@ -18,13 +24,91 @@ const USAGE_REPORT_BODY_LIMIT = 1024 * 1024;
 export const CLIENT_API_PATHS = new Set([
   "/api/v1/me",
   "/api/v1/me/quota",
+  "/api/v1/me/feedback-submissions",
+  "/api/v1/me/feedback-notifications",
+  "/api/v1/me/feedback-notifications/read",
+  "/api/v1/feedback/link-token",
   "/api/v1/client/config",
+  "/api/v1/client/configs",
+  "/api/v1/client/scenes",
   "/api/v1/gateway/token",
   "/api/v1/usage/report",
 ]);
 
+/** 不依赖管理端数据的客户端接口；--no-admin 调试模式也必须可用。 */
+export const PUBLIC_CLIENT_API_PATHS = new Set([
+  "/api/v1/client/configs",
+  "/api/v1/client/scenes",
+  "/api/v1/feedback/link-token",
+  "/api/v1/me/feedback-submissions",
+  "/api/v1/me/feedback-notifications",
+  "/api/v1/me/feedback-notifications/read",
+]);
+
 function sendClientError(response, status, message) {
   sendJson(response, status, { code: status, msg: message });
+}
+
+const FORCE_UPDATE_VERSION_PATTERN = /^\d+(?:\.\d+){0,2}(?:-[0-9A-Za-z.-]+)?$/u;
+
+/** 管理端/环境变量下发的强制更新下限；非法值忽略，避免误锁启动。 */
+function resolveForceUpdateConfig(env) {
+  const minimalVersion =
+    typeof env.LOCAL_ACCOUNT_FORCE_UPDATE_MINIMAL_VERSION === "string"
+      ? env.LOCAL_ACCOUNT_FORCE_UPDATE_MINIMAL_VERSION.trim()
+      : "";
+  return FORCE_UPDATE_VERSION_PATTERN.test(minimalVersion) ? { minimalVersion } : null;
+}
+
+function readHttpUrl(value) {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (!text) return "";
+  try {
+    const url = new URL(text);
+    return url.protocol === "https:" || url.protocol === "http:" ? text : "";
+  } catch {
+    return "";
+  }
+}
+
+/** 自建控制面只声明自己确实提供的能力；未下发的键继续使用构建期默认值。 */
+function resolveClientDeploymentCapabilities({ deploymentLinks, pluginMarketplace }) {
+  return {
+    pluginMarketplace: Boolean(pluginMarketplace?.directory),
+    productDocs: Boolean(deploymentLinks.docsUrl),
+    community: Boolean(deploymentLinks.communityUrl),
+    loginLegalLinks: Boolean(deploymentLinks.termsUrl && deploymentLinks.privacyUrl),
+  };
+}
+
+function isClientScene(value) {
+  return (
+    value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    typeof value.namespace === "string" &&
+    typeof value.scene === "string" &&
+    value.options &&
+    typeof value.options === "object" &&
+    !Array.isArray(value.options)
+  );
+}
+
+async function readClientScenes(env) {
+  const configuredPath =
+    typeof env.LOCAL_ACCOUNT_CLIENT_SCENES_FILE === "string"
+      ? env.LOCAL_ACCOUNT_CLIENT_SCENES_FILE.trim()
+      : "";
+  if (!configuredPath) return [];
+  try {
+    const parsed = JSON.parse(await readFile(resolve(configuredPath), "utf8"));
+    return Array.isArray(parsed) ? parsed.filter(isClientScene) : [];
+  } catch (error) {
+    console.warn("[local-account] client scenes unavailable", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return [];
+  }
 }
 
 function readAccountIdFromToken(payload) {
@@ -75,6 +159,15 @@ function sendClientAuthError(response, resolved) {
   sendClientError(response, 401, "unauthorized");
 }
 
+/** 管理端配置读取失败时回退环境变量；公开配置接口不能因为数据库异常而整体失败。 */
+async function readAdminOverride(context, method) {
+  try {
+    return (await context.adminService?.[method]?.()) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function resolveUserConfig(context, accountId) {
   const access = await context.adminStore.getAccountAccess(accountId);
   const effective = await context.modelConfigStore.resolveEffectiveConfig({
@@ -87,6 +180,57 @@ async function resolveUserConfig(context, accountId) {
 
 export async function handleClientApiRequest({ request, response, url, context }) {
   const method = request.method ?? "GET";
+
+  if (url.pathname === "/api/v1/client/configs" && method === "GET") {
+    // 公开链接配置：允许匿名读取，不写在线记录；管理端配置优先，环境变量兜底。
+    const [overrides, clientUpdateOverrides] = await Promise.all([
+      readAdminOverride(context, "getDeploymentLinks"),
+      readAdminOverride(context, "getClientUpdateConfig"),
+    ]);
+    const deploymentLinks = resolveDeploymentLinks({
+      origin: context.publicOrigin,
+      env: context.env,
+      overrides,
+    });
+    const forceUpdate = resolveForceUpdateConfig(context.env);
+    const clientUpdate = resolveClientUpdateConfig({
+      env: context.env,
+      overrides: clientUpdateOverrides,
+      platform: url.searchParams.get("platform") ?? "",
+      origin: context.publicOrigin,
+    });
+    const builtinProviderConfigUrl = readHttpUrl(
+      context.env.LOCAL_ACCOUNT_BUILTIN_PROVIDER_CONFIG_URL,
+    );
+    sendJson(response, 200, {
+      code: 0,
+      msg: "",
+      data: {
+        configs: {
+          deploymentLinks,
+          deploymentCapabilities: resolveClientDeploymentCapabilities({
+            deploymentLinks,
+            pluginMarketplace: context.pluginMarketplace,
+          }),
+          // 管理端链接修改后最多 60 秒生效；客户端服务会把下限钳到 60 秒。
+          clientConfigRefreshIntervalSeconds: 60,
+          ...(forceUpdate ? { forceUpdate } : {}),
+          // 私有化构建关闭自动更新后，客户端据此提示手动下载安装包。
+          ...(clientUpdate ? { clientUpdate } : {}),
+          // 客户端内置 Provider 刷新读取该 URL；未配置时保持 bundled 基线，不发起远端刷新。
+          ...(builtinProviderConfigUrl
+            ? { builtin_provider_config_json: builtinProviderConfigUrl }
+            : {}),
+        },
+      },
+    });
+    return true;
+  }
+
+  if (url.pathname === "/api/v1/client/scenes" && method === "GET") {
+    sendJson(response, 200, { code: 0, msg: "", data: await readClientScenes(context.env) });
+    return true;
+  }
 
   if (url.pathname === "/api/v1/me" && method === "GET") {
     const resolved = await resolveClientAccount(request, context);
@@ -175,6 +319,8 @@ export async function handleClientApiRequest({ request, response, url, context }
           ? {
               rpm_limit: personal.rpmLimit,
               daily_token_limit: personal.dailyTokenLimit,
+              // 客户端额度协议要求 limits 带 period；个人周期跟随主组织，缺省按月。
+              period: normalizeQuotaPeriod(personal.period),
               period_token_limit: personal.periodTokenLimit,
               credit_limit: personal.creditLimit,
             }
@@ -199,6 +345,107 @@ export async function handleClientApiRequest({ request, response, url, context }
         },
       },
     });
+    return true;
+  }
+
+  // 客户端打开自建反馈页前换取短时效 token；反馈页提交时用它关联登录账号。
+  if (url.pathname === "/api/v1/feedback/link-token" && method === "POST") {
+    const resolved = await resolveClientAccount(request, context);
+    if (!resolved || resolved.blocked) {
+      sendClientAuthError(response, resolved);
+      return true;
+    }
+    const token = createLocalAccountToken({
+      userId: resolved.account.id,
+      name: resolved.account.displayName,
+      email: resolved.account.email ?? "",
+      typ: FEEDBACK_LINK_TOKEN_TYP,
+      ttlSeconds: FEEDBACK_LINK_TOKEN_TTL_SECONDS,
+      now: context.now(),
+    });
+    sendJson(response, 200, {
+      code: 0,
+      msg: "",
+      data: { token, expires_in: FEEDBACK_LINK_TOKEN_TTL_SECONDS },
+    });
+    return true;
+  }
+
+  // 我的反馈：只返回通过 link token 关联到当前账号的提交；匿名反馈不可见。
+  if (url.pathname === "/api/v1/me/feedback-submissions" && method === "GET") {
+    const resolved = await resolveClientAccount(request, context);
+    if (!resolved || resolved.blocked) {
+      sendClientAuthError(response, resolved);
+      return true;
+    }
+    if (!context.feedbackStore) {
+      sendClientError(response, 503, "feedback store unavailable");
+      return true;
+    }
+    const submissions = await context.feedbackStore.listAccountSubmissions(resolved.account.id, 50);
+    sendJson(response, 200, {
+      code: 0,
+      msg: "",
+      data: {
+        items: submissions.map((item) => ({
+          id: item.id,
+          kind: item.kind,
+          title: item.title,
+          status: item.status,
+          created_at: item.createdAt,
+          updated_at: item.updatedAt,
+          unread: item.unread === true,
+        })),
+      },
+    });
+    return true;
+  }
+
+  // 反馈状态变更通知：只返回当前账号未读事件，客户端展示后调用 read 标记已读。
+  if (url.pathname === "/api/v1/me/feedback-notifications" && method === "GET") {
+    const resolved = await resolveClientAccount(request, context);
+    if (!resolved || resolved.blocked) {
+      sendClientAuthError(response, resolved);
+      return true;
+    }
+    if (!context.feedbackStore) {
+      sendClientError(response, 503, "feedback store unavailable");
+      return true;
+    }
+    const events = await context.feedbackStore.listUnreadStatusEvents(resolved.account.id, 20);
+    sendJson(response, 200, {
+      code: 0,
+      msg: "",
+      data: {
+        items: events.map((item) => ({
+          id: item.id,
+          submission_id: item.submissionId,
+          status: item.status,
+          title: item.title,
+          created_at: item.createdAt,
+        })),
+      },
+    });
+    return true;
+  }
+
+  if (url.pathname === "/api/v1/me/feedback-notifications/read" && method === "POST") {
+    const resolved = await resolveClientAccount(request, context);
+    if (!resolved || resolved.blocked) {
+      sendClientAuthError(response, resolved);
+      return true;
+    }
+    let body;
+    try {
+      body = await readJsonBody(request);
+    } catch {
+      sendClientError(response, 400, "invalid payload");
+      return true;
+    }
+    const updated = context.feedbackStore
+      ? await context.feedbackStore.markStatusEventsRead(resolved.account.id, body?.ids)
+      : 0;
+    sendJson(response, 200, { code: 0, msg: "", data: { updated } });
     return true;
   }
 

@@ -13,6 +13,7 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
 
 构建 Web 产物 + 当前主机的桌面安装包；跨平台安装包需在对应系统分别执行
 build-desktop-mac.sh / build-desktop-win.sh / build-desktop-linux.sh。
+桌面安装包构建完成后会提示管理端上传与 LOCAL_ACCOUNT_CLIENT_* 更新配置。
 EOF
   exit 0
 fi

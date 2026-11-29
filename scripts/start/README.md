@@ -20,7 +20,8 @@
 
 - Node.js >= 24（仓库 `mise.toml` 为 24.14.0）。
 - pnpm 10。
-- PostgreSQL 已启动，并在 `.env.development.local` 写入连接串，或导出环境变量：
+- PostgreSQL 已启动，并在仓库根 `.env` / `.env.local` / `.env.development.local` 写入连接串
+  （后者覆盖前者），或导出环境变量：
 
 ```bash
 LOCAL_ACCOUNT_DATABASE_URL=postgres://zcode:zcode@127.0.0.1:5432/zcode_local_account
@@ -123,7 +124,8 @@ pnpm dev:stack:restart:service
 
 **`缺少 LOCAL_ACCOUNT_DATABASE_URL`**
 
-在 `.env.development.local` 写入连接串，或先导出环境变量再执行启动。
+在仓库根 `.env` / `.env.local` / `.env.development.local` 写入连接串（后者覆盖前者），
+或先导出环境变量再执行启动；显式环境变量优先。
 
 **端口被占用**
 

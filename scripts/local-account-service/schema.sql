@@ -2,6 +2,11 @@
 -- 由 `pnpm dev:local-account:db:init` 或服务启动时重复执行，只使用幂等 DDL。
 -- 修改表结构时同步更新 schema_meta.schema_version，并在 migrations/ 增加编号脚本。
 -- schema v2 增加管理控制面：RBAC、组织、模型配置推送、网关、用量、审计。
+-- schema v4 增加私有化反馈表：feedback_submissions。
+-- schema v5 增加反馈管理与内部插件市场权限。
+-- schema v6 增加反馈附件与内部插件包元数据。
+-- schema v7 增加反馈账号关联与状态变更通知。
+-- schema v8 增加客户端安装包元数据（自动更新 feed 的 sha512/size 校验值）。
 
 CREATE TABLE IF NOT EXISTS accounts (
   id TEXT PRIMARY KEY,
@@ -251,6 +256,90 @@ CREATE TABLE IF NOT EXISTS admin_settings (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- electron-updater 自建 feed 需要 sha512(base64) 与 size；上传或首次 feed 请求时计算并缓存。
+CREATE TABLE IF NOT EXISTS client_package_metadata (
+  object_key TEXT PRIMARY KEY,
+  size BIGINT NOT NULL,
+  sha512_base64 TEXT NOT NULL,
+  etag TEXT,
+  computed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 私有化反馈：替代官方反馈中心，表单与 JSON 提交共用同一张表。
+CREATE TABLE IF NOT EXISTS feedback_submissions (
+  id BIGSERIAL PRIMARY KEY,
+  kind TEXT NOT NULL DEFAULT 'other' CHECK (kind IN ('bug', 'feature', 'other')),
+  title TEXT,
+  content TEXT NOT NULL,
+  contact TEXT,
+  locale TEXT,
+  page_url TEXT,
+  app_version TEXT,
+  platform TEXT,
+  ip TEXT,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'closed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_feedback_submissions_created
+  ON feedback_submissions (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_feedback_submissions_status
+  ON feedback_submissions (status, created_at DESC);
+
+-- 客户端提交时通过短时效 link token 关联登录账号；匿名表单保持 NULL。
+ALTER TABLE feedback_submissions
+  ADD COLUMN IF NOT EXISTS account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_feedback_submissions_account
+  ON feedback_submissions (account_id, created_at DESC);
+
+-- 管理端更新反馈状态后写入事件；客户端轮询未读事件并标记已读。
+CREATE TABLE IF NOT EXISTS feedback_status_events (
+  id BIGSERIAL PRIMARY KEY,
+  submission_id BIGINT NOT NULL REFERENCES feedback_submissions(id) ON DELETE CASCADE,
+  account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  status TEXT NOT NULL CHECK (status IN ('open', 'in_progress', 'closed')),
+  title TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  read_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_feedback_status_events_unread
+  ON feedback_status_events (account_id, read_at, created_at DESC);
+
+-- 反馈附件元数据；文件本体在 MinIO，提交前按 draft_id 暂存，提交后关联到反馈。
+CREATE TABLE IF NOT EXISTS feedback_attachments (
+  id BIGSERIAL PRIMARY KEY,
+  draft_id TEXT NOT NULL,
+  submission_id BIGINT REFERENCES feedback_submissions(id) ON DELETE CASCADE,
+  object_key TEXT NOT NULL UNIQUE,
+  file_name TEXT NOT NULL,
+  content_type TEXT,
+  size BIGINT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_feedback_attachments_draft
+  ON feedback_attachments (draft_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_feedback_attachments_submission
+  ON feedback_attachments (submission_id, created_at);
+
+-- 内部插件包元数据；文件本体在 MinIO，公开路由按 object_key 代理下载。
+CREATE TABLE IF NOT EXISTS plugin_packages (
+  id BIGSERIAL PRIMARY KEY,
+  object_key TEXT NOT NULL UNIQUE,
+  file_name TEXT NOT NULL,
+  content_type TEXT,
+  size BIGINT NOT NULL,
+  sha256 TEXT NOT NULL,
+  created_by TEXT REFERENCES accounts(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_plugin_packages_created
+  ON plugin_packages (created_at DESC);
+
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor ON audit_logs (actor_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_usage_events_account ON usage_events (account_id, reported_at DESC);
@@ -297,7 +386,13 @@ INSERT INTO permissions (permission_key, description) VALUES
   ('usage.read_all', '查看全部用量'),
   ('audit.read', '查看审计日志'),
   ('client.read', '查看客户端在线与设备信息'),
-  ('client.manage', '禁用/解禁客户端设备、移除设备记录')
+  ('client.manage', '禁用/解禁客户端设备、移除设备记录'),
+  ('feedback.read', '查看客户端反馈'),
+  ('feedback.manage', '处理客户端反馈'),
+  ('plugin_marketplace.read', '查看内部插件市场'),
+  ('plugin_marketplace.manage', '维护内部插件市场目录与资源'),
+  ('client_packages.read', '查看客户端安装包'),
+  ('client_packages.manage', '上传与删除客户端安装包')
 ON CONFLICT (permission_key) DO UPDATE SET description = EXCLUDED.description;
 
 INSERT INTO roles (id, role_key, name, description, is_system) VALUES
@@ -329,7 +424,11 @@ JOIN permissions p ON p.permission_key = ANY (ARRAY[
   'model_config.read',
   'usage.read_all',
   'audit.read',
-  'client.read'
+  'client.read',
+  'feedback.read',
+  'feedback.manage',
+  'plugin_marketplace.read',
+  'client_packages.read'
 ])
 WHERE r.role_key = 'manager'
 ON CONFLICT DO NOTHING;
@@ -346,5 +445,5 @@ INSERT INTO admin_settings (key, value) VALUES
   ('client_presence', '{"activeMinutes":5,"idleMinutes":30}'::jsonb)
 ON CONFLICT (key) DO NOTHING;
 
-INSERT INTO schema_meta (key, value) VALUES ('schema_version', '3')
+INSERT INTO schema_meta (key, value) VALUES ('schema_version', '8')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;

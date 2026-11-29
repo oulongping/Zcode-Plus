@@ -173,7 +173,8 @@ export function translateAnthropicMessageToOpenAi(payload, requestModel) {
         arguments: JSON.stringify(block.input ?? {}),
       },
     }));
-  const inputTokens = numberOrNull(payload?.usage?.input_tokens) ?? 0;
+  const inputUsage = readAnthropicUsageTokens(payload?.usage);
+  const inputTokens = inputUsage?.inputTokens ?? 0;
   const outputTokens = numberOrNull(payload?.usage?.output_tokens) ?? 0;
   return {
     id: String(payload?.id ?? `chatcmpl-${Date.now()}`),
@@ -195,7 +196,28 @@ export function translateAnthropicMessageToOpenAi(payload, requestModel) {
       prompt_tokens: inputTokens,
       completion_tokens: outputTokens,
       total_tokens: inputTokens + outputTokens,
+      ...(inputUsage?.cachedInputTokens
+        ? { prompt_tokens_details: { cached_tokens: inputUsage.cachedInputTokens } }
+        : {}),
     },
+  };
+}
+
+/**
+ * Anthropic 的 `input_tokens` 不含缓存读写 token：
+ * 总量 = input_tokens + cache_creation_input_tokens + cache_read_input_tokens。
+ * 返回的 cachedInputTokens 仅表示缓存命中（cache_read），供积分计价扣除。
+ */
+export function readAnthropicUsageTokens(usage) {
+  const input = numberOrNull(usage?.input_tokens);
+  const cacheCreation = numberOrNull(usage?.cache_creation_input_tokens);
+  const cacheRead = numberOrNull(usage?.cache_read_input_tokens);
+  if (input == null && cacheCreation == null && cacheRead == null) {
+    return null;
+  }
+  return {
+    inputTokens: (input ?? 0) + (cacheCreation ?? 0) + (cacheRead ?? 0),
+    cachedInputTokens: cacheRead ?? 0,
   };
 }
 
@@ -227,6 +249,7 @@ export function createAnthropicStreamTranslation(requestModel, includeUsage) {
     toolIndex: 0,
     toolCalls: 0,
     inputTokens: null,
+    cachedInputTokens: null,
     outputTokens: null,
     outputChars: 0,
   };
@@ -243,7 +266,11 @@ export function translateAnthropicStreamEvent(payload, state) {
   });
   if (payload?.type === "message_start") {
     state.id = String(payload.message?.id ?? state.id);
-    state.inputTokens = numberOrNull(payload.message?.usage?.input_tokens) ?? state.inputTokens;
+    const inputUsage = readAnthropicUsageTokens(payload.message?.usage);
+    if (inputUsage) {
+      state.inputTokens = inputUsage.inputTokens;
+      state.cachedInputTokens = inputUsage.cachedInputTokens;
+    }
     state.outputTokens = numberOrNull(payload.message?.usage?.output_tokens) ?? state.outputTokens;
     if (!state.started) {
       state.started = true;
@@ -317,6 +344,9 @@ export function translateAnthropicStreamEvent(payload, state) {
           prompt_tokens: state.inputTokens ?? 0,
           completion_tokens: state.outputTokens ?? 0,
           total_tokens: (state.inputTokens ?? 0) + (state.outputTokens ?? 0),
+          ...(state.cachedInputTokens
+            ? { prompt_tokens_details: { cached_tokens: state.cachedInputTokens } }
+            : {}),
         },
       });
     }

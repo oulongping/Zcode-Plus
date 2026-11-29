@@ -12,7 +12,12 @@ import {
   formatHostForOrigin,
   listen,
 } from "./certificate.mjs";
-import { createPostgresAccountStore, describeDatabaseUrl, resolveDatabaseUrl } from "./db.mjs";
+import {
+  createPostgresAccountStore,
+  describeDatabaseUrl,
+  loadLocalAccountEnvFiles,
+  resolveDatabaseUrl,
+} from "./db.mjs";
 import { authenticate } from "./auth.mjs";
 import { AccountAlreadyExistsError } from "./errors.mjs";
 export { buildLocalAccountEnv } from "./env.mjs";
@@ -40,16 +45,23 @@ import {
   renderSuccessPage,
 } from "./pages.mjs";
 import { resolveDisplayName, validatePassword, validateUsername } from "./passwords.mjs";
-import {
-  TOKEN_TTL_SECONDS,
-  createLocalAccountToken,
-  issueLocalAccountTokens,
-  readLocalAccountToken,
-} from "./tokens.mjs";
+import { TOKEN_TTL_SECONDS, createLocalAccountToken, readLocalAccountToken } from "./tokens.mjs";
 import { createAdminHandler, DEFAULT_ADMIN_PORT, DEFAULT_ADMIN_PROTOCOL } from "./admin-server.mjs";
 export { DEFAULT_ADMIN_PORT, DEFAULT_ADMIN_PROTOCOL } from "./admin-server.mjs";
 import { createLocalAccountAdminRuntime } from "./admin-runtime.mjs";
-import { CLIENT_API_PATHS, handleClientApiRequest } from "./client-api.mjs";
+import {
+  CLIENT_API_PATHS,
+  PUBLIC_CLIENT_API_PATHS,
+  handleClientApiRequest,
+} from "./client-api.mjs";
+import { resolvePublicOrigin } from "./deployment-links.mjs";
+import { buildLoginHref, buildRegistrationHref, resolveFlow } from "./flow-links.mjs";
+import { sendTokenResponse } from "./oauth-token-response.mjs";
+import {
+  createPublicResourceContext,
+  createPublicResourceStores,
+  handlePublicResourceRequest,
+} from "./public-resources.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const DEFAULT_API_PORT = 4780;
@@ -74,32 +86,6 @@ const ONE_TIME_CODE_TTL_MS = 5 * 60 * 1000;
 
 function readTrimmed(value) {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function resolveFlow(context, { flowId, state }) {
-  const flow = flowId ? context.flowStore.getById(flowId) : null;
-  if (flow) {
-    return state && flow.state !== state ? null : flow;
-  }
-  return state ? context.flowStore.getByState(state) : null;
-}
-
-function buildRegistrationHref({ flow, state, redirectUri, redirect }) {
-  const params = new URLSearchParams();
-  if (flow) params.set("flow", flow.id);
-  if (state) params.set("state", state);
-  if (redirectUri) params.set("redirect_uri", redirectUri);
-  if (redirect) params.set("redirect", redirect);
-  return `/register${params.size > 0 ? `?${params.toString()}` : ""}`;
-}
-
-function buildLoginHref({ flow, state, redirectUri, redirect }) {
-  const params = new URLSearchParams();
-  if (flow) params.set("flow", flow.id);
-  if (state) params.set("state", state);
-  if (redirectUri) params.set("redirect_uri", redirectUri);
-  if (redirect) params.set("redirect", redirect);
-  return `/authorize${params.size > 0 ? `?${params.toString()}` : ""}`;
 }
 
 function renderLoginError(response, context, flow, input, error) {
@@ -145,29 +131,6 @@ function completeFlowAndRedirect(response, context, flow, account, input) {
     return;
   }
   sendHtml(response, 200, renderSuccessPage(`本地账号服务已登录：${account.displayName}`));
-}
-
-function sendTokenResponse(response, context, account) {
-  const tokens = issueLocalAccountTokens(account, context.now());
-  sendJson(response, 200, {
-    code: 0,
-    msg: "",
-    data: {
-      token: tokens.zcodeJwtToken,
-      zai: { access_token: tokens.zaiAccessToken },
-      bigmodel: {
-        customer_id: tokens.bigmodelCustomerId,
-        access_token: tokens.bigmodelAccessToken,
-      },
-      user: {
-        user_id: account.userId,
-        name: account.displayName,
-        email: account.email || `${account.username}@local.invalid`,
-        avatar: "",
-      },
-      expires_in: TOKEN_TTL_SECONDS,
-    },
-  });
 }
 
 async function handleInit(request, response, context) {
@@ -458,7 +421,10 @@ async function handleApiRequest(request, response, context) {
     await context.gatewayHandler({ request, response, url });
     return;
   }
-  if (CLIENT_API_PATHS.has(pathname) && context.adminStore) {
+  if (
+    CLIENT_API_PATHS.has(pathname) &&
+    (context.adminStore || PUBLIC_CLIENT_API_PATHS.has(pathname))
+  ) {
     const handled = await handleClientApiRequest({ request, response, url, context });
     if (handled) {
       return;
@@ -578,6 +544,9 @@ async function handleApiRequest(request, response, context) {
     redirectToWebDevOrigin(url, response, context);
     return;
   }
+  if (await handlePublicResourceRequest({ request, response, url, context, method })) {
+    return;
+  }
   if (pathname === "/" && method === "GET") {
     sendHtml(
       response,
@@ -668,7 +637,26 @@ export async function startLocalAccountService(options = {}) {
     );
   }
 
-  const adminRuntime = createLocalAccountAdminRuntime({ accountStore, options, certDir, now });
+  // 与数据库连接串一致：显式 env 优先；本地开发再读取仓库根 dotenv。
+  const env = options.env ?? {
+    ...loadLocalAccountEnvFiles({ repoRoot: REPO_ROOT }),
+    ...process.env,
+  };
+  const { feedbackStore, pluginMarketplace, objectStorage, preinstalledToolsDir } =
+    createPublicResourceStores({
+      accountStore,
+      env,
+      now,
+    });
+  const adminRuntime = createLocalAccountAdminRuntime({
+    accountStore,
+    options,
+    certDir,
+    now,
+    feedbackStore,
+    pluginMarketplace,
+    objectStorage,
+  });
   const {
     enabled: adminEnabled,
     adminStores,
@@ -690,12 +678,22 @@ export async function startLocalAccountService(options = {}) {
     now,
     accountStore,
     adminStore: adminStores?.adminStore ?? null,
+    // 客户端 /api/v1/client/configs 通过它读取管理端覆盖配置（c端接口与 admin listener 共用同一服务实例）。
+    adminService: adminService ?? null,
     modelConfigStore: adminStores?.modelConfigStore ?? null,
     usageStore: adminStores?.usageStore ?? null,
     quotaStore: quotaStore ?? null,
     clientStore,
     secretCipher,
     gatewayHandler,
+    env,
+    ...createPublicResourceContext({
+      feedbackStore,
+      pluginMarketplace,
+      objectStorage,
+      preinstalledToolsDir,
+      now,
+    }),
     flowStore: createLocalAccountFlowStore({ now }),
     oneTimeCodes: createOneTimeCodeStore({ ttlMs: ONE_TIME_CODE_TTL_MS, now }),
     loginLimiter: createAttemptLimiter({
@@ -748,6 +746,9 @@ export async function startLocalAccountService(options = {}) {
     const adminHandler = createAdminHandler({
       adminAuth,
       adminService,
+      objectStorage,
+      env,
+      publicOrigin: () => context.publicOrigin,
       secureCookies: adminProtocol === "https",
     });
     adminServer =
@@ -785,6 +786,7 @@ export async function startLocalAccountService(options = {}) {
   if (adminServer) {
     context.adminOrigin = `${adminProtocol}://${formatHostForOrigin(adminHost)}:${adminServer.address().port}`;
   }
+  context.publicOrigin = resolvePublicOrigin({ apiOrigin: context.apiOrigin, env });
 
   let retentionTimer = null;
   if (adminService) {
@@ -803,9 +805,11 @@ export async function startLocalAccountService(options = {}) {
 
   return {
     apiOrigin: context.apiOrigin,
+    publicOrigin: context.publicOrigin,
     authorizeOrigin: context.authorizeOrigin,
     adminOrigin: context.adminOrigin || undefined,
     accountStore,
+    feedbackStore: context.feedbackStore,
     adminStore: adminStores?.adminStore,
     modelConfigStore: adminStores?.modelConfigStore,
     usageStore: adminStores?.usageStore,

@@ -1,5 +1,6 @@
 /** 管理端 HTML 表单提交路由。 */
 import { hasPermission } from "./admin-store.mjs";
+import { CLIENT_UPDATE_PLATFORM_SUFFIXES } from "./client-update-config.mjs";
 import { parseAssignmentTarget, readAdminForm, redirectWith } from "./admin-http-utils.mjs";
 import { sendErrorPage } from "./admin-page-routes.mjs";
 
@@ -575,6 +576,196 @@ export async function handleAdminAction(request, response, url, auth, context) {
       }
     } catch (error) {
       redirectWith(response, "/admin/clients", { error: errorMessage(error) });
+    }
+    return;
+  }
+
+  if (section === "feedback" && segments.length === 4 && segments[3] === "status") {
+    if (!allow("feedback.manage")) return;
+    const target = `/admin/feedback/${encodeURIComponent(segments[2] ?? "")}`;
+    try {
+      await service.updateFeedbackStatus(segments[2], form.get("status"), actor, ip);
+      redirectWith(response, target, { ok: "反馈状态已更新" });
+    } catch (error) {
+      redirectWith(response, target, { error: errorMessage(error) });
+    }
+    return;
+  }
+
+  if (section === "plugin-marketplace") {
+    if (segments[2] === "manifest") {
+      if (!allow("plugin_marketplace.manage")) return;
+      try {
+        await service.savePluginMarketplaceManifest(form.get("manifest_json"), actor, ip);
+        redirectWith(response, "/admin/plugin-marketplace", { ok: "市场目录已保存" });
+      } catch (error) {
+        redirectWith(response, "/admin/plugin-marketplace", { error: errorMessage(error) });
+      }
+      return;
+    }
+    if (segments[2] === "plugin-save") {
+      if (!allow("plugin_marketplace.manage")) return;
+      try {
+        await service.upsertPluginMarketplaceEntry(
+          {
+            name: form.get("name"),
+            version: form.get("version"),
+            displayName: form.get("display_name"),
+            category: form.get("category"),
+            description: form.get("description"),
+            author: form.get("author"),
+            homepage: form.get("homepage"),
+            icon: form.get("icon"),
+            sourceUrl: form.get("source_url"),
+            sha256: form.get("sha256"),
+            examplePrompts: form.get("example_prompts"),
+          },
+          actor,
+          ip,
+        );
+        redirectWith(response, "/admin/plugin-marketplace", {
+          ok: "插件条目已保存到草稿",
+        });
+      } catch (error) {
+        redirectWith(response, "/admin/plugin-marketplace", { error: errorMessage(error) });
+      }
+      return;
+    }
+    if (segments[2] === "plugin-delete") {
+      if (!allow("plugin_marketplace.manage")) return;
+      try {
+        await service.deletePluginMarketplaceEntry(form.get("name"), actor, ip);
+        redirectWith(response, "/admin/plugin-marketplace", {
+          ok: "插件已从草稿目录移除",
+        });
+      } catch (error) {
+        redirectWith(response, "/admin/plugin-marketplace", { error: errorMessage(error) });
+      }
+      return;
+    }
+    if (segments[2] === "publish") {
+      if (!allow("plugin_marketplace.manage")) return;
+      try {
+        const overview = await service.publishPluginMarketplaceDraft(actor, ip);
+        redirectWith(response, "/admin/plugin-marketplace", {
+          ok: `已发布目录 r${overview.revision}`,
+        });
+      } catch (error) {
+        redirectWith(response, "/admin/plugin-marketplace", { error: errorMessage(error) });
+      }
+      return;
+    }
+    if (segments[2] === "discard") {
+      if (!allow("plugin_marketplace.manage")) return;
+      try {
+        await service.discardPluginMarketplaceDraft(actor, ip);
+        redirectWith(response, "/admin/plugin-marketplace", { ok: "草稿已丢弃" });
+      } catch (error) {
+        redirectWith(response, "/admin/plugin-marketplace", { error: errorMessage(error) });
+      }
+      return;
+    }
+    if (segments[2] === "asset-delete") {
+      if (!allow("plugin_marketplace.manage")) return;
+      try {
+        await service.deletePluginMarketplaceAsset(form.get("path"), actor, ip);
+        redirectWith(response, "/admin/plugin-marketplace", { ok: "资源已删除" });
+      } catch (error) {
+        redirectWith(response, "/admin/plugin-marketplace", { error: errorMessage(error) });
+      }
+      return;
+    }
+    if (segments[2] === "package-delete") {
+      if (!allow("plugin_marketplace.manage")) return;
+      try {
+        await service.deletePluginPackage(form.get("id"), actor, ip);
+        redirectWith(response, "/admin/plugin-marketplace", { ok: "插件包已删除" });
+      } catch (error) {
+        redirectWith(response, "/admin/plugin-marketplace", { error: errorMessage(error) });
+      }
+      return;
+    }
+  }
+
+  if (section === "client-packages" && segments[2] === "config") {
+    if (!allow("client_packages.manage")) return;
+    try {
+      await service.setClientUpdateConfig(
+        {
+          latestVersion: form.get("latestVersion"),
+          packageKey: form.get("packageKey"),
+          downloadUrl: form.get("downloadUrl"),
+          platformPackageKeys: Object.fromEntries(
+            CLIENT_UPDATE_PLATFORM_SUFFIXES.map((suffix) => [
+              suffix,
+              form.get(`packageKey_${suffix}`),
+            ]),
+          ),
+          platformDownloadUrls: Object.fromEntries(
+            CLIENT_UPDATE_PLATFORM_SUFFIXES.map((suffix) => [
+              suffix,
+              form.get(`downloadUrl_${suffix}`),
+            ]),
+          ),
+          releaseName: form.get("releaseName"),
+          releaseNotes: form.get("releaseNotes"),
+          releaseDate: form.get("releaseDate"),
+          autoUpdatePackageKeys: Object.fromEntries(
+            CLIENT_UPDATE_PLATFORM_SUFFIXES.map((suffix) => [
+              suffix,
+              form.get(`autoUpdatePackageKey_${suffix}`),
+            ]),
+          ),
+        },
+        actor,
+        ip,
+      );
+      redirectWith(response, "/admin/client-packages", { ok: "客户端更新配置已保存" });
+    } catch (error) {
+      redirectWith(response, "/admin/client-packages", { error: errorMessage(error) });
+    }
+    return;
+  }
+
+  if (section === "client-packages" && segments[2] === "package-delete") {
+    if (!allow("client_packages.manage")) return;
+    try {
+      await service.deleteClientPackage(form.get("objectKey"), actor, ip);
+      redirectWith(response, "/admin/client-packages", { ok: "安装包已删除" });
+    } catch (error) {
+      redirectWith(response, "/admin/client-packages", { error: errorMessage(error) });
+    }
+    return;
+  }
+
+  if (section === "settings" && segments[2] === "links") {
+    if (!allow("gateway.manage")) return;
+    try {
+      await service.setDeploymentLinks(
+        {
+          docsUrl: form.get("docsUrl"),
+          communityUrl: form.get("communityUrl"),
+          feedbackUrl: form.get("feedbackUrl"),
+          termsUrl: form.get("termsUrl"),
+          privacyUrl: form.get("privacyUrl"),
+        },
+        actor,
+        ip,
+      );
+      redirectWith(response, "/admin/settings", { ok: "部署链接已保存" });
+    } catch (error) {
+      redirectWith(response, "/admin/settings", { error: errorMessage(error) });
+    }
+    return;
+  }
+
+  if (section === "settings" && segments[2] === "notifications") {
+    if (!allow("gateway.manage")) return;
+    try {
+      await service.setFeedbackNotification({ webhookUrl: form.get("webhook_url") }, actor, ip);
+      redirectWith(response, "/admin/settings", { ok: "反馈通知已保存" });
+    } catch (error) {
+      redirectWith(response, "/admin/settings", { error: errorMessage(error) });
     }
     return;
   }

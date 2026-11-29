@@ -49,7 +49,7 @@ export function readRawAuthorization(request) {
   return raw.trim().replace(/^Bearer\s+/iu, "");
 }
 
-export async function readBody(request, options = {}) {
+export async function readRawBody(request, options = {}) {
   const maxBytes = options.maxBytes ?? MAX_BODY_BYTES;
   let size = 0;
   const chunks = [];
@@ -60,7 +60,11 @@ export async function readBody(request, options = {}) {
     }
     chunks.push(chunk);
   }
-  return Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks);
+}
+
+export async function readBody(request, options = {}) {
+  return (await readRawBody(request, options)).toString("utf8");
 }
 
 export async function readJsonBody(request, options = {}) {

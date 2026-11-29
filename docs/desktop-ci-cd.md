@@ -258,7 +258,7 @@ rpm Requires 在 electron-builder 默认集（gtk3、nss、libnotify、libXScrnS
 - `APPLE_SIGNING_IDENTITY` 或 `CSC_NAME`：macOS 签名身份
 - `APPLE_DEVELOPER_ID_APPLICATION_P12_BASE64` / `APPLE_DEVELOPER_ID_APPLICATION_P12_PASSWORD`：macOS Developer ID Application p12。配置后 macOS build job 会为当前 job 创建一次性 keychain 并导入 p12，runtime 预签名和 electron-builder 最终签名都显式使用该 keychain，避免多个 job 共享 runner login keychain 时触发 `errSecInternalComponent`
 - `CSC_LINK` / `CSC_KEY_PASSWORD`：Windows 证书环境变量，由 `electron-builder` 直接消费
-- `ZCODE_FEISHU_NOTIFY_TOKEN`：必配，构建产物 Card 2.0 通知经 zcode-internal 通用飞书通知服务发送所需的服务令牌，需与服务端配置同值；可选 `ZCODE_FEISHU_NOTIFY_BASE_URL` 覆盖服务地址（默认 `http://intranet.example.invalid:3011`）
+- `ZCODE_FEISHU_NOTIFY_TOKEN`：必配，构建产物 Card 2.0 通知经 zcode-plus 通用飞书通知服务发送所需的服务令牌，需与服务端配置同值；可选 `ZCODE_FEISHU_NOTIFY_BASE_URL` 覆盖服务地址（默认 `http://intranet.example.invalid:3011`）
 - `FEISHU_RECEIVE_ID` / `FEISHU_RECEIVE_ID_TYPE`：构建产物通知的接收方，作为显式收件人传给通知服务；未配置时回落到服务端配置的场景默认收件人
 - `ZARA_RELEASE_NOTIFY_*`：发版成功通知的 Zara/飞书发送配置，仅在正式 tag 发布并通过 `release:approve` 放行后的 `release:notify:feishu` 中使用；CI 默认配置接收群和远端发送目录
 - `FEISHU_RELEASE_APP_ID` / `FEISHU_RELEASE_APP_SECRET`：发版通知专用飞书应用「ZCode 发版通知」的凭据，建议配成 GitLab masked CI 变量；未配置时读取 runner 本机发版服务目录中的 `.env`（同名两个 key，可用 `FEISHU_RELEASE_ENV_FILE` 覆盖路径）；两处都没有才回退旧的 Zara 发送链路并打印 warning

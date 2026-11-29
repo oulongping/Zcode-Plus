@@ -169,6 +169,8 @@ postgresTest("admin backend manages users, config pushes, gateway and usage", as
       "/admin/model-configs",
       "/admin/usage",
       "/admin/clients",
+      "/admin/feedback",
+      "/admin/plugin-marketplace",
       "/admin/audit",
       "/admin/settings",
     ];
@@ -214,6 +216,23 @@ postgresTest("admin backend manages users, config pushes, gateway and usage", as
     const me = await adminFetch("/admin/api/me");
     assert.equal(me.status, 200);
     assert.ok(me.body.data.permissions.includes("user.create"));
+
+    // 回归：管理端保存的更新配置必须被客户端 /api/v1/client/configs 立即读取。
+    const savedClientUpdate = await adminFetch("/admin/api/client-packages/config", "PUT", {
+      latestVersion: "4.0.1",
+      packageKey: "",
+      downloadUrl: "https://releases.example/ZCode-4.0.1.dmg",
+      platformPackageKeys: {},
+      platformDownloadUrls: {},
+    });
+    assert.equal(savedClientUpdate.status, 200);
+    const clientConfigs = await fetch(
+      `${service.apiOrigin}/api/v1/client/configs?app_version=4.0.0&platform=darwin-arm64`,
+    ).then((response) => response.json());
+    assert.deepEqual(clientConfigs.data.configs.clientUpdate, {
+      latestVersion: "4.0.1",
+      downloadUrl: "https://releases.example/ZCode-4.0.1.dmg",
+    });
 
     // 新建配置表单可同时保存上游 Key，Key 只以密文与摘要形式落库。
     const formResponse = await fetch(`${service.adminOrigin}/admin/model-configs`, {
@@ -839,6 +858,9 @@ postgresTest("admin backend manages users, config pushes, gateway and usage", as
       .catch(() => undefined);
     await pool
       .query("DELETE FROM accounts WHERE username = ANY($1::text[])", [[adminUsername, userName]])
+      .catch(() => undefined);
+    await pool
+      .query("DELETE FROM admin_settings WHERE key = 'client_update'")
       .catch(() => undefined);
     await pool.end();
     rmSync(certDir, { recursive: true, force: true });

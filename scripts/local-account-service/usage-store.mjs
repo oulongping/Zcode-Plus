@@ -54,17 +54,38 @@ function normalizeEvent(event) {
   };
 }
 
-function buildFilters({ from, to, accountId, providerId, modelId, source }, alias = "") {
+function normalizeTimeZone(value) {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (!text) {
+    return "UTC";
+  }
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: text });
+    return text;
+  } catch {
+    return "UTC";
+  }
+}
+
+function buildFilters(filters = {}, alias = "") {
+  const { from, to, accountId, providerId, modelId, source } = filters;
   const clauses = [];
   const values = [];
+  let timeZoneParam = null;
+  if (from || to || filters.requireTimeZone) {
+    values.push(normalizeTimeZone(filters.timeZone));
+    timeZoneParam = `$${values.length}`;
+  }
   if (from) {
     values.push(from);
-    clauses.push(`(${alias}reported_at AT TIME ZONE 'UTC') >= $${values.length}::date`);
+    clauses.push(
+      `(${alias}reported_at AT TIME ZONE ${timeZoneParam}::text) >= $${values.length}::date`,
+    );
   }
   if (to) {
     values.push(to);
     clauses.push(
-      `(${alias}reported_at AT TIME ZONE 'UTC') < ($${values.length}::date + interval '1 day')`,
+      `(${alias}reported_at AT TIME ZONE ${timeZoneParam}::text) < ($${values.length}::date + interval '1 day')`,
     );
   }
   if (accountId) {
@@ -83,7 +104,11 @@ function buildFilters({ from, to, accountId, providerId, modelId, source }, alia
     values.push(source);
     clauses.push(`${alias}source = $${values.length}`);
   }
-  return { where: clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "", values };
+  return {
+    where: clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "",
+    values,
+    timeZoneParam,
+  };
 }
 
 export function createPostgresUsageStore({ pool }) {
@@ -242,9 +267,9 @@ export function createPostgresUsageStore({ pool }) {
       };
     },
     async daily(filters = {}) {
-      const { where, values } = buildFilters(filters);
+      const { where, values, timeZoneParam } = buildFilters({ ...filters, requireTimeZone: true });
       const result = await pool.query(
-        `SELECT to_char((reported_at AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS usage_date,
+        `SELECT to_char((reported_at AT TIME ZONE ${timeZoneParam}::text)::date, 'YYYY-MM-DD') AS usage_date,
                 COALESCE(sum(input_tokens), 0)::bigint AS input_tokens,
                 COALESCE(sum(output_tokens), 0)::bigint AS output_tokens,
                 COALESCE(sum(total_tokens), 0)::bigint AS total_tokens,
@@ -253,7 +278,7 @@ export function createPostgresUsageStore({ pool }) {
                   AS estimated_tokens,
                 count(*)::int AS requests
          FROM usage_events ${where}
-         GROUP BY (reported_at AT TIME ZONE 'UTC')::date
+         GROUP BY (reported_at AT TIME ZONE ${timeZoneParam}::text)::date
          ORDER BY usage_date ASC`,
         values,
       );

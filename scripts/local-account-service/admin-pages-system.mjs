@@ -21,6 +21,7 @@ import {
   toneForAction,
 } from "./admin-ui/components.mjs";
 import { renderAdminLayout } from "./admin-layout.mjs";
+import { formatDateInTimeZone, resolveAdminTimeZone, shiftDate } from "./admin-time.mjs";
 
 function layout(options, content) {
   return renderAdminLayout({ ...options, content });
@@ -332,11 +333,6 @@ function renderModelConfigDetailInner({
       </div>`;
 }
 
-function shiftUtcDate(date, days) {
-  const time = Date.parse(`${date}T00:00:00.000Z`);
-  return new Date(time + days * 86_400_000).toISOString().slice(0, 10);
-}
-
 function usageHref(filters, metric, overrides = {}) {
   const params = new URLSearchParams();
   const from = overrides.from ?? filters.from;
@@ -350,11 +346,12 @@ function usageHref(filters, metric, overrides = {}) {
 }
 
 function usageRangeSeg(filters, metric) {
-  const today = new Date().toISOString().slice(0, 10);
+  const timeZone = filters.timeZone || resolveAdminTimeZone();
+  const today = formatDateInTimeZone(new Date(), timeZone);
   const presets = [
     { key: "today", label: "今天", from: today, to: today },
-    { key: "7d", label: "7 天", from: shiftUtcDate(today, -6), to: today },
-    { key: "30d", label: "30 天", from: shiftUtcDate(today, -29), to: today },
+    { key: "7d", label: "7 天", from: shiftDate(today, -6), to: today },
+    { key: "30d", label: "30 天", from: shiftDate(today, -29), to: today },
   ];
   const active =
     presets.find((preset) => preset.from === filters.from && preset.to === filters.to)?.key ??
@@ -489,6 +486,7 @@ export function renderUsagePage({ csrfToken, adminName, query, navCounts, report
     roleUsageToday,
   } = report;
   const previous = previousSummary ?? {};
+  const timeZone = filters.timeZone || resolveAdminTimeZone();
   const series = buildDailyUsageSeries(daily, filters.from, filters.to);
   const metric = query?.get("metric") === "requests" ? "requests" : "tokens";
   const accountOptions = accounts
@@ -600,14 +598,14 @@ export function renderUsagePage({ csrfToken, adminName, query, navCounts, report
       description: "网关与客户端上报的用量、Top 用户和模型分布。",
       actions: `<a class="btn" href="/admin/usage/export?${exportQuery.toString()}">${icon("download", 14)}导出 CSV</a>`,
     })}
-    <div class="card filter-card">${usageRangeSeg(filters, metric)}<form method="get" action="/admin/usage" class="toolbar" style="flex:1"><input class="input" id="from" name="from" type="date" aria-label="开始日期" value="${escapeAttr(filters.from ?? "")}" style="width:132px"><span class="subtle">—</span><input class="input" id="to" name="to" type="date" aria-label="结束日期" value="${escapeAttr(filters.to ?? "")}" style="width:132px"><div class="select-wrap"><select class="select" name="account_id" aria-label="用户" style="width:130px"><option value="">全部用户</option>${accountOptions}</select>${icon("chevronDown", 13)}</div><div class="select-wrap"><select class="select" name="source" aria-label="来源" style="width:130px"><option value="">全部来源</option><option value="gateway"${filters.source === "gateway" ? " selected" : ""}>网关</option><option value="client"${filters.source === "client" ? " selected" : ""}>客户端上报</option></select>${icon("chevronDown", 13)}</div>${metric === "requests" ? '<input type="hidden" name="metric" value="requests">' : ""}<button class="btn primary" type="submit">筛选</button><span class="spacer"></span><span class="muted" style="font-size:11.5px">${escapeHtml(filters.from)} 至 ${escapeHtml(filters.to)} · UTC</span></form></div>
+    <div class="card filter-card">${usageRangeSeg(filters, metric)}<form method="get" action="/admin/usage" class="toolbar" style="flex:1"><input class="input" id="from" name="from" type="date" aria-label="开始日期" value="${escapeAttr(filters.from ?? "")}" style="width:132px"><span class="subtle">—</span><input class="input" id="to" name="to" type="date" aria-label="结束日期" value="${escapeAttr(filters.to ?? "")}" style="width:132px"><div class="select-wrap"><select class="select" name="account_id" aria-label="用户" style="width:130px"><option value="">全部用户</option>${accountOptions}</select>${icon("chevronDown", 13)}</div><div class="select-wrap"><select class="select" name="source" aria-label="来源" style="width:130px"><option value="">全部来源</option><option value="gateway"${filters.source === "gateway" ? " selected" : ""}>网关</option><option value="client"${filters.source === "client" ? " selected" : ""}>客户端上报</option></select>${icon("chevronDown", 13)}</div>${metric === "requests" ? '<input type="hidden" name="metric" value="requests">' : ""}<button class="btn primary" type="submit">筛选</button><span class="spacer"></span><span class="muted" style="font-size:11.5px">${escapeHtml(filters.from)} 至 ${escapeHtml(filters.to)} · ${escapeHtml(timeZone)}</span></form></div>
     <div class="stat-grid six">${cards}</div>
-    <section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">来源构成</h2><p class="card-desc">网关与客户端上报分开展示；筛选来源后上方卡片只统计所选来源</p></div>${badge("UTC")}</div><div class="card-body">${renderUsageSourceSplit(bySource)}</div></section>
+    <section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">来源构成</h2><p class="card-desc">网关与客户端上报分开展示；筛选来源后上方卡片只统计所选来源</p></div>${badge(timeZone)}</div><div class="card-body">${renderUsageSourceSplit(bySource)}</div></section>
     <div class="dash-grid"><section class="card"><div class="card-head"><div><h2 class="card-title">用量趋势</h2><p class="card-desc">${metric === "requests" ? "按日聚合，请求数" : "按日聚合，输入与输出 token"}</p></div><div class="seg"><a class="${metric === "tokens" ? "active" : ""}" href="${escapeAttr(usageHref(filters, "tokens"))}">Token</a><a class="${metric === "requests" ? "active" : ""}" href="${escapeAttr(usageHref(filters, "requests"))}">请求</a></div></div><div class="card-body">${renderUsageBars(series, metric)}${legend}</div></section>
       <section class="card"><div class="card-head"><div><h2 class="card-title">Top 模型</h2><p class="card-desc">按 token 排序</p></div></div><div class="card-body">${renderUsageTopList(models, { emptyTitle: "暂无模型用量", emptyDescription: "还没有模型产生用量。", mono: true, name: (row) => `${row.providerId}/${row.modelId}`, value: (row) => row.totalTokens })}</div></section></div>
     <div class="split-layout two-col"><section class="card"><div class="card-head"><div><h2 class="card-title">Top 用户</h2><p class="card-desc">按 token 排序</p></div></div><div class="card-body">${renderUsageTopList(users, { emptyTitle: "暂无用户用量", emptyDescription: "还没有用户产生用量。", name: (row) => row.displayName || row.username, value: (row) => row.totalTokens })}</div></section>
-      <section class="card"><div class="card-head"><div><h2 class="card-title">配额使用</h2><p class="card-desc">今日 token / 角色上限</p></div></div><div class="card-body">${renderQuotaUsage(roleUsageToday ?? [])}</div></section></div>
-    <section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">最近明细</h2><p class="card-desc">网关与客户端上报记录</p></div>${badge("UTC")}</div><div class="table-wrap"><table><thead><tr><th>时间</th><th>用户</th><th class="hide-sm">来源</th><th>模型</th><th>Token</th><th>状态</th><th class="hide-sm">延迟</th></tr></thead><tbody>${eventRows || `<tr><td colspan="7">${emptyState("暂无数据", "网关或客户端上报后会显示明细。")}</td></tr>`}</tbody></table></div>${pageFooter}</section>`,
+      <section class="card"><div class="card-head"><div><h2 class="card-title">配额使用</h2><p class="card-desc">今日 token / 角色上限（UTC 日界）</p></div></div><div class="card-body">${renderQuotaUsage(roleUsageToday ?? [])}</div></section></div>
+    <section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">最近明细</h2><p class="card-desc">网关与客户端上报记录</p></div>${badge(timeZone)}</div><div class="table-wrap"><table><thead><tr><th>时间</th><th>用户</th><th class="hide-sm">来源</th><th>模型</th><th>Token</th><th>状态</th><th class="hide-sm">延迟</th></tr></thead><tbody>${eventRows || `<tr><td colspan="7">${emptyState("暂无数据", "网关或客户端上报后会显示明细。")}</td></tr>`}</tbody></table></div>${pageFooter}</section>`,
   );
 }
 
@@ -648,14 +646,41 @@ export function renderSettingsPage({
   navCounts,
   retention,
   clientPresence = { activeMinutes: 5, idleMinutes: 30 },
+  deploymentLinks = {},
+  effectiveLinks = {},
+  feedbackNotification = {},
   canWrite = true,
 }) {
+  const linkLabels = [
+    ["docsUrl", "产品文档"],
+    ["communityUrl", "社区"],
+    ["feedbackUrl", "反馈表单"],
+    ["termsUrl", "使用条款"],
+    ["privacyUrl", "隐私说明"],
+  ];
+  const hasLinkOverrides = linkLabels.some(
+    ([name]) => String(deploymentLinks[name] ?? "").trim().length > 0,
+  );
+  const linkRows = linkLabels
+    .map(([name, label]) => {
+      const url = String(effectiveLinks[name] ?? "").trim() || "/";
+      return `<div class="setting-row"><div><div class="name">${label}</div><div class="desc mono">${escapeHtml(url)}</div></div><div class="control"><a class="btn sm" href="${escapeAttr(url)}" target="_blank" rel="noreferrer">打开</a></div></div>`;
+    })
+    .join("");
+  const linkFields = linkLabels
+    .map(([name, label]) => {
+      const effective = String(effectiveLinks[name] ?? "").trim() || "/";
+      return `<div class="field"><label for="link-${name}">${label}</label><input class="input" id="link-${name}" name="${name}" type="url" value="${escapeAttr(String(deploymentLinks[name] ?? ""))}" placeholder="${escapeAttr(effective)}"><span class="hint">留空使用当前生效地址：${escapeHtml(effective)}</span></div>`;
+    })
+    .join("");
   return layout(
     { title: "设置", active: "settings", adminName, csrfToken, query, navCounts },
     `${pageHead({ eyebrow: "系统 / 设置", title: "设置", description: "保留策略、客户端在线判定、网关与安全设置。" })}
     <div class="settings-grid">
       <section class="card"><div class="card-head"><div><h2 class="card-title">保留策略</h2><p class="card-desc">服务启动时以及每 24 小时清理过期数据。</p></div></div><div class="card-body">${canWrite ? `<form method="post" action="/admin/settings/retention"><div class="form-grid"><div class="field"><label for="retention-audit">审计保留天数</label><input class="input" id="retention-audit" name="audit" type="number" min="1" max="3650" value="${escapeAttr(String(retention.audit))}" required><span class="hint">范围 1–3650 天</span></div><div class="field"><label for="retention-usage">用量保留天数</label><input class="input" id="retention-usage" name="usage" type="number" min="1" max="3650" value="${escapeAttr(String(retention.usage))}" required><span class="hint">范围 1–3650 天</span></div></div><div class="form-actions"><span class="spacer"></span><button class="btn primary sm" type="submit">保存</button></div>${renderCsrfField(csrfToken)}</form>` : `<p class="muted">审计保留 ${retention.audit} 天，用量保留 ${retention.usage} 天。</p>`}</div></section>
       <section class="card"><div class="card-head"><div><h2 class="card-title">客户端在线判定</h2><p class="card-desc">「客户端」页按最近一次认证请求计算状态。</p></div></div><div class="card-body">${canWrite ? `<form method="post" action="/admin/settings/clients"><div class="form-grid"><div class="field"><label for="client-active-minutes">活跃窗口（分钟）</label><input class="input" id="client-active-minutes" name="active_minutes" type="number" min="1" max="1440" value="${escapeAttr(String(clientPresence.activeMinutes))}" required><span class="hint">窗口内有请求视为活跃，1–1440</span></div><div class="field"><label for="client-idle-minutes">空闲窗口（分钟）</label><input class="input" id="client-idle-minutes" name="idle_minutes" type="number" min="1" max="10080" value="${escapeAttr(String(clientPresence.idleMinutes))}" required><span class="hint">窗口内有请求视为空闲，需 ≥ 活跃窗口</span></div></div><div class="form-actions"><span class="spacer"></span><button class="btn primary sm" type="submit">保存</button></div>${renderCsrfField(csrfToken)}</form>` : `<p class="muted">活跃 ≤ ${clientPresence.activeMinutes} 分钟；超过活跃窗口为空闲，超过空闲窗口为离线。</p>`}</div></section>
+      <section class="card"><div class="card-head"><div><h2 class="card-title">部署链接</h2><p class="card-desc">默认使用账号服务内置页面，无需配置；仅在需要指向内部文档站或外部系统时覆盖。</p></div>${badge(hasLinkOverrides ? "已覆盖" : "内置页面", "info")}</div><div class="card-body">${linkRows}${canWrite ? `<details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:12px">高级：覆盖部署链接</summary><form method="post" action="/admin/settings/links" style="margin-top:10px"><div class="form-grid">${linkFields}</div><div class="form-actions"><span class="spacer"></span><button class="btn primary sm" type="submit">保存覆盖</button></div>${renderCsrfField(csrfToken)}</form></details>` : ""}</div></section>
+      <section class="card"><div class="card-head"><div><h2 class="card-title">反馈通知</h2><p class="card-desc">新反馈写入后异步推送；支持飞书/企业微信机器人或通用 JSON Webhook。</p></div>${badge(feedbackNotification.webhookUrl ? "已启用" : "未配置", feedbackNotification.webhookUrl ? "success" : "", Boolean(feedbackNotification.webhookUrl))}</div><div class="card-body">${canWrite ? `<form method="post" action="/admin/settings/notifications"><div class="field"><label for="feedback-webhook">Webhook URL</label><input class="input" id="feedback-webhook" name="webhook_url" type="url" value="${escapeAttr(String(feedbackNotification.webhookUrl ?? ""))}" placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..."><span class="hint">留空关闭通知；失败只记录日志，不影响反馈入库。</span></div><div class="form-actions"><span class="spacer"></span><button class="btn primary sm" type="submit">保存</button></div>${renderCsrfField(csrfToken)}</form>` : `<p class="muted">${escapeHtml(feedbackNotification.webhookUrl || "未配置通知")}</p>`}</div></section>
       <section class="card"><div class="card-head"><div><h2 class="card-title">网关</h2><p class="card-desc">客户端通过此地址调用已授权模型。</p></div>${badge("运行中", "success", true)}</div><div class="card-body"><div class="setting-row"><div><div class="name">Base URL</div><div class="desc mono">http://127.0.0.1:4780/gateway/v1</div></div><div class="control"><button class="btn sm" type="button" data-copy="http://127.0.0.1:4780/gateway/v1">${icon("copy", 12)}复制</button></div></div><div class="setting-row"><div><div class="name">Gateway token 有效期</div><div class="desc">客户端登录后短期换取，默认 15 分钟。</div></div><div class="control"><span class="mono">15 分钟</span></div></div><div class="setting-row"><div><div class="name">上游 Key 加密</div><div class="desc">AES-256-GCM，密钥保存在 .local-account。</div></div><div class="control">${badge("已启用", "success", true)}</div></div></div></section>
       <section class="card"><div class="card-head"><div><h2 class="card-title">安全</h2><p class="card-desc">管理端仅监听本机 / 局域网。</p></div></div><div class="card-body"><div class="setting-row"><div><div class="name">管理会话</div><div class="desc">滑动续期，闲置 8 小时后失效。</div></div><div class="control"><span class="mono">8 小时</span></div></div><div class="setting-row"><div><div class="name">CSRF 保护</div><div class="desc">所有写操作要求会话级 token。</div></div><div class="control">${badge("已启用", "success", true)}</div></div><div class="setting-row"><div><div class="name">HTTPS</div><div class="desc">自签名证书，仅用于本地管理端。</div></div><div class="control">${badge("自签名", "warning", true)}</div></div></div></section>
       <section class="card"><div class="card-head"><div><h2 class="card-title">外观</h2><p class="card-desc">仅影响当前浏览器的管理端显示。</p></div></div><div class="card-body"><div class="setting-row"><div><div class="name">主题</div><div class="desc">跟随系统或固定浅色 / 深色。</div></div><div class="control"><div class="seg">${[
@@ -670,7 +695,7 @@ export function renderSettingsPage({
         .join(
           "",
         )}</div></div></div><div class="setting-row"><div><div class="name">界面语言</div><div class="desc">当前仅提供简体中文。</div></div><div class="control"><span class="mono">zh-CN</span></div></div></div></section>
-      <section class="card"><div class="card-head"><div><h2 class="card-title">关于</h2><p class="card-desc">本地账号服务与管理控制台。</p></div></div><div class="card-body"><div class="kv-grid"><div class="kv"><div class="k">版本</div><div class="v">4.0.0</div></div><div class="kv"><div class="k">Schema</div><div class="v">v2</div></div><div class="kv"><div class="k">Client API</div><div class="v mono">127.0.0.1:4780</div></div><div class="kv"><div class="k">Admin</div><div class="v mono">127.0.0.1:4782</div></div></div><div class="form-note" style="margin-top:14px">${icon("globe", 13)}<span>后端契约见 docs/admin/local-account-admin-backend.md。</span></div></div></section>
+      <section class="card"><div class="card-head"><div><h2 class="card-title">关于</h2><p class="card-desc">本地账号服务与管理控制台。</p></div></div><div class="card-body"><div class="kv-grid"><div class="kv"><div class="k">版本</div><div class="v">4.0.0</div></div><div class="kv"><div class="k">Schema</div><div class="v">v6</div></div><div class="kv"><div class="k">Client API</div><div class="v mono">127.0.0.1:4780</div></div><div class="kv"><div class="k">Admin</div><div class="v mono">127.0.0.1:4782</div></div></div><div class="form-note" style="margin-top:14px">${icon("globe", 13)}<span>后端契约见 docs/admin/local-account-admin-backend.md。</span></div></div></section>
     </div>`,
   );
 }

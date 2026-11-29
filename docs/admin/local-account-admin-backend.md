@@ -56,7 +56,7 @@
 
 ## 4. 数据模型
 
-在现有 `accounts` / `schema_meta` 基础上扩展。所有表由保留的 `scripts/local-account-service/schema.sql` 幂等创建，`schema_version` 升为 `2`。
+在现有 `accounts` / `schema_meta` 基础上扩展。所有表由保留的 `scripts/local-account-service/schema.sql` 幂等创建，`schema_version` 当前为 `8`。
 
 ```sql
 ALTER TABLE accounts
@@ -228,6 +228,15 @@ CREATE TABLE IF NOT EXISTS admin_settings (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- electron-updater feed 的 sha512(base64)/size 缓存；上传或首次 feed 请求时写入。
+CREATE TABLE IF NOT EXISTS client_package_metadata (
+  object_key TEXT PRIMARY KEY,
+  size BIGINT NOT NULL,
+  sha512_base64 TEXT NOT NULL,
+  etag TEXT,
+  computed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 INSERT INTO admin_settings (key, value) VALUES
   ('retention_days', '{"audit":180,"usage":180}')
 ON CONFLICT (key) DO NOTHING;
@@ -249,26 +258,29 @@ ON CONFLICT (key) DO NOTHING;
 
 `permissions` 至少包含：
 
-| 权限                                                                | 说明                       |
-| ------------------------------------------------------------------- | -------------------------- |
-| `admin.dashboard.read`                                              | 查看管理首页               |
-| `user.read` / `user.create` / `user.update`                         | 用户查询、创建、编辑       |
-| `user.disable` / `user.reset_password`                              | 禁用/启用、重置密码        |
-| `user.role.assign`                                                  | 分配角色                   |
-| `organization.read` / `organization.write`                          | 组织查询、创建与成员管理   |
-| `session.revoke`                                                    | 强制下线                   |
-| `role.read` / `role.write`                                          | 角色查询、编辑             |
-| `model_config.read` / `model_config.write` / `model_config.publish` | 模型配置查询、编辑、发布   |
-| `model_config.assign`                                               | 推送到账号/角色/组织、撤销 |
-| `model_secret.write`                                                | 写入/轮换上游模型 Key      |
-| `gateway.manage`                                                    | 管理网关限流和配额策略     |
-| `usage.read_self` / `usage.read_all`                                | 查看本人/全部用量          |
-| `audit.read`                                                        | 查看审计                   |
+| 权限                                                                | 说明                         |
+| ------------------------------------------------------------------- | ---------------------------- |
+| `admin.dashboard.read`                                              | 查看管理首页                 |
+| `user.read` / `user.create` / `user.update`                         | 用户查询、创建、编辑         |
+| `user.disable` / `user.reset_password`                              | 禁用/启用、重置密码          |
+| `user.role.assign`                                                  | 分配角色                     |
+| `organization.read` / `organization.write`                          | 组织查询、创建与成员管理     |
+| `session.revoke`                                                    | 强制下线                     |
+| `role.read` / `role.write`                                          | 角色查询、编辑               |
+| `model_config.read` / `model_config.write` / `model_config.publish` | 模型配置查询、编辑、发布     |
+| `model_config.assign`                                               | 推送到账号/角色/组织、撤销   |
+| `model_secret.write`                                                | 写入/轮换上游模型 Key        |
+| `gateway.manage`                                                    | 管理网关限流和配额策略       |
+| `usage.read_self` / `usage.read_all`                                | 查看本人/全部用量            |
+| `audit.read`                                                        | 查看审计                     |
+| `client.read` / `client.manage`                                     | 查看客户端在线信息、禁用设备 |
+| `feedback.read` / `feedback.manage`                                 | 查看反馈、更新处理状态       |
+| `plugin_marketplace.read` / `plugin_marketplace.manage`             | 查看、维护内部插件市场       |
 
 系统角色：
 
 - `admin`：全部权限，包含 `model_secret.write` 和 `gateway.manage`。
-- `manager`：user.read/update/disable/reset、role.read、organization.read、model_config.read、usage.read_all、audit.read。
+- `manager`：user.read/update/disable/reset、role.read、organization.read、model_config.read、usage.read_all、audit.read、client.read、feedback.read/manage、plugin_marketplace.read。
 - `user`：usage.read_self、model_config.read。
 
 ## 5. 管理端认证
@@ -375,7 +387,7 @@ ON CONFLICT (key) DO NOTHING;
   - RPM：账号维度滑窗 + 主组织维度共享滑窗；
   - 日 token：账号与主组织当日 `usage_daily.total_tokens` 汇总；
   - 周期 token：账号与主组织在各自周期窗口内的 `usage_events.total_tokens` 汇总；
-  - 周期积分：同上窗口内 `usage_events.credits` 汇总。积分由网关按模型 `pricing`（每百万 input/output token 的积分单价）折算；客户端上报的直连用量不计积分。
+  - 周期积分：同上窗口内 `usage_events.credits` 汇总。积分由网关按模型 `pricing`（每百万 input/output token 的积分单价）折算；缓存命中的输入 token 不计积分（OpenAI `cached_tokens`、DeepSeek `prompt_cache_hit_tokens`、Anthropic `cache_read_input_tokens`），客户端上报的直连用量不计积分。
 - 有效限额：个人额度优先；个人未配置的项回退到角色额度（多角色取最宽松）；组织额度作为额外硬上限，与个人/角色取最严格值（`NULL` 不参与收紧）。个人无组织归属时不受组织约束。
 - 分配约束（管理端保存时强制）：
   - 个人每项额度不得高于所属主组织的对应额度；
@@ -442,56 +454,133 @@ ON CONFLICT (key) DO NOTHING;
 
 所有 `/admin/api/*` 除登录外都要求管理员会话和对应权限。
 
-| 方法                  | 路径                                                        | 说明                     |
-| --------------------- | ----------------------------------------------------------- | ------------------------ |
-| POST                  | `/admin/api/auth/login` / `logout`                          | 管理员登录、退出         |
-| GET                   | `/admin/api/me`                                             | 当前管理员、角色、权限   |
-| GET/POST              | `/admin/api/users`                                          | 用户列表/创建            |
-| PATCH                 | `/admin/api/users/:id`                                      | 编辑显示名、邮箱、角色   |
-| POST                  | `/admin/api/users/:id/reset-password`                       | 重置密码                 |
-| POST                  | `/admin/api/users/:id/disable` / `enable`                   | 禁用/启用                |
-| POST                  | `/admin/api/users/:id/revoke-sessions`                      | 强制下线                 |
-| GET/POST/PATCH/DELETE | `/admin/api/roles`                                          | 角色管理                 |
-| PUT                   | `/admin/api/roles/:id/permissions`                          | 角色权限                 |
-| GET/POST/PATCH/DELETE | `/admin/api/organizations`                                  | 组织管理                 |
-| PUT                   | `/admin/api/organizations/:id/members`                      | 组织成员                 |
-| GET/POST/PATCH        | `/admin/api/model-configs`                                  | 模型配置草稿             |
-| POST                  | `/admin/api/model-configs/:id/publish`                      | 发布                     |
-| POST                  | `/admin/api/model-configs/:id/archive`                      | 归档并撤销全部推送       |
-| POST                  | `/admin/api/model-configs/:id/rollback`                     | 回滚                     |
-| GET                   | `/admin/api/model-configs/:id/revisions`                    | 历史版本                 |
-| GET/POST              | `/admin/api/model-configs/:id/assignments`                  | 查询/新增推送目标        |
-| POST                  | `/admin/api/model-config-assignments/:id/revoke`            | 撤销单条推送             |
-| GET                   | `/admin/api/users/:id/effective-model-config`               | 预览用户当前生效配置     |
-| PUT                   | `/admin/api/model-configs/:id/secrets/:providerId`          | 写入/轮换上游模型 Key    |
-| PUT                   | `/admin/api/roles/:id/quotas`                               | 角色 RPM / 日 token 配额 |
-| GET/PUT               | `/admin/api/settings/retention`                             | 审计/用量保留天数        |
-| GET/PUT               | `/admin/api/settings/clients`                               | 客户端活跃/空闲窗口      |
-| GET                   | `/admin/api/clients`                                        | 客户端在线列表与统计     |
-| POST                  | `/admin/api/clients/:deviceId/block` / `unblock` / `remove` | 禁用/解禁/移除设备记录   |
-| POST                  | `/admin/api/users/:id/revoke-gateway-tokens`                | 撤销该用户网关 token     |
-| GET                   | `/admin/api/usage/summary` / `daily` / `users` / `models`   | 用量聚合                 |
-| GET                   | `/admin/api/usage/export`                                   | CSV                      |
-| GET                   | `/admin/api/audit`                                          | 审计                     |
+| 方法                  | 路径                                                        | 说明                                      |
+| --------------------- | ----------------------------------------------------------- | ----------------------------------------- |
+| POST                  | `/admin/api/auth/login` / `logout`                          | 管理员登录、退出                          |
+| GET                   | `/admin/api/me`                                             | 当前管理员、角色、权限                    |
+| GET/POST              | `/admin/api/users`                                          | 用户列表/创建                             |
+| PATCH                 | `/admin/api/users/:id`                                      | 编辑显示名、邮箱、角色                    |
+| POST                  | `/admin/api/users/:id/reset-password`                       | 重置密码                                  |
+| POST                  | `/admin/api/users/:id/disable` / `enable`                   | 禁用/启用                                 |
+| POST                  | `/admin/api/users/:id/revoke-sessions`                      | 强制下线                                  |
+| GET/POST/PATCH/DELETE | `/admin/api/roles`                                          | 角色管理                                  |
+| PUT                   | `/admin/api/roles/:id/permissions`                          | 角色权限                                  |
+| GET/POST/PATCH/DELETE | `/admin/api/organizations`                                  | 组织管理                                  |
+| PUT                   | `/admin/api/organizations/:id/members`                      | 组织成员                                  |
+| GET/POST/PATCH        | `/admin/api/model-configs`                                  | 模型配置草稿                              |
+| POST                  | `/admin/api/model-configs/:id/publish`                      | 发布                                      |
+| POST                  | `/admin/api/model-configs/:id/archive`                      | 归档并撤销全部推送                        |
+| POST                  | `/admin/api/model-configs/:id/rollback`                     | 回滚                                      |
+| GET                   | `/admin/api/model-configs/:id/revisions`                    | 历史版本                                  |
+| GET/POST              | `/admin/api/model-configs/:id/assignments`                  | 查询/新增推送目标                         |
+| POST                  | `/admin/api/model-config-assignments/:id/revoke`            | 撤销单条推送                              |
+| GET                   | `/admin/api/users/:id/effective-model-config`               | 预览用户当前生效配置                      |
+| PUT                   | `/admin/api/model-configs/:id/secrets/:providerId`          | 写入/轮换上游模型 Key                     |
+| PUT                   | `/admin/api/roles/:id/quotas`                               | 角色 RPM / 日 token 配额                  |
+| GET/PUT               | `/admin/api/settings/retention`                             | 审计/用量保留天数                         |
+| GET/PUT               | `/admin/api/settings/clients`                               | 客户端活跃/空闲窗口                       |
+| GET/PUT               | `/admin/api/settings/links`                                 | 部署链接（文档/社区/反馈/协议/隐私）      |
+| GET/PUT               | `/admin/api/settings/notifications`                         | 新反馈通知 Webhook                        |
+| GET                   | `/admin/api/feedback`                                       | 反馈列表、筛选与状态统计                  |
+| GET                   | `/admin/api/feedback/:id`                                   | 反馈详情                                  |
+| POST                  | `/admin/api/feedback/:id/status`                            | 更新反馈处理状态                          |
+| GET                   | `/admin/api/plugin-marketplace`                             | 内部市场概览、草稿、待发布变更与资源      |
+| PUT                   | `/admin/api/plugin-marketplace/manifest`                    | 直接保存 `marketplace.json`（兼容旧入口） |
+| PUT                   | `/admin/api/plugin-marketplace/draft`                       | 保存 `marketplace.draft.json`             |
+| POST                  | `/admin/api/plugin-marketplace/plugins`                     | 新增/更新草稿目录条目                     |
+| DELETE                | `/admin/api/plugin-marketplace/plugins/:name`               | 从草稿目录移除条目                        |
+| POST                  | `/admin/api/plugin-marketplace/publish`                     | 发布草稿并写入发布历史                    |
+| POST                  | `/admin/api/plugin-marketplace/discard`                     | 丢弃草稿                                  |
+| POST                  | `/admin/api/plugin-marketplace/import`                      | 校验并导入 zip，写入草稿条目              |
+| PUT/DELETE            | `/admin/api/plugin-marketplace/assets/*`                    | 上传/删除市场资源                         |
+| GET/PUT               | `/admin/api/plugin-marketplace/packages`                    | 插件包列表、上传到 MinIO                  |
+| POST                  | `/admin/api/plugin-marketplace/packages/:id/validate`       | 重新校验已上传插件包                      |
+| DELETE                | `/admin/api/plugin-marketplace/packages/:id`                | 删除插件包                                |
+| GET                   | `/admin/feedback/attachments/:id/download`                  | 下载反馈附件（鉴权）                      |
+| GET                   | `/admin/api/clients`                                        | 客户端在线列表与统计                      |
+| POST                  | `/admin/api/clients/:deviceId/block` / `unblock` / `remove` | 禁用/解禁/移除设备记录                    |
+| POST                  | `/admin/api/users/:id/revoke-gateway-tokens`                | 撤销该用户网关 token                      |
+| GET                   | `/admin/api/usage/summary` / `daily` / `users` / `models`   | 用量聚合                                  |
+| GET                   | `/admin/api/usage/export`                                   | CSV                                       |
+| GET                   | `/admin/api/audit`                                          | 审计                                      |
+| GET/PUT               | `/admin/api/client-packages`                                | 客户端安装包列表、上传（原始字节）        |
+| DELETE                | `/admin/api/client-packages/:objectKey`                     | 删除客户端安装包                          |
+| GET/PUT               | `/admin/api/client-packages/config`                         | 客户端更新配置（版本/对象键/URL）         |
 
 管理端 UI：
 
-- MVP：服务端渲染页面（登录、用户、角色、组织、模型配置、用量、审计）。
+- MVP：服务端渲染页面（登录、用户、角色、组织、客户端、模型配置、用量、反馈、插件市场、审计、设置）。
 - 模型配置页提供按账号/角色/组织的推送面板、生效状态、撤销按钮和“预览某用户生效配置”。
+- 反馈页支持按状态/类型/关键词筛选、查看详情和更新处理状态；详情正文按纯文本转义展示；
+  附件从 MinIO 流式下载。
+- 客户端打开反馈页前通过 `POST /api/v1/feedback/link-token` 换取 10 分钟有效的 link token；
+  反馈提交时校验 token 并把 `feedback_submissions.account_id` 关联到登录账号。匿名提交不关联账号。
+- 管理端更新状态后，若反馈已关联账号则写入 `feedback_status_events`；客户端轮询
+  `/api/v1/me/feedback-notifications` 只弹提示并保留未读，进入「我的反馈」后调用 `/read` 标记已读。
+- 客户端「我的反馈」通过 `GET /api/v1/me/feedback-submissions` 读取当前账号的反馈列表
+  （标题、类型、状态、更新时间、是否有未读状态事件），匿名反馈不可见。
+- 插件市场页支持编辑 `marketplace.json`、上传/删除图标与 `icon-sources.json`；需先配置
+  `LOCAL_ACCOUNT_PLUGIN_MARKETPLACE_DIR`，单个资源上限 2MB。
+- 插件市场目录使用 live/draft 双文件：客户端只读 `marketplace.json`，结构化编辑写入
+  `marketplace.draft.json`，发布时原子覆盖 live 并追加 `marketplace.history.json`（最多 50 条）。
+  市场 id 始终由服务端配置固定，目录文件中的 `name` 会被重写。
+- 插件包上传和导入使用 `plugin-package-validation.mjs` 读取真实 zip，按以下顺序校验：
+  - 包级：zip 可解析、未加密、仅 store/deflate、文件数不超过 2000、解压后不超过 250MB、清单不超过
+    1MB 且 CRC 正确；上传入口仍限制单包 50MB。
+  - 清单定位：按 `.zcode-plugin/plugin.json` → `.claude-plugin/plugin.json` →
+    `.codex-plugin/plugin.json` 的优先级选择；zip 只有一层顶层目录时自动去掉该目录（与客户端 zip
+    安装的去根逻辑一致），更深或存在多个顶层目录时拒绝；根目录与子目录同时存在多份清单时按优先级
+    使用并给出告警。
+  - 清单字段：`name` 必填并匹配 `^[a-z0-9][a-z0-9._-]{0,127}$`；`version` 可选，缺失或非字符串按
+    运行时默认 `0.0.0` 处理，存在但不是 semver 只告警；`userConfig` 必须符合运行时 strict schema
+    （`type` 限 `string`/`number`/`boolean`/`directory`/`file`，`default` 只能是字符串/数字/布尔，
+    未知键拒绝）；`dependencies` 不符合 `name` 或 `name@market` 时告警；`channels`/`lspServers`/
+    `outputStyles`/`settings` 仅登记不执行，给出告警。
+  - 组件：检查标准目录与清单声明路径下的 `skills/<名>/SKILL.md`、`commands/*.md`、`agents/*.md`、
+    `hooks/hooks.json`、`.mcp.json`。组件目录缺失、frontmatter 缺 `name`/`description`、命令文件名
+    不匹配 `^[a-z0-9][a-z0-9_:-]{0,63}$`、`userConfig.required` 无默认值等以 warning 呈现；已声明或
+    标准位置的 hooks/MCP JSON 无法解析、MCP 配置不是对象时以 error 阻断（与运行时诊断口径一致）。
+  - 校验失败返回 `422` 与结构化检查项，不写对象存储与草稿。导入成功后自动生成/更新草稿条目；
+    目录中已有同名插件时要求新版本严格更高，首次导入允许 `0.0.0`。
+- 插件包列表附带 `plugin-package-checks.json` 中的最近校验结果；管理端可重新校验已上传包。
+- 插件市场页支持上传 zip 插件包到 MinIO（上限 50MB，自动计算 sha256），列表展示公开 URL 与
+  删除入口；客户端通过 `/plugin-packages/*` 下载。
+- 客户端安装包页支持上传/删除安装包到 MinIO 的 `client-packages/` 前缀（单个文件上限 500MB），
+  列表展示对象键、大小、下载 URL；客户端通过 `/client-packages/*` 代理下载。
+- 「更新配置」可编辑最新版本、通用/平台安装包与下载地址，写入 `admin_settings.client_update`，
+  逐字段覆盖 `LOCAL_ACCOUNT_CLIENT_*` 环境变量；安装包只能从已上传列表下拉选择，保存时校验对象
+  存在。保存后下一次 `/api/v1/client/configs` 立即生效，无需重启。写操作需要
+  `client_packages.manage`，并记录 `client_update.config.update` 审计日志。
+- 同一表单的「自动更新」区块维护 `releaseName`/`releaseDate`/`releaseNotes`（Markdown，上限 64 KiB）
+  与各平台自动更新安装包（macOS `.zip`、Windows `.exe`、Linux `.AppImage`）；保存时提前计算
+  sha512(base64)/size 并写入 `client_package_metadata`。客户端通过
+  `GET /client-updates/<platform>-<arch>/latest*.yml` 读取生成的 feed；未配置版本或平台产物时返回
+  404，未配置对象存储时返回 503。详见 [私有化客户端自动更新](../desktop/private-auto-update.md)。
+- 设置页的“部署链接”写入 `admin_settings.deployment_links`，优先于环境变量下发给客户端；
+  留空时回退环境变量或内置 `/help/*`、`/feedback`。
+- 设置页的“反馈通知”写入 `admin_settings.feedback_notification`，支持飞书/企业微信机器人和
+  通用 JSON Webhook；发送失败只记日志，不影响反馈入库。
 - 后续：React/Vite 管理 SPA，复用现有 `packages/ui` 组件。
 - 页面需要空状态、错误状态、分页、筛选和二次确认（禁用、强制下线、发布、归档、撤销、回滚）。
 
 ## 9. 客户端 API 增补
 
-| 方法 | 路径                           | 说明                                          |
-| ---- | ------------------------------ | --------------------------------------------- |
-| GET  | `/api/v1/me`                   | 用户信息、角色、权限、组织、配置 revision     |
-| GET  | `/api/v1/client/config`        | 生效的模型配置（ETag，网关地址已替换）        |
-| POST | `/api/v1/gateway/token`        | 用 ZCode JWT 换 15 分钟 gateway token         |
-| POST | `/api/v1/usage/report`         | 非 managed provider 的用量批量上报（幂等）    |
-| POST | `/gateway/v1/chat/completions` | Chat Completions 代理（Bearer gateway token） |
-| POST | `/gateway/v1/responses`        | Responses API 代理（Bearer gateway token）    |
-| GET  | `/gateway/v1/models`           | 当前用户被允许的模型清单                      |
+| 方法 | 路径                                            | 说明                                                     |
+| ---- | ----------------------------------------------- | -------------------------------------------------------- |
+| GET  | `/api/v1/me`                                    | 用户信息、角色、权限、组织、配置 revision                |
+| GET  | `/api/v1/client/configs`                        | 部署链接、能力表、强制更新、手动更新与 Provider 配置 URL |
+| GET  | `/client-updates/<platform>-<arch>/latest*.yml` | electron-updater 自建 feed（自动更新启用时）             |
+| GET  | `/api/v1/client/scenes`                         | 客户端场景配置；未配置时返回空数组                       |
+| GET  | `/api/v1/client/config`                         | 生效的模型配置（ETag，网关地址已替换）                   |
+| POST | `/api/v1/feedback/link-token`                   | 反馈关联账号的短时效 link token（10 分钟）               |
+| GET  | `/api/v1/me/feedback-submissions`               | 当前账号的反馈列表与未读状态（最多 50 条）               |
+| GET  | `/api/v1/me/feedback-notifications`             | 当前账号未读反馈状态事件                                 |
+| POST | `/api/v1/me/feedback-notifications/read`        | 标记反馈通知已读                                         |
+| POST | `/api/v1/gateway/token`                         | 用 ZCode JWT 换 15 分钟 gateway token                    |
+| POST | `/api/v1/usage/report`                          | 非 managed provider 的用量批量上报（幂等）               |
+| POST | `/gateway/v1/chat/completions`                  | Chat Completions 代理（Bearer gateway token）            |
+| POST | `/gateway/v1/responses`                         | Responses API 代理（Bearer gateway token）               |
+| GET  | `/gateway/v1/models`                            | 当前用户被允许的模型清单                                 |
 
 鉴权使用现有 ZCode JWT；`/me`、`/client/config`、`/gateway/token` 校验 `token_version`。管理员禁用用户或强制下线时 `token_version += 1`，旧 token 在 profile / config / usage / gateway token 请求上返回 401；已签发的 gateway token 通过 `gateway_tokens.revoked_at` 立即失效。
 
@@ -571,7 +660,9 @@ ON CONFLICT (key) DO NOTHING;
 - 发布语义：`model_configs.config_json` 是工作副本；发布写入 `model_config_revisions` 并递增 revision。已发布配置再次编辑会变成草稿，客户端继续使用最近一次发布版本，直到重新发布。
 - 推送语义：同一目标同时只有一条生效分配；重新推送自动撤销旧分配。解析顺序 user > organization > role > global，同层按 `priority` 降序、创建时间降序；归档配置会撤销全部推送。
 - 网关：模型 ID 使用 `providerId/modelId`，也接受无歧义的纯 `modelId`（优先默认供应商）。未授权模型返回 403；无效/过期 gateway token 返回 401；RPM 或日 token 超限返回 429。流式结束从 SSE usage 读取计数，缺失时按字符数估算并标记 `estimated=true`。
-- 用量日期统一按 UTC 归类；管理端筛选基于 `reported_at`，页面展示 UTC 日期。
+- 管理端用量筛选与趋势按部署时区归类（`LOCAL_ACCOUNT_TIME_ZONE` > `TZ` > 系统时区），
+  查询基于 `reported_at`；页面显式标注当前时区。`usage_daily` 的日额度仍按 UTC 日界，
+  避免改变既有配额语义，配额卡单独标注「UTC 日界」。
 - 上游 Key 默认保存在 `.local-account/admin-secret.key`（0600），也可用 `LOCAL_ACCOUNT_ADMIN_SECRET_KEY`（32 字节 base64url/hex）提供；管理 API 只返回 `secret_hint`。运行时按 `providerId` 查找 Key；配置里的 `upstreamSecretRef` 仅保留在管理端文档中，不参与查找。
 - 保留策略：服务启动时以及每 24 小时按 `admin_settings.retention_days` 清理审计、用量、过期会话和 gateway token。
 - 测试：

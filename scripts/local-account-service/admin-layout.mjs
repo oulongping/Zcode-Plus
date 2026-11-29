@@ -30,6 +30,24 @@ const NAV_GROUPS = [
     ],
   },
   {
+    title: "运营",
+    items: [
+      { key: "feedback", href: "/admin/feedback", label: "反馈", icon: "message" },
+      {
+        key: "plugin-marketplace",
+        href: "/admin/plugin-marketplace",
+        label: "插件市场",
+        icon: "package",
+      },
+      {
+        key: "client-packages",
+        href: "/admin/client-packages",
+        label: "客户端安装包",
+        icon: "download",
+      },
+    ],
+  },
+  {
     title: "系统",
     items: [
       { key: "audit", href: "/admin/audit", label: "审计日志", icon: "audit" },
@@ -63,6 +81,7 @@ export function renderAdminLayout({
           roles: navCounts.roles,
           organizations: navCounts.organizations,
           "model-configs": navCounts.modelConfigs,
+          feedback: navCounts.feedback,
         }[key]
       : null;
   const nav = NAV_GROUPS.map(

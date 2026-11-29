@@ -9,8 +9,22 @@ import { createAdminAuth } from "./admin-auth.mjs";
 import { createSecretCipher } from "./secrets.mjs";
 import { createGatewayHandler } from "./gateway.mjs";
 import { createRpmLimiter } from "./quotas.mjs";
+import { createFeedbackStore } from "./feedback.mjs";
+import {
+  createMemoryPluginPackageStore,
+  createPostgresPluginPackageStore,
+} from "./plugin-package-store.mjs";
+import { resolvePluginMarketplaceSettings } from "./plugin-marketplace.mjs";
 
-export function createLocalAccountAdminRuntime({ accountStore, options = {}, certDir, now }) {
+export function createLocalAccountAdminRuntime({
+  accountStore,
+  options = {},
+  certDir,
+  now,
+  feedbackStore,
+  pluginMarketplace,
+  objectStorage,
+}) {
   const suppliedStores =
     options.adminStore && options.modelConfigStore && options.usageStore
       ? {
@@ -53,6 +67,14 @@ export function createLocalAccountAdminRuntime({ accountStore, options = {}, cer
   const secretCipher =
     options.secretCipher ??
     createSecretCipher({ keyDir: options.secretKeyDir ?? certDir, env: options.env });
+  const resolvedFeedbackStore = feedbackStore ?? createFeedbackStore({ accountStore, now });
+  const resolvedPluginMarketplace =
+    pluginMarketplace ?? resolvePluginMarketplaceSettings({ env: options.env ?? process.env });
+  const pluginPackageStore =
+    options.pluginPackageStore ??
+    (accountStore.pool
+      ? createPostgresPluginPackageStore({ pool: accountStore.pool })
+      : createMemoryPluginPackageStore());
   const adminService = createAdminService({
     accountStore,
     adminStore: adminStores.adminStore,
@@ -61,6 +83,10 @@ export function createLocalAccountAdminRuntime({ accountStore, options = {}, cer
     quotaStore,
     clientStore,
     secretCipher,
+    feedbackStore: resolvedFeedbackStore,
+    pluginMarketplace: resolvedPluginMarketplace,
+    objectStorage,
+    pluginPackageStore,
   });
   const adminAuth = createAdminAuth({
     adminStore: adminStores.adminStore,

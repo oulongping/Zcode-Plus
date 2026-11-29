@@ -25,7 +25,12 @@
     bindDialogOpeners();
     bindPasswordToggles();
     bindQuickFilters();
+    bindMarketplaceUpload();
+    bindPluginPackageUpload();
+    bindPluginMarketplace();
+    bindClientPackages();
     initModelConfigEditor();
+    $$("dialog.admin-dialog[data-auto-open-now]").forEach((dialog) => dialog.showModal());
   });
 
   function bindDialogOpeners() {
@@ -66,6 +71,1117 @@
         button.textContent = show ? "隐藏" : "显示";
       });
     });
+  }
+
+  function bindMarketplaceUpload() {
+    const button = $("[data-marketplace-upload]");
+    if (!button) return;
+    button.addEventListener("click", async () => {
+      const container = button.closest("[data-marketplace-upload-form]");
+      const pathInput = $("[data-marketplace-asset-path]", container);
+      const fileInput = $("[data-marketplace-asset-file]", container);
+      const file = fileInput?.files?.[0];
+      if (!file) {
+        showToast("请选择要上传的文件", "error");
+        return;
+      }
+      const assetPath = (pathInput?.value || file.name).trim();
+      const encodedPath = assetPath.split("/").map(encodeURIComponent).join("/");
+      button.disabled = true;
+      try {
+        const response = await fetch(`/admin/api/plugin-marketplace/assets/${encodedPath}`, {
+          method: "PUT",
+          headers: {
+            "content-type": "application/octet-stream",
+            "x-csrf-token": csrfToken(),
+          },
+          body: file,
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.ok) {
+          throw new Error(payload?.error?.message || `上传失败（HTTP ${response.status}）`);
+        }
+        location.reload();
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : String(error), "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  function bindPluginPackageUpload() {
+    const button = $("[data-plugin-package-upload]");
+    if (!button) return;
+    button.addEventListener("click", async () => {
+      const container = button.closest("[data-plugin-package-upload-form]");
+      const keyInput = $("[data-plugin-package-key]", container);
+      const fileInput = $("[data-plugin-package-file]", container);
+      const file = fileInput?.files?.[0];
+      if (!file) {
+        showToast("请选择要上传的 zip 插件包", "error");
+        return;
+      }
+      const objectKey = (keyInput?.value || `plugin-packages/${file.name}`).trim();
+      button.disabled = true;
+      try {
+        const response = await fetch("/admin/api/plugin-marketplace/packages", {
+          method: "PUT",
+          headers: {
+            "content-type": "application/zip",
+            "x-csrf-token": csrfToken(),
+            "x-file-name": encodeURIComponent(file.name),
+            "x-object-key": encodeURIComponent(objectKey),
+          },
+          body: file,
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.ok) {
+          throw new Error(payload?.error?.message || `上传失败（HTTP ${response.status}）`);
+        }
+        location.reload();
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : String(error), "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  function bindPluginMarketplace() {
+    bindPluginFilter();
+    bindPluginPackagePreset();
+    bindPluginImportDialog();
+    bindPluginPackageDialog();
+    bindPluginValidateButtons();
+  }
+
+  function bindPluginFilter() {
+    const input = $("#plugin-search");
+    const rows = $$("#plugin-table-body tr[data-plugin-row]");
+    if (!input || !rows.length) return;
+    const count = $("#plugin-filter-count");
+    const update = () => {
+      const query = input.value.trim().toLowerCase();
+      let visible = 0;
+      rows.forEach((row) => {
+        const match = !query || String(row.dataset.search ?? "").includes(query);
+        row.hidden = !match;
+        if (match) visible += 1;
+      });
+      if (count) {
+        count.textContent = query
+          ? `显示 ${visible} / ${rows.length} 个插件`
+          : `共 ${rows.length} 个插件`;
+      }
+    };
+    input.addEventListener("input", update);
+    update();
+  }
+
+  function bindPluginPackagePreset() {
+    const select = $("[data-plugin-package]");
+    if (!select) return;
+    select.addEventListener("change", () => {
+      const option = select.selectedOptions[0];
+      if (!option?.value) return;
+      const set = (selector, value) => {
+        const input = $(selector);
+        if (input && value) input.value = value;
+      };
+      set("#plugin-version", option.dataset.version);
+      set("#plugin-source-url", option.dataset.url);
+      set("#plugin-sha256", option.dataset.sha);
+      set("#plugin-display-name", option.dataset.name);
+      const nameInput = $("#plugin-name");
+      if (nameInput && !nameInput.readOnly) set("#plugin-name", option.dataset.name);
+    });
+  }
+
+  function bindPluginImportDialog() {
+    const dialog = $("#import-dialog");
+    if (!dialog) return;
+    const fileInput = $("[data-import-file]", dialog);
+    const keyInput = $("[data-import-key]", dialog);
+    const validation = $("[data-import-validation]", dialog);
+    const errorNode = $("[data-import-error]", dialog);
+    const categoryInput = $("[data-import-category]", dialog);
+    const submit = $("[data-import-submit]", dialog);
+    const hint = $("[data-import-hint]", dialog);
+    let file = null;
+    const zone = $(".drop-zone", dialog);
+    zone?.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      zone.classList.add("dragging");
+    });
+    zone?.addEventListener("dragleave", () => zone.classList.remove("dragging"));
+    zone?.addEventListener("drop", (event) => {
+      event.preventDefault();
+      zone.classList.remove("dragging");
+      const dropped = event.dataTransfer?.files?.[0];
+      if (!dropped || !fileInput) return;
+      const transfer = new DataTransfer();
+      transfer.items.add(dropped);
+      fileInput.files = transfer.files;
+      fileInput.dispatchEvent(new Event("change"));
+    });
+    const clear = () => {
+      validation.hidden = true;
+      validation.innerHTML = "";
+      errorNode.hidden = true;
+      errorNode.textContent = "";
+    };
+    fileInput?.addEventListener("change", () => {
+      file = fileInput.files?.[0] ?? null;
+      clear();
+      if (!file) {
+        submit.disabled = true;
+        return;
+      }
+      if (!/\.zip$/iu.test(file.name)) {
+        errorNode.textContent = "只支持 .zip 插件包。";
+        errorNode.hidden = false;
+        submit.disabled = true;
+        return;
+      }
+      if (file.size > 50 * 1024 * 1024) {
+        errorNode.textContent = "单个插件包不能超过 50 MB。";
+        errorNode.hidden = false;
+        submit.disabled = true;
+        return;
+      }
+      if (!keyInput.value.trim()) {
+        keyInput.value = `plugin-packages/import/${file.name}`;
+      }
+      const zone = $(".drop-zone", dialog);
+      if (zone) {
+        $("strong", zone).textContent = file.name;
+        $("small", zone).textContent = `${(file.size / 1024).toFixed(0)} KB · 点击可重新选择`;
+      }
+      submit.disabled = false;
+    });
+    submit?.addEventListener("click", async () => {
+      if (!file) return;
+      const objectKey = keyInput.value.trim();
+      if (!objectKey.startsWith("plugin-packages/") || !/\.zip$/iu.test(objectKey)) {
+        errorNode.textContent = "对象键必须以 plugin-packages/ 开头并以 .zip 结尾。";
+        errorNode.hidden = false;
+        return;
+      }
+      clear();
+      submit.disabled = true;
+      submit.textContent = "校验并导入中…";
+      if (hint) hint.textContent = "正在读取 zip 并校验清单…";
+      try {
+        const response = await fetch("/admin/api/plugin-marketplace/import", {
+          method: "POST",
+          headers: {
+            "content-type": "application/zip",
+            "x-csrf-token": csrfToken(),
+            "x-file-name": encodeURIComponent(file.name),
+            "x-object-key": encodeURIComponent(objectKey),
+            "x-plugin-category": encodeURIComponent(categoryInput?.value.trim() ?? ""),
+          },
+          body: file,
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.ok) {
+          renderPluginValidation(validation, payload?.error?.details, payload?.error?.message);
+          if (hint)
+            hint.textContent =
+              payload?.error?.details?.ok === false ? "校验失败，未写入草稿" : "导入失败";
+          submit.textContent = "重试";
+          submit.disabled = false;
+          return;
+        }
+        const name = payload.data?.entry?.name;
+        showToast(`已导入 ${name ?? file.name}，等待发布`, "success");
+        if (hint) hint.textContent = "导入成功，正在打开草稿条目…";
+        setTimeout(() => {
+          location.href = name
+            ? `/admin/plugin-marketplace?edit=${encodeURIComponent(name)}&tab=plugins&ok=${encodeURIComponent(`已导入 ${name}，等待发布`)}`
+            : `/admin/plugin-marketplace?tab=plugins&ok=${encodeURIComponent("插件已导入，等待发布")}`;
+        }, 450);
+      } catch (error) {
+        renderPluginValidation(
+          validation,
+          null,
+          error instanceof Error ? error.message : String(error),
+        );
+        submit.textContent = "重试";
+        submit.disabled = false;
+      }
+    });
+  }
+
+  function bindPluginPackageDialog() {
+    const dialog = $("#package-upload-dialog");
+    if (!dialog) return;
+    const fileInput = $("[data-package-file]", dialog);
+    const keyInput = $("[data-package-key]", dialog);
+    const validation = $("[data-package-validation-panel]", dialog);
+    const errorNode = $("[data-package-error]", dialog);
+    const submit = $("[data-package-submit]", dialog);
+    let file = null;
+    const zone = $(".drop-zone", dialog);
+    zone?.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      zone.classList.add("dragging");
+    });
+    zone?.addEventListener("dragleave", () => zone.classList.remove("dragging"));
+    zone?.addEventListener("drop", (event) => {
+      event.preventDefault();
+      zone.classList.remove("dragging");
+      const dropped = event.dataTransfer?.files?.[0];
+      if (!dropped || !fileInput) return;
+      const transfer = new DataTransfer();
+      transfer.items.add(dropped);
+      fileInput.files = transfer.files;
+      fileInput.dispatchEvent(new Event("change"));
+    });
+    const clear = () => {
+      validation.hidden = true;
+      validation.innerHTML = "";
+      errorNode.hidden = true;
+      errorNode.textContent = "";
+    };
+    fileInput?.addEventListener("change", () => {
+      file = fileInput.files?.[0] ?? null;
+      clear();
+      if (!file) {
+        submit.disabled = true;
+        return;
+      }
+      if (!/\.zip$/iu.test(file.name)) {
+        errorNode.textContent = "只支持 .zip 插件包。";
+        errorNode.hidden = false;
+        submit.disabled = true;
+        return;
+      }
+      if (file.size > 50 * 1024 * 1024) {
+        errorNode.textContent = "单个插件包不能超过 50 MB。";
+        errorNode.hidden = false;
+        submit.disabled = true;
+        return;
+      }
+      if (!keyInput.value.trim()) {
+        keyInput.value = `plugin-packages/manual/${file.name}`;
+      }
+      const zone = $(".drop-zone", dialog);
+      if (zone) {
+        $("strong", zone).textContent = file.name;
+        $("small", zone).textContent = `${(file.size / 1024).toFixed(0)} KB · 点击可重新选择`;
+      }
+      submit.disabled = false;
+    });
+    submit?.addEventListener("click", async () => {
+      if (!file) return;
+      const objectKey = keyInput.value.trim();
+      if (!objectKey.startsWith("plugin-packages/") || !/\.zip$/iu.test(objectKey)) {
+        errorNode.textContent = "对象键必须以 plugin-packages/ 开头并以 .zip 结尾。";
+        errorNode.hidden = false;
+        return;
+      }
+      clear();
+      submit.disabled = true;
+      submit.textContent = "上传并校验中…";
+      try {
+        const response = await fetch("/admin/api/plugin-marketplace/packages", {
+          method: "PUT",
+          headers: {
+            "content-type": "application/zip",
+            "x-csrf-token": csrfToken(),
+            "x-file-name": encodeURIComponent(file.name),
+            "x-object-key": encodeURIComponent(objectKey),
+          },
+          body: file,
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.ok) {
+          renderPluginValidation(validation, payload?.error?.details, payload?.error?.message);
+          submit.textContent = "重试";
+          submit.disabled = false;
+          return;
+        }
+        showToast("插件包已上传并通过校验", "success");
+        setTimeout(() => {
+          location.href = `/admin/plugin-marketplace?tab=packages&ok=${encodeURIComponent("插件包已上传并通过校验")}`;
+        }, 350);
+      } catch (error) {
+        renderPluginValidation(
+          validation,
+          null,
+          error instanceof Error ? error.message : String(error),
+        );
+        submit.textContent = "重试";
+        submit.disabled = false;
+      }
+    });
+  }
+
+  function bindPluginValidateButtons() {
+    $$("[data-package-validate]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.packageValidate;
+        if (!id) return;
+        button.disabled = true;
+        const original = button.innerHTML;
+        button.textContent = "校验中…";
+        try {
+          const response = await fetch(
+            `/admin/api/plugin-marketplace/packages/${encodeURIComponent(id)}/validate`,
+            {
+              method: "POST",
+              headers: { "x-csrf-token": csrfToken() },
+            },
+          );
+          const payload = await response.json().catch(() => null);
+          if (!response.ok || !payload?.ok) {
+            throw new Error(payload?.error?.message || `校验失败（HTTP ${response.status}）`);
+          }
+          const item = payload.data?.package;
+          const row = button.closest("[data-package-row]");
+          const cell = row ? $("[data-package-validation]", row) : null;
+          if (cell) cell.innerHTML = pluginValidationBadge(item?.validation);
+          const dialog = $("#package-validation-dialog");
+          if (dialog) {
+            $("[data-validation-desc]", dialog).textContent =
+              `${item.fileName} · ${item.objectKey}`;
+            const body = $("[data-validation-body]", dialog);
+            renderPluginValidation(body, item?.validation, "校验结果为空");
+            dialog.showModal();
+          }
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : String(error), "error");
+        } finally {
+          button.disabled = false;
+          button.innerHTML = original;
+        }
+      });
+    });
+  }
+
+  function pluginValidationBadge(validation) {
+    if (!validation) return '<span class="badge outline">未校验</span>';
+    if (!validation.ok) return '<span class="badge danger">校验失败</span>';
+    if (Array.isArray(validation.warnings) && validation.warnings.length > 0) {
+      return `<span class="badge warning">通过 · ${validation.warnings.length} 警告</span>`;
+    }
+    return '<span class="badge success">通过</span>';
+  }
+
+  function renderPluginValidation(container, details, fallbackMessage) {
+    if (!container) return;
+    if (!details) {
+      container.hidden = false;
+      container.className = "validation-panel fail";
+      container.innerHTML = `<div class="validation-head">${getIcon("alert", 13)}<div><strong>校验未通过</strong><span>${escapeMarkup(fallbackMessage || "请求失败")}</span></div></div>`;
+      return;
+    }
+    const ok = Boolean(details.ok);
+    const warnings = Array.isArray(details.warnings) ? details.warnings : [];
+    const errors = Array.isArray(details.errors) ? details.errors : [];
+    const checks = Array.isArray(details.checks) ? details.checks : [];
+    const errorHtml = errors.length
+      ? `<div class="validation-errors">${errors.map((item) => `<div><strong>${escapeMarkup(item.message)}</strong>${item.fix ? `<span>修复：${escapeMarkup(item.fix)}</span>` : ""}</div>`).join("")}</div>`
+      : "";
+    const warningHtml = warnings.length
+      ? `<div class="validation-warnings">${warnings.map((item) => `<div><strong>${escapeMarkup(item.message)}</strong>${item.fix ? `<span>建议：${escapeMarkup(item.fix)}</span>` : ""}</div>`).join("")}</div>`
+      : "";
+    const checkHtml = checks.length
+      ? `<div class="validation-checks">${checks
+          .map((item) => {
+            const statusIcon =
+              item.status === "pass"
+                ? "check"
+                : item.status === "warn"
+                  ? "alert"
+                  : item.status === "fail"
+                    ? "x"
+                    : "clock";
+            return `<div class="validation-check ${escapeMarkup(item.status || "pass")}"><span class="status">${getIcon(statusIcon, 12)}</span><span class="label">${escapeMarkup(item.label)}</span><span class="detail" title="${escapeMarkup(item.detail)}">${escapeMarkup(item.detail)}</span></div>`;
+          })
+          .join("")}</div>`
+      : "";
+    container.hidden = false;
+    container.className = `validation-panel ${ok ? "ok" : "fail"}`;
+    container.innerHTML = `<div class="validation-head">${getIcon(ok ? "checkCircle" : "alert", 13)}<div><strong>${ok ? "校验通过" : "校验未通过"}</strong><span>${escapeMarkup(
+      ok
+        ? `${checks.filter((item) => item.status === "pass").length} 项检查通过${warnings.length ? ` · ${warnings.length} 个警告` : ""}`
+        : `${errors.length} 个错误${warnings.length ? ` · ${warnings.length} 个警告` : ""}`,
+    )}</span></div></div>${errorHtml}${warningHtml}${checkHtml}`;
+  }
+
+  function bindClientPackages() {
+    bindClientConfigDrawer();
+    bindClientPackageFilters();
+    bindClientPackageMenu();
+    bindClientPackageUpload();
+    bindClientCopyAll();
+  }
+
+  /* ------------------------------------------------------------------ client packages */
+  function bindClientConfigDrawer() {
+    const drawer = $("#client-config-drawer");
+    const backdrop = $("#client-config-backdrop");
+    const source = $("#client-config-source");
+    const form = $("#client-config-form");
+    if (!drawer || !source || !form) return;
+    const drawerBody = $("[data-client-config-drawer-body]", drawer);
+    if (drawerBody && !drawerBody.contains(source)) drawerBody.appendChild(source);
+    const sourceSlot = $("[data-client-config-slot]");
+    if (sourceSlot) sourceSlot.hidden = true;
+
+    const dirtyNode = $("[data-client-config-dirty]", form);
+    const advancedCount = $("[data-client-config-advanced-count]", form);
+    const advanced = $("[data-client-config-advanced]", form);
+    const versionInput = $("#client-update-version", form);
+    const genericUrlInput = $("#client-update-download-url", form);
+    const genericKeySelect = $("#client-update-package-key", form);
+    const initialSnapshot = formSnapshot(form);
+    let drawerOpen = false;
+    let lastFocus = null;
+
+    syncDerived();
+    updateDirty();
+
+    function formSnapshot(formNode) {
+      return JSON.stringify(Object.fromEntries(new FormData(formNode).entries()));
+    }
+    function updateDirty() {
+      const dirty = formSnapshot(form) !== initialSnapshot;
+      if (dirtyNode) dirtyNode.hidden = !dirty;
+    }
+    function syncDerived() {
+      if (genericUrlInput) {
+        const warning = $("[data-client-url-warning]", form);
+        if (warning) warning.hidden = !genericUrlInput.value.trim();
+      }
+      let configured = 0;
+      const rows = $$("[data-client-platform-row]", form);
+      rows.forEach((row) => {
+        const select = $("select", row);
+        const urlInput = $('input[type="url"]', row);
+        const stateNode = $("[data-client-platform-state]", row);
+        if (!stateNode) return;
+        if (urlInput?.value.trim()) {
+          configured += 1;
+          stateNode.textContent = "自定义 URL";
+          stateNode.className = "client-platform-config-state url";
+        } else if (select?.value) {
+          configured += 1;
+          stateNode.textContent = "专属安装包";
+          stateNode.className = "client-platform-config-state ok";
+        } else {
+          stateNode.textContent = "回退通用";
+          stateNode.className = "client-platform-config-state";
+        }
+      });
+      if (advancedCount) {
+        advancedCount.textContent = `${configured} / ${rows.length} 已配置`;
+      }
+    }
+    function clearErrors() {
+      $$(".input.error, .select.error", form).forEach((input) => input.classList.remove("error"));
+      $$("[data-client-error-for]", form).forEach((node) => {
+        node.hidden = true;
+        node.textContent = "";
+      });
+    }
+    function showFieldError(name, message) {
+      const input = form.querySelector(`[name="${cssEscape(name)}"]`);
+      const node = $(`[data-client-error-for="${cssEscape(name)}"]`, form);
+      input?.classList.add("error");
+      if (node) {
+        node.textContent = message;
+        node.hidden = false;
+      }
+    }
+    function isHttpUrl(value) {
+      if (!value) return true;
+      try {
+        const url = new URL(value);
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }
+    function openDrawer(options = {}) {
+      lastFocus = document.activeElement;
+      drawerOpen = true;
+      drawer.classList.add("open");
+      drawer.setAttribute("aria-hidden", "false");
+      if (backdrop) backdrop.hidden = false;
+      syncDerived();
+      updateDirty();
+      if (options.presetGeneric && genericKeySelect) {
+        genericKeySelect.value = options.presetGeneric;
+        syncDerived();
+        updateDirty();
+        setTimeout(() => {
+          genericKeySelect.scrollIntoView({ block: "center", behavior: "smooth" });
+          genericKeySelect.focus({ preventScroll: true });
+        }, 120);
+        return;
+      }
+      if (options.suffix) {
+        if (advanced) advanced.open = true;
+        const row = $(`[data-client-platform-row="${cssEscape(options.suffix)}"]`, form);
+        if (row) {
+          setTimeout(() => {
+            row.scrollIntoView({ block: "center", behavior: "smooth" });
+            row.classList.add("attention");
+            setTimeout(() => row.classList.remove("attention"), 1700);
+            $("select", row)?.focus({ preventScroll: true });
+          }, 80);
+        }
+        return;
+      }
+      setTimeout(() => versionInput?.focus({ preventScroll: true }), 80);
+    }
+    function closeDrawer() {
+      drawerOpen = false;
+      drawer.classList.remove("open");
+      drawer.setAttribute("aria-hidden", "true");
+      if (backdrop) backdrop.hidden = true;
+      if (lastFocus && typeof lastFocus.focus === "function") {
+        lastFocus.focus({ preventScroll: true });
+      }
+    }
+    function requestClose() {
+      if (!drawerOpen) return;
+      if (formSnapshot(form) === initialSnapshot) {
+        closeDrawer();
+        return;
+      }
+      openConfirm({
+        title: "放弃未保存的修改？",
+        description: "版本、安装包与下载地址的修改都不会保存。",
+        confirmLabel: "放弃修改",
+        tone: "danger",
+        onConfirm: () => {
+          form.reset();
+          clearErrors();
+          syncDerived();
+          updateDirty();
+          closeDrawer();
+        },
+      });
+    }
+
+    form.addEventListener("input", (event) => {
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        target.classList.remove("error");
+        const name = target.getAttribute("name");
+        const node = name ? $(`[data-client-error-for="${cssEscape(name)}"]`, form) : null;
+        if (node) {
+          node.hidden = true;
+          node.textContent = "";
+        }
+      }
+      syncDerived();
+      updateDirty();
+    });
+    form.addEventListener("change", () => {
+      syncDerived();
+      updateDirty();
+    });
+    form.addEventListener("submit", (event) => {
+      clearErrors();
+      const version = versionInput?.value.trim() ?? "";
+      const versionValid =
+        !version || /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u.test(version);
+      const genericUrlValid = !genericUrlInput || isHttpUrl(genericUrlInput.value.trim());
+      let badPlatformUrls = 0;
+      $$("[data-client-platform-row]", form).forEach((row) => {
+        const input = $('input[type="url"]', row);
+        if (input && !isHttpUrl(input.value.trim())) {
+          input.classList.add("error");
+          badPlatformUrls += 1;
+        }
+      });
+      if (!versionValid) {
+        showFieldError("latestVersion", "请输入合法的 semver，例如 4.2.1");
+      }
+      if (!genericUrlValid) {
+        showFieldError("downloadUrl", "请输入 HTTP(S) 绝对地址，或留空");
+      }
+      if (!versionValid || !genericUrlValid || badPlatformUrls) {
+        event.preventDefault();
+        showToast(
+          badPlatformUrls
+            ? `${badPlatformUrls} 个平台下载地址格式不正确`
+            : "请检查表单中标注的字段",
+          "error",
+        );
+        if (!versionValid) {
+          versionInput?.focus();
+        } else if (!genericUrlValid) {
+          genericUrlInput?.focus();
+        } else {
+          $('[data-client-platform-row] input[type="url"].error', form)?.focus();
+        }
+        return;
+      }
+      const saveButton = $("[data-client-config-save]", form);
+      if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.textContent = "保存中…";
+      }
+    });
+
+    $$("[data-client-config-open]").forEach((button) =>
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        openDrawer();
+      }),
+    );
+    $$("[data-client-config-fix]").forEach((button) =>
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        openDrawer({ suffix: button.dataset.clientConfigFix || "" });
+      }),
+    );
+    $$("[data-client-config-close]").forEach((button) =>
+      button.addEventListener("click", (event) => {
+        if (button.tagName === "A") event.preventDefault();
+        requestClose();
+      }),
+    );
+    backdrop?.addEventListener("click", requestClose);
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !drawerOpen) return;
+      if (document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      requestClose();
+    });
+    document.addEventListener("client-config-open", (event) => openDrawer(event.detail ?? {}));
+  }
+
+  function bindClientPackageFilters() {
+    const library = $("[data-client-package-library]");
+    if (!library) return;
+    const search = $("[data-client-package-search]", library);
+    const chips = $$("[data-client-package-platform]", library);
+    const usedToggle = $("[data-client-package-used]", library);
+    const rows = $$("[data-client-package-row]", library);
+    const noMatch = $("[data-client-package-no-match]", library);
+    const summary = $("[data-client-package-summary]", library);
+    const footer = $("[data-client-package-footer]", library);
+    const sizeLabel = library.dataset.sizeLabel ?? "";
+    const params = new URLSearchParams(location.search);
+    let platform = params.get("pkg_platform") || "all";
+    let usedOnly = params.get("pkg_used") === "1";
+    if (!chips.some((chip) => chip.dataset.clientPackagePlatform === platform)) {
+      platform = "all";
+    }
+    if (search) search.value = params.get("pkg_q") || "";
+    usedToggle?.setAttribute("aria-pressed", String(usedOnly));
+    chips.forEach((chip) =>
+      chip.classList.toggle("active", chip.dataset.clientPackagePlatform === platform),
+    );
+    apply();
+
+    search?.addEventListener("input", apply);
+    chips.forEach((chip) =>
+      chip.addEventListener("click", () => {
+        platform = chip.dataset.clientPackagePlatform;
+        chips.forEach((item) => item.classList.toggle("active", item === chip));
+        apply();
+      }),
+    );
+    usedToggle?.addEventListener("click", () => {
+      usedOnly = !usedOnly;
+      usedToggle.setAttribute("aria-pressed", String(usedOnly));
+      apply();
+    });
+    $("[data-client-package-clear]", library)?.addEventListener("click", () => {
+      if (search) search.value = "";
+      platform = "all";
+      usedOnly = false;
+      usedToggle?.setAttribute("aria-pressed", "false");
+      chips.forEach((chip) =>
+        chip.classList.toggle("active", chip.dataset.clientPackagePlatform === "all"),
+      );
+      apply();
+      search?.focus();
+    });
+
+    function apply() {
+      const query = (search?.value ?? "").trim().toLowerCase();
+      let visible = 0;
+      rows.forEach((row) => {
+        const matches =
+          (platform === "all" || row.dataset.platform === platform) &&
+          (!usedOnly || row.dataset.used === "true") &&
+          (!query || row.dataset.search.includes(query));
+        row.hidden = !matches;
+        if (matches) visible += 1;
+      });
+      const filtered = Boolean(query) || platform !== "all" || usedOnly;
+      if (noMatch) noMatch.hidden = !(rows.length && visible === 0);
+      if (summary) {
+        summary.textContent = filtered
+          ? `显示 ${visible} / ${rows.length} 个包`
+          : `${rows.length} 个包 · ${sizeLabel}`;
+      }
+      if (footer) {
+        footer.textContent = filtered
+          ? `显示 ${visible} / ${rows.length} 个包`
+          : `共 ${rows.length} 个包 · ${sizeLabel}`;
+      }
+      const url = new URL(location.href);
+      if (query) url.searchParams.set("pkg_q", search.value.trim());
+      else url.searchParams.delete("pkg_q");
+      if (platform !== "all") url.searchParams.set("pkg_platform", platform);
+      else url.searchParams.delete("pkg_platform");
+      if (usedOnly) url.searchParams.set("pkg_used", "1");
+      else url.searchParams.delete("pkg_used");
+      history.replaceState(null, "", url);
+    }
+  }
+
+  function bindClientPackageMenu() {
+    let menu = null;
+    function closeMenu() {
+      if (!menu) return;
+      menu.remove();
+      menu = null;
+    }
+    function openMenu(trigger) {
+      const key = trigger.dataset.key;
+      const url = trigger.dataset.url;
+      const canManage =
+        trigger.closest("[data-client-package-library]")?.dataset.canManage === "true";
+      const items = [];
+      if (canManage && trigger.dataset.generic !== "true") {
+        items.push(
+          `<button type="button" class="client-menu-item" data-client-menu-action="generic">${getIcon("sliders", 14)}设为通用安装包…</button>`,
+        );
+      }
+      items.push(
+        `<button type="button" class="client-menu-item" data-client-menu-action="copy-key">${getIcon("key", 14)}复制对象键</button>`,
+      );
+      if (url) {
+        items.push(
+          `<a class="client-menu-item" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" download data-client-menu-action="download">${getIcon("download", 14)}下载文件</a>`,
+        );
+      }
+      const node = document.createElement("div");
+      node.className = "client-row-menu";
+      node.dataset.owner = key;
+      node.innerHTML = `<div class="client-menu-note">${escapeMarkup(trigger.dataset.name ?? key)}</div>${items.join("")}`;
+      document.body.appendChild(node);
+      const rect = trigger.getBoundingClientRect();
+      const menuRect = node.getBoundingClientRect();
+      let top = rect.bottom + 6;
+      if (top + menuRect.height > window.innerHeight - 8) top = rect.top - menuRect.height - 6;
+      let left = rect.right - menuRect.width;
+      if (left < 8) left = 8;
+      node.style.top = `${Math.max(8, top)}px`;
+      node.style.left = `${left}px`;
+      menu = node;
+      node.addEventListener("click", (event) => {
+        const action = event.target.closest("[data-client-menu-action]")?.dataset.clientMenuAction;
+        if (!action) return;
+        if (action === "generic") {
+          closeMenu();
+          document.dispatchEvent(
+            new CustomEvent("client-config-open", { detail: { presetGeneric: key } }),
+          );
+          return;
+        }
+        if (action === "copy-key") {
+          copyText(key, "已复制对象键");
+          closeMenu();
+          return;
+        }
+        closeMenu();
+      });
+    }
+    document.addEventListener("click", (event) => {
+      const trigger = event.target.closest("[data-client-package-menu]");
+      if (trigger) {
+        event.preventDefault();
+        if (menu?.dataset.owner === trigger.dataset.key) {
+          closeMenu();
+          return;
+        }
+        closeMenu();
+        openMenu(trigger);
+        return;
+      }
+      if (menu && !event.target.closest(".client-row-menu")) closeMenu();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeMenu();
+    });
+    window.addEventListener("scroll", closeMenu, true);
+    window.addEventListener("resize", closeMenu);
+  }
+
+  function bindClientCopyAll() {
+    const button = $("[data-client-copy-all]");
+    if (!button) return;
+    button.addEventListener("click", () => {
+      const urls = [
+        ...new Set(
+          $$("[data-client-platform-url]")
+            .map((node) => node.dataset.clientPlatformUrl)
+            .filter(Boolean),
+        ),
+      ];
+      if (!urls.length) {
+        showToast("当前没有可复制的下载链接", "error");
+        return;
+      }
+      copyText(urls.join("\n"), `已复制 ${urls.length} 个平台下载链接`);
+    });
+  }
+
+  function bindClientPackageUpload() {
+    const dialog = $("[data-client-upload-dialog]");
+    if (!dialog) return;
+    const drop = $("[data-client-upload-drop]", dialog);
+    const fileInput = $("[data-client-upload-file]", dialog);
+    const filecard = $("[data-client-upload-filecard]", dialog);
+    const extNode = $("[data-client-upload-ext]", dialog);
+    const nameNode = $("[data-client-upload-name]", dialog);
+    const sizeNode = $("[data-client-upload-size]", dialog);
+    const fields = $("[data-client-upload-fields]", dialog);
+    const keyInput = $("[data-client-upload-key]", dialog);
+    const keyError = $("[data-client-upload-key-error]", dialog);
+    const progress = $("[data-client-upload-progress]", dialog);
+    const bar = $("[data-client-upload-bar]", dialog);
+    const status = $("[data-client-upload-status]", dialog);
+    const errorNode = $("[data-client-upload-error]", dialog);
+    const submit = $("[data-client-upload-submit]", dialog);
+    const closeButtons = $$("[data-client-upload-close]", dialog);
+    const existingKeys = new Set(
+      $$("[data-client-package-menu]")
+        .map((node) => node.dataset.key)
+        .filter(Boolean),
+    );
+    const maxBytes = Number(dialog.dataset.maxBytes) || 0;
+    let pickedFile = null;
+    let uploading = false;
+
+    reset();
+
+    $$("[data-client-upload-open]").forEach((button) =>
+      button.addEventListener("click", () => {
+        reset();
+        dialog.showModal();
+        setTimeout(() => drop?.focus({ preventScroll: true }), 60);
+      }),
+    );
+    closeButtons.forEach((button) =>
+      button.addEventListener("click", () => {
+        if (!uploading) dialog.close();
+      }),
+    );
+    dialog.addEventListener("cancel", (event) => {
+      if (uploading) event.preventDefault();
+    });
+    dialog.addEventListener("close", () => {
+      if (!uploading) reset();
+    });
+    drop?.addEventListener("click", () => fileInput?.click());
+    drop?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        fileInput?.click();
+      }
+    });
+    drop?.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      drop.classList.add("drag");
+    });
+    drop?.addEventListener("dragleave", () => drop.classList.remove("drag"));
+    drop?.addEventListener("drop", (event) => {
+      event.preventDefault();
+      drop.classList.remove("drag");
+      acceptFile(event.dataTransfer?.files?.[0]);
+    });
+    fileInput?.addEventListener("change", (event) => acceptFile(event.target.files?.[0]));
+    $("[data-client-upload-remove]", dialog)?.addEventListener("click", reset);
+    submit?.addEventListener("click", startUpload);
+
+    function reset() {
+      pickedFile = null;
+      uploading = false;
+      if (drop) {
+        drop.hidden = false;
+        drop.classList.remove("drag");
+      }
+      if (filecard) filecard.hidden = true;
+      if (fields) fields.hidden = true;
+      if (progress) progress.hidden = true;
+      if (errorNode) errorNode.hidden = true;
+      if (keyError) keyError.hidden = true;
+      if (keyInput) {
+        keyInput.value = "";
+        keyInput.classList.remove("error");
+      }
+      if (fileInput) {
+        fileInput.value = "";
+        fileInput.disabled = false;
+      }
+      if (bar) bar.style.width = "0%";
+      if (status) status.textContent = "准备上传…";
+      if (submit) {
+        submit.disabled = true;
+        submit.textContent = "上传";
+      }
+      closeButtons.forEach((button) => {
+        button.disabled = false;
+      });
+    }
+    function setError(message) {
+      if (!errorNode) return;
+      errorNode.hidden = false;
+      errorNode.textContent = message;
+    }
+    function acceptFile(file) {
+      if (!file) return;
+      if (!/\.(dmg|exe|msi|pkg|appimage|deb|rpm|zip|tgz|tar\.gz)$/iu.test(file.name)) {
+        setError(
+          `不支持的文件类型：${file.name}。请上传 dmg、exe、msi、pkg、AppImage、deb、rpm、zip 或 tar.gz。`,
+        );
+        return;
+      }
+      if (maxBytes && file.size > maxBytes) {
+        setError(`文件大小 ${formatBytes(file.size)} 超过单包上限 ${formatBytes(maxBytes)}。`);
+        return;
+      }
+      pickedFile = file;
+      const info = uploadExt(file.name);
+      if (extNode) {
+        extNode.className = `client-file-ext ${info.className}`;
+        extNode.textContent = info.label;
+      }
+      if (nameNode) nameNode.textContent = file.name;
+      if (sizeNode) sizeNode.textContent = formatBytes(file.size);
+      if (drop) drop.hidden = true;
+      if (filecard) filecard.hidden = false;
+      if (fields) fields.hidden = false;
+      if (keyInput) {
+        keyInput.value = `client-packages/${file.name}`;
+        keyInput.classList.remove("error");
+      }
+      if (keyError) keyError.hidden = true;
+      if (errorNode) errorNode.hidden = true;
+      if (submit) submit.disabled = false;
+    }
+    function validObjectKey(key) {
+      const relative = key.replace(/^client-packages\//u, "");
+      if (!key.startsWith("client-packages/") || !relative) return false;
+      if (!relative.split("/").every((segment) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(segment))) {
+        return false;
+      }
+      return /\.(dmg|exe|msi|pkg|appimage|deb|rpm|zip|tgz|tar\.gz)$/iu.test(relative);
+    }
+    function startUpload() {
+      if (!pickedFile || uploading) return;
+      const key = (keyInput?.value ?? "").trim();
+      if (!validObjectKey(key)) {
+        if (keyInput) keyInput.classList.add("error");
+        if (keyError) {
+          keyError.hidden = false;
+          keyError.textContent =
+            "对象键必须以 client-packages/ 开头，仅含字母、数字、点、下划线或连字符，并以受支持的扩展名结尾";
+        }
+        return;
+      }
+      if (existingKeys.has(key)) {
+        if (keyInput) keyInput.classList.add("error");
+        if (keyError) {
+          keyError.hidden = false;
+          keyError.textContent = "该对象键已存在，请修改后重试";
+        }
+        return;
+      }
+      uploading = true;
+      if (submit) {
+        submit.disabled = true;
+        submit.textContent = "上传中…";
+      }
+      if (fileInput) fileInput.disabled = true;
+      closeButtons.forEach((button) => {
+        button.disabled = true;
+      });
+      if (progress) progress.hidden = false;
+      if (errorNode) errorNode.hidden = true;
+
+      const request = new XMLHttpRequest();
+      request.open("PUT", "/admin/api/client-packages");
+      request.setRequestHeader("content-type", pickedFile.type || "application/octet-stream");
+      request.setRequestHeader("x-csrf-token", csrfToken());
+      request.setRequestHeader("x-file-name", encodeURIComponent(pickedFile.name));
+      request.setRequestHeader("x-object-key", encodeURIComponent(key));
+      request.upload.addEventListener("progress", (event) => {
+        if (!event.lengthComputable) return;
+        const percent = Math.max(1, Math.min(99, Math.round((event.loaded / event.total) * 100)));
+        if (bar) bar.style.width = `${percent}%`;
+        if (status) status.textContent = `上传中 ${percent}%`;
+      });
+      request.addEventListener("load", () => {
+        let payload = null;
+        try {
+          payload = JSON.parse(request.responseText);
+        } catch {
+          payload = null;
+        }
+        if (request.status >= 200 && request.status < 300 && payload?.ok) {
+          if (status) status.textContent = "上传完成";
+          location.reload();
+          return;
+        }
+        showUploadFailure(payload?.error?.message || `上传失败（HTTP ${request.status}）`);
+      });
+      request.addEventListener("error", () => showUploadFailure("网络异常，上传失败"));
+      request.send(pickedFile);
+    }
+    function showUploadFailure(message) {
+      uploading = false;
+      if (progress) progress.hidden = true;
+      if (fileInput) fileInput.disabled = false;
+      if (submit) {
+        submit.disabled = false;
+        submit.textContent = "上传";
+      }
+      closeButtons.forEach((button) => {
+        button.disabled = false;
+      });
+      setError(message);
+    }
+  }
+
+  function uploadExt(fileName) {
+    const lower = String(fileName).toLowerCase();
+    if (lower.endsWith(".tar.gz")) return { label: "TGZ", className: "ext-other" };
+    const match = lower.match(/\.([a-z0-9]+)$/u);
+    const ext = match ? match[1] : "";
+    if (ext === "dmg" || ext === "pkg") return { label: ext.toUpperCase(), className: "ext-mac" };
+    if (ext === "exe" || ext === "msi") return { label: ext.toUpperCase(), className: "ext-win" };
+    if (ext === "appimage") return { label: "APP", className: "ext-app" };
+    if (ext === "deb" || ext === "rpm") return { label: ext.toUpperCase(), className: "ext-deb" };
+    return { label: ext.toUpperCase() || "FILE", className: "ext-other" };
+  }
+
+  function formatBytes(value) {
+    const size = Number(value ?? 0);
+    if (size >= 1024 * 1024 * 1024) {
+      const gb = size / 1024 / 1024 / 1024;
+      return `${Number.isInteger(gb) ? gb : gb.toFixed(2)} GB`;
+    }
+    if (size >= 1024 * 1024) {
+      const mb = size / 1024 / 1024;
+      return `${Number.isInteger(mb) ? mb : mb.toFixed(1)} MB`;
+    }
+    if (size >= 1024) return `${(size / 1024).toFixed(1)} KB`;
+    return `${size} B`;
   }
 
   function bindQuickFilters() {
@@ -317,26 +1433,32 @@
   /* ------------------------------------------------------------------ copy */
   function bindCopyButtons() {
     $$("[data-copy]").forEach((button) => {
-      button.addEventListener("click", async () => {
+      button.addEventListener("click", () => {
         const value = button.dataset.copy ?? "";
-        if (!value) return;
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(value);
-          } else {
-            const area = document.createElement("textarea");
-            area.value = value;
-            document.body.appendChild(area);
-            area.select();
-            document.execCommand("copy");
-            area.remove();
-          }
-          showToast("已复制");
-        } catch {
-          showToast("复制失败", "error");
-        }
+        if (value) copyText(value);
       });
     });
+  }
+  async function copyText(value, message = "已复制") {
+    const text = String(value ?? "");
+    if (!text) return false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const area = document.createElement("textarea");
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+      }
+      showToast(message);
+      return true;
+    } catch {
+      showToast("复制失败", "error");
+      return false;
+    }
   }
 
   /* ------------------------------------------------------------------ command palette */
@@ -1423,6 +2545,8 @@
     globe:
       '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20 15.3 15.3 0 0 1 0-20z"/>',
     layers: '<path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
+    download:
+      '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
     terminal: '<path d="m4 17 6-6-6-6"/><path d="M12 19h8"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     logout:

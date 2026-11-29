@@ -1,0 +1,1978 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>客户端安装包 · 设计预览</title>
+<style>
+/* ============================================================
+   客户端安装包页面 · 交互原型
+   对齐 scripts/local-account-service/admin-ui 现有视觉语言：
+   中性色、黑色主操作、12px 卡片、8px 控件、紧凑信息密度。
+   ============================================================ */
+:root{
+  --bg:#f8f8f8;
+  --card:#ffffff;
+  --card-hover:#fbfbfb;
+  --sidebar:#f0f0ef;
+  --surface:rgba(13,13,13,.03);
+  --surface-2:rgba(13,13,13,.055);
+  --border:rgba(13,13,13,.10);
+  --border-strong:rgba(13,13,13,.17);
+  --text:#171717;
+  --text-2:rgba(23,23,23,.64);
+  --text-3:rgba(23,23,23,.40);
+  --primary:#111111;
+  --primary-fg:#ffffff;
+  --info-soft:#ebf4ff;
+  --info-fg:#0066dd;
+  --success:#1e8a3e;
+  --success-soft:#eaf7ee;
+  --success-fg:#166b32;
+  --warn:#b45309;
+  --warn-soft:#fff4e5;
+  --warn-fg:#8a4700;
+  --danger:#d92d20;
+  --danger-soft:#fef0ee;
+  --danger-fg:#b42318;
+  --overlay:rgba(13,13,13,.44);
+  --shadow-sm:0 1px 2px rgba(16,24,40,.05);
+  --shadow-pop:0 14px 36px rgba(16,24,40,.14),0 2px 8px rgba(16,24,40,.06);
+  --shadow-lg:0 28px 80px rgba(16,24,40,.22);
+  --r-card:12px;
+  --r-inner:10px;
+  --r-ctl:8px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#151515;
+  --card:#242424;
+  --card-hover:#2a2a2a;
+  --sidebar:#1a1a1a;
+  --surface:rgba(255,255,255,.045);
+  --surface-2:rgba(255,255,255,.075);
+  --border:rgba(255,255,255,.09);
+  --border-strong:rgba(255,255,255,.18);
+  --text:#f2f2f2;
+  --text-2:rgba(255,255,255,.62);
+  --text-3:rgba(255,255,255,.40);
+  --primary:#ffffff;
+  --primary-fg:#111111;
+  --info-soft:rgba(77,163,255,.15);
+  --info-fg:#82bbff;
+  --success:#46bf72;
+  --success-soft:rgba(70,191,114,.15);
+  --success-fg:#86d9a1;
+  --warn:#ff9a45;
+  --warn-soft:rgba(255,138,48,.15);
+  --warn-fg:#ffb373;
+  --danger:#ff6b6b;
+  --danger-soft:rgba(255,92,92,.15);
+  --danger-fg:#ff9797;
+  --overlay:rgba(0,0,0,.6);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow-pop:0 14px 36px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);
+  --shadow-lg:0 28px 80px rgba(0,0,0,.65);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font);font-size:13px;line-height:1.55;color:var(--text);background:var(--bg);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-feature-settings:"tnum" 1;
+}
+h1,h2,h3,h4,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit;text-decoration:none}
+table{border-collapse:separate;border-spacing:0;width:100%}
+::selection{background:var(--surface-2)}
+:focus-visible{outline:2px solid color-mix(in srgb,var(--text) 72%,transparent);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
+.spacer{flex:1 1 auto}
+.mono{font-family:var(--mono)}
+.muted{color:var(--text-2)}
+.subtle{color:var(--text-3)}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.i.fill{fill:currentColor;stroke:none}
+body.no-scroll{overflow:hidden}
+
+/* ---------- 布局 ---------- */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100dvh}
+.sidebar{
+  position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;
+  background:var(--sidebar);border-right:1px solid var(--border);z-index:40;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:20px 18px 16px}
+.brand-mark{
+  width:32px;height:32px;border-radius:9px;background:var(--primary);color:var(--primary-fg);
+  display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);
+}
+.brand-name{font-size:14px;font-weight:650;letter-spacing:-.01em}
+.brand-sub{font-size:11px;color:var(--text-3);margin-top:1px}
+.nav{padding:4px 12px 12px;display:flex;flex-direction:column;gap:18px;overflow:auto}
+.nav-group{display:flex;flex-direction:column;gap:2px}
+.nav-title{font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-3);padding:0 8px 4px}
+.nav-item{
+  display:flex;align-items:center;gap:9px;height:31px;padding:0 8px;border-radius:7px;
+  color:var(--text-2);font-size:12.5px;transition:background .12s,color .12s;
+}
+.nav-item:hover{background:var(--surface);color:var(--text)}
+.nav-item.active{background:var(--card);color:var(--text);font-weight:550;box-shadow:var(--shadow-sm)}
+.nav-item svg{color:var(--text-3)}
+.nav-item.active svg{color:var(--text)}
+.sidebar-foot{margin-top:auto;padding:12px;display:grid;gap:10px}
+.env-pill{
+  display:flex;align-items:center;gap:6px;height:28px;padding:0 9px;border-radius:7px;
+  background:var(--surface);color:var(--text-2);font-size:11px;
+}
+.env-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--success);flex:none}
+.side-user{display:flex;align-items:center;gap:9px;padding:6px 4px 2px;border-top:1px solid var(--border)}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--primary);color:var(--primary-fg);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.side-user .u-name{font-size:12px;font-weight:550;line-height:1.3}
+.side-user .u-role{font-size:10.5px;color:var(--text-3)}
+.main{min-width:0}
+.topbar{
+  position:sticky;top:0;z-index:30;height:52px;display:flex;align-items:center;gap:10px;
+  padding:0 20px;border-bottom:1px solid var(--border);
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.3) blur(10px);
+}
+.crumb{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-3);min-width:0}
+.crumb strong{color:var(--text);font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb svg{color:var(--text-3)}
+.preview-pill{
+  display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;
+  border:1px dashed var(--border-strong);color:var(--text-3);font-size:10.5px;white-space:nowrap;
+}
+.topbar-user{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-2);white-space:nowrap}
+.topbar-user .avatar{width:24px;height:24px;font-size:10px}
+.page{max-width:1400px;margin:0 auto;padding:26px 32px 56px}
+.menu-btn{display:none}
+
+/* ---------- 通用控件 ---------- */
+.icon-btn{
+  width:30px;height:30px;display:inline-grid;place-items:center;border-radius:7px;
+  border:1px solid transparent;background:transparent;color:var(--text-2);flex:none;
+  transition:background .12s,color .12s,border-color .12s;
+}
+.icon-btn:hover{background:var(--surface-2);color:var(--text)}
+.icon-btn.bordered{border-color:var(--border);background:var(--card)}
+.icon-btn.sm{width:27px;height:27px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;
+  border-radius:var(--r-ctl);border:1px solid var(--border);background:var(--card);color:var(--text);
+  font-size:12.5px;font-weight:500;white-space:nowrap;transition:background .12s,border-color .12s,opacity .12s;
+}
+.btn:hover{background:var(--surface);border-color:var(--border-strong)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.btn.primary:hover{opacity:.88;background:var(--primary)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--text-2)}
+.btn.ghost:hover{background:var(--surface-2);color:var(--text)}
+.btn.sm{height:27px;padding:0 9px;font-size:12px;border-radius:7px}
+.btn.danger{color:var(--danger);border-color:var(--border)}
+.btn.danger:hover{background:var(--danger-soft);border-color:transparent}
+.btn.danger-solid{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.danger-solid:hover{opacity:.9;background:var(--danger)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 7px;border-radius:6px;
+  background:var(--surface);color:var(--text-2);font-size:11px;font-weight:500;white-space:nowrap;
+}
+.badge .dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.badge.info{background:var(--info-soft);color:var(--info-fg)}
+.badge.success{background:var(--success-soft);color:var(--success-fg)}
+.badge.warning{background:var(--warn-soft);color:var(--warn-fg)}
+.badge.danger{background:var(--danger-soft);color:var(--danger-fg)}
+.badge.outline{background:transparent;border:1px solid var(--border);color:var(--text-2)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-card);min-width:0;box-shadow:var(--shadow-sm)}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid var(--border)}
+.card-title{margin:0;font-size:14px;font-weight:600;letter-spacing:-.01em}
+.card-desc{margin:3px 0 0;font-size:12px;color:var(--text-2)}
+.card-desc code{font-family:var(--mono);font-size:11px;background:var(--surface);padding:1px 4px;border-radius:4px}
+.card-body{padding:16px 18px}
+code{font-family:var(--mono)}
+
+/* ---------- 页头 ---------- */
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:18px}
+.eyebrow{font-size:11px;color:var(--text-3);margin-bottom:4px}
+.page-title{margin:0;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.025em}
+.page-desc{margin:5px 0 0;color:var(--text-2);font-size:13px;max-width:720px}
+.page-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;padding-top:2px}
+.page-foot{margin-top:22px;display:flex;justify-content:space-between;gap:12px;color:var(--text-3);font-size:11px}
+
+/* ---------- 发布概览 ---------- */
+.release{
+  display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r-card);
+  box-shadow:var(--shadow-sm);overflow:hidden;
+}
+.release-main{padding:20px 22px 18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.release-side{padding:18px 20px;border-left:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:11px;min-width:0}
+.rel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.rel-kicker{font-size:11px;color:var(--text-3);letter-spacing:.01em}
+.rel-ver{font-size:30px;font-weight:680;letter-spacing:-.03em;line-height:1.12;font-variant-numeric:tabular-nums;margin-top:1px}
+.rel-ver.empty{font-size:22px;color:var(--danger-fg)}
+.rel-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;padding-top:2px}
+.live{
+  display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;
+  background:var(--success-soft);color:var(--success-fg);font-size:11px;font-weight:500;white-space:nowrap;
+}
+.live i{width:6px;height:6px;border-radius:50%;background:var(--success);box-shadow:0 0 0 3px color-mix(in srgb,var(--success) 16%,transparent)}
+.release-desc{font-size:12px;color:var(--text-2);max-width:48ch;margin:0}
+.release-facts{display:grid;gap:7px;margin:0}
+.fact{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:baseline;font-size:12px}
+.fact dt{color:var(--text-3);font-size:11.5px}
+.fact dd{margin:0;color:var(--text-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fact dd.mono{font-size:11.5px;color:var(--text)}
+.fact .dot-ok{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--success);margin-right:6px;vertical-align:1px}
+.fact .hint{color:var(--text-3);font-size:11px;margin-left:4px}
+.release-actions{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:2px;flex-wrap:wrap}
+
+.side-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.side-head h3{margin:0;font-size:12.5px;font-weight:600}
+.side-head p{margin:2px 0 0;font-size:11.5px;color:var(--text-3)}
+.platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.plat{
+  display:flex;align-items:center;gap:9px;padding:9px 10px;min-width:0;text-align:left;
+  border:1px solid var(--border);border-radius:var(--r-inner);background:var(--card);
+  transition:border-color .12s,box-shadow .12s,background .12s;
+}
+.plat:hover{border-color:var(--border-strong);background:var(--card-hover);box-shadow:var(--shadow-sm)}
+.plat.warn{border-color:color-mix(in srgb,var(--warn) 30%,var(--border));background:color-mix(in srgb,var(--warn-soft) 45%,var(--card))}
+.plat-ico{width:26px;height:26px;border-radius:7px;background:var(--surface);color:var(--text-2);display:grid;place-items:center;flex:none}
+.plat-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.plat-name{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:550;white-space:nowrap;min-width:0}
+.plat-arch{font-weight:400;color:var(--text-3);font-size:11px}
+.plat-pkg{font-family:var(--mono);font-size:10.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.plat.warn .plat-pkg{color:var(--warn-fg)}
+.plat-copy{color:var(--text-3);opacity:0;flex:none;transition:opacity .12s}
+.plat:hover .plat-copy,.plat:focus-visible .plat-copy{opacity:1}
+.src{
+  height:17px;padding:0 5px;border-radius:4px;display:inline-flex;align-items:center;flex:none;
+  font-size:9.5px;font-weight:600;letter-spacing:.01em;background:var(--info-soft);color:var(--info-fg);
+}
+.src.generic{background:var(--surface-2);color:var(--text-2)}
+.src.warn{background:var(--warn-soft);color:var(--warn-fg)}
+.src.bad{background:var(--danger-soft);color:var(--danger-fg)}
+.issue{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:var(--r-ctl);font-size:11.5px;line-height:1.45;margin-top:1px}
+.issue.warn{background:var(--warn-soft);color:var(--warn-fg)}
+.issue.danger{background:var(--danger-soft);color:var(--danger-fg)}
+.issue.ok{background:var(--success-soft);color:var(--success-fg)}
+.issue>svg{margin-top:1px}
+.issue-text{min-width:0;display:flex;flex-direction:column;gap:1px}
+.issue-text strong{font-weight:600}
+.issue-text span{opacity:.82}
+.issue-action{
+  margin-left:auto;align-self:center;flex:none;height:24px;padding:0 8px;border-radius:6px;
+  border:1px solid currentColor;background:transparent;color:inherit;font-size:11px;font-weight:500;
+}
+.issue-action:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+
+/* ---------- 内容区 ---------- */
+.content-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;margin-top:14px;align-items:start}
+.library{display:flex;flex-direction:column;overflow:hidden}
+.library .card-head{padding:14px 16px}
+.library .card-title{font-size:14px}
+.lib-toolbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.search{position:relative;flex:1 1 190px;max-width:280px;min-width:150px}
+.search svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none}
+.search input{
+  width:100%;height:30px;padding:0 10px 0 30px;border:1px solid var(--border);border-radius:var(--r-ctl);
+  background:var(--card);font-size:12.5px;transition:border-color .12s,box-shadow .12s;
+}
+.search input::placeholder{color:var(--text-3)}
+.search input:hover{border-color:var(--border-strong)}
+.search input:focus{outline:none;border-color:var(--border-strong);box-shadow:0 0 0 3px var(--surface)}
+.chips{display:flex;gap:2px;padding:3px;background:var(--surface);border-radius:var(--r-ctl)}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:6px;
+  color:var(--text-2);font-size:11.5px;white-space:nowrap;transition:background .12s,color .12s;
+}
+.chip:hover{color:var(--text)}
+.chip.active{background:var(--card);color:var(--text);font-weight:550;box-shadow:var(--shadow-sm)}
+.chip-n{font-size:10px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.chip.active .chip-n{color:var(--text-2)}
+.chip-toggle{
+  height:30px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-ctl);
+  background:var(--card);color:var(--text-2);font-size:11.5px;display:inline-flex;align-items:center;gap:5px;
+}
+.chip-toggle:hover{border-color:var(--border-strong);color:var(--text)}
+.chip-toggle[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.toolbar-note{font-size:11.5px;color:var(--text-3);white-space:nowrap;margin-left:auto}
+.table-wrap{width:100%;overflow:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+.pkg-table{table-layout:fixed}
+thead th{
+  padding:8px 14px;background:var(--surface);color:var(--text-3);font-size:10px;font-weight:600;
+  letter-spacing:.05em;text-transform:uppercase;text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);
+}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr{transition:background .1s}
+tbody tr:hover{background:color-mix(in srgb,var(--surface) 65%,transparent)}
+.col-size{width:74px}
+.col-time{width:96px}
+.col-usage{width:186px}
+.col-actions{width:118px;text-align:right}
+.file-cell{display:flex;align-items:center;gap:10px;min-width:0}
+.file-ico{
+  width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none;
+  font-family:var(--mono);font-size:8.5px;font-weight:700;letter-spacing:.02em;
+  background:var(--surface);color:var(--text-2);border:1px solid var(--border);
+}
+.ext-mac{background:#eef6ff;color:#0a66c2;border-color:#dbeafe}
+.ext-win{background:#f4f0ff;color:#6d28d9;border-color:#e9e2ff}
+.ext-app{background:#ecfdf5;color:#0f766e;border-color:#d1fae5}
+.ext-deb{background:#fff7ed;color:#b45309;border-color:#ffedd5}
+[data-theme="dark"] .ext-mac{background:rgba(56,132,255,.14);color:#8cc0ff;border-color:rgba(56,132,255,.2)}
+[data-theme="dark"] .ext-win{background:rgba(155,113,255,.14);color:#c4aeff;border-color:rgba(155,113,255,.2)}
+[data-theme="dark"] .ext-app{background:rgba(45,212,191,.12);color:#7fe0d0;border-color:rgba(45,212,191,.18)}
+[data-theme="dark"] .ext-deb{background:rgba(255,138,48,.12);color:#ffb373;border-color:rgba(255,138,48,.18)}
+.file-main{min-width:0;overflow:hidden}
+.file-name{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:550;white-space:nowrap;overflow:hidden}
+.file-name-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-name .badge{flex:none}
+.file-key{font-family:var(--mono);font-size:10.5px;color:var(--text-3);max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.size,.time{color:var(--text-2);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.uses{display:flex;flex-wrap:wrap;gap:4px;max-width:230px}
+.use{
+  display:inline-flex;align-items:center;height:19px;padding:0 6px;border-radius:4px;
+  background:var(--surface-2);color:var(--text-2);font-size:10px;font-weight:500;white-space:nowrap;
+}
+.use.info{background:var(--info-soft);color:var(--info-fg)}
+.use.warn{background:var(--warn-soft);color:var(--warn-fg)}
+.unused{font-size:11.5px;color:var(--text-3)}
+.actions{display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.actions .btn.ghost{color:var(--text-3)}
+.actions .btn.ghost:hover{color:var(--text)}
+@keyframes rowFlash{0%{background:var(--info-soft)}100%{background:transparent}}
+tr.row-new td{animation:rowFlash 2.6s ease-out}
+.lib-foot{display:flex;align-items:center;gap:8px;padding:9px 14px;border-top:1px solid var(--border);color:var(--text-3);font-size:11px}
+.table-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:44px 16px}
+.empty-ico{width:36px;height:36px;border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--text-3);margin-bottom:4px}
+.empty-title{font-size:13px;font-weight:600}
+.empty-desc{font-size:11.5px;color:var(--text-3);max-width:300px}
+.table-empty .btn{margin-top:8px}
+
+/* ---------- 侧栏说明卡 ---------- */
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.side .card-head{padding:13px 16px}
+.side .card-title{font-size:13px}
+.side .card-body{padding:13px 16px}
+.priority{list-style:none;margin:0;padding:0}
+.priority li{display:flex;gap:10px;padding:7px 0;position:relative}
+.priority li:not(:last-child)::after{content:"";position:absolute;left:10.5px;top:30px;bottom:-2px;width:1px;background:var(--border)}
+.p-index{
+  position:relative;z-index:1;width:21px;height:21px;border-radius:50%;border:1px solid var(--border-strong);
+  background:var(--card);color:var(--text-3);display:grid;place-items:center;font-size:10px;font-weight:600;flex:none;
+}
+.priority li.hit .p-index{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.p-body{min-width:0;flex:1}
+.p-label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500}
+.p-val{font-size:11px;color:var(--text-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-val.warn{color:var(--warn-fg)}
+.side-note{margin:9px 0 0;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--text-3);line-height:1.5}
+.read-list{display:grid;gap:8px;font-size:12px}
+.read-list>div{display:flex;align-items:baseline;gap:10px;min-width:0}
+.read-list .k{width:44px;flex:none;color:var(--text-3);font-size:11.5px}
+.read-list .v{color:var(--text-2);min-width:0}
+.read-list code{font-size:10.5px;background:var(--surface);border:1px solid var(--border);padding:1px 5px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.env-card{overflow:hidden}
+.env-card summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:13px 16px;font-size:13px;font-weight:600}
+.env-card summary::-webkit-details-marker{display:none}
+.env-card summary svg{color:var(--text-3);transition:transform .15s;margin-left:auto}
+.env-card[open] summary svg{transform:rotate(180deg)}
+.env-list{padding:0 16px 12px;display:grid;gap:6px}
+.env-row{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:10.5px;min-width:0}
+.env-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.env-row span:first-child{color:var(--text-2);flex:1 1 auto}
+.env-row span:last-child{color:var(--text-3);max-width:44%;flex:0 1 auto}
+
+/* ---------- 抽屉 ---------- */
+.scrim{position:fixed;inset:0;z-index:60;background:var(--overlay);opacity:0;transition:opacity .2s ease}
+.scrim.in{opacity:1}
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;z-index:61;width:min(600px,100vw);
+  background:var(--card);display:flex;flex-direction:column;
+  box-shadow:-24px 0 64px rgba(0,0,0,.18);transform:translateX(100%);
+  transition:transform .24s cubic-bezier(.2,.8,.2,1);
+}
+.drawer.in{transform:none}
+.drawer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--border)}
+.drawer-head h2{margin:0;font-size:16px;font-weight:650;letter-spacing:-.015em}
+.drawer-head p{margin:3px 0 0;font-size:12px;color:var(--text-2)}
+.drawer-body{flex:1;overflow:auto;padding:20px 22px;display:flex;flex-direction:column;gap:22px}
+.form-section{display:flex;flex-direction:column;gap:10px}
+.form-section>h4{margin:0;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-3)}
+.field{display:grid;gap:6px;min-width:0}
+.field>label{font-size:12px;color:var(--text-2);font-weight:500}
+.field .hint{font-size:11px;color:var(--text-3);line-height:1.5}
+.field .hint code{font-size:10.5px;background:var(--surface);padding:1px 4px;border-radius:4px}
+.field .field-error{font-size:11px;color:var(--danger-fg)}
+.input,.select{
+  width:100%;height:34px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-ctl);
+  background:var(--card);color:var(--text);font-size:13px;transition:border-color .12s,box-shadow .12s;
+}
+.input::placeholder{color:var(--text-3)}
+.input:hover,.select:hover{border-color:var(--border-strong)}
+.input:focus,.select:focus{outline:none;border-color:var(--border-strong);box-shadow:0 0 0 3px var(--surface)}
+.input.invalid,.select.invalid{border-color:var(--danger);box-shadow:0 0 0 3px var(--danger-soft)}
+.select{
+  appearance:none;padding-right:28px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23171717' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;
+}
+[data-theme="dark"] .select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23f2f2f2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.inline-warn{
+  display:flex;align-items:flex-start;gap:7px;padding:8px 10px;border-radius:var(--r-ctl);
+  background:var(--warn-soft);color:var(--warn-fg);font-size:11.5px;line-height:1.45;
+}
+.inline-warn.danger{background:var(--danger-soft);color:var(--danger-fg)}
+.inline-warn svg{margin-top:1px;flex:none}
+.adv-toggle{
+  display:flex;align-items:center;gap:8px;width:100%;height:36px;padding:0 2px;
+  border-top:1px solid var(--border);padding-top:10px;margin-top:2px;text-align:left;
+}
+.adv-toggle svg.chev{color:var(--text-3);transition:transform .15s}
+.adv-toggle[aria-expanded="true"] svg.chev{transform:rotate(180deg)}
+.adv-toggle .label{font-size:12.5px;font-weight:550}
+.adv-hint{font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adv-body{display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.adv-note{font-size:11px;color:var(--text-3);margin-bottom:2px}
+.pcfg{padding:11px 12px;border:1px solid var(--border);border-radius:var(--r-inner);display:grid;gap:8px;transition:border-color .2s,background .2s}
+.pcfg-head{display:flex;align-items:center;gap:8px;min-width:0}
+.pcfg-ico{width:22px;height:22px;border-radius:6px;background:var(--surface);color:var(--text-2);display:grid;place-items:center;flex:none}
+.pcfg-name{font-size:12px;font-weight:550;white-space:nowrap}
+.pcfg-name em{font-style:normal;font-weight:400;color:var(--text-3);margin-left:3px}
+.pcfg-state{margin-left:auto;font-size:10.5px;color:var(--text-3);white-space:nowrap}
+.pcfg-state.ok{color:var(--success-fg)}
+.pcfg-state.url{color:var(--info-fg)}
+.pcfg.attention{border-color:var(--warn);background:color-mix(in srgb,var(--warn-soft) 45%,var(--card));animation:attention 1.6s ease}
+@keyframes attention{0%,100%{box-shadow:0 0 0 0 transparent}30%{box-shadow:0 0 0 3px var(--warn-soft)}}
+.drawer-foot{display:flex;align-items:center;gap:8px;padding:13px 22px;border-top:1px solid var(--border);background:color-mix(in srgb,var(--card) 86%,var(--bg))}
+.save-state{font-size:11px;color:var(--text-3);display:inline-flex;align-items:center;gap:6px}
+.save-state.dirty{color:var(--warn-fg)}
+.save-state.dirty::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--warn)}
+
+/* ---------- 弹窗 ---------- */
+dialog.modal{
+  border:0;padding:0;background:var(--card);color:var(--text);border-radius:16px;
+  width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 48px);box-shadow:var(--shadow-lg);
+  overflow:hidden;
+}
+dialog.modal[open]{display:flex;flex-direction:column}
+dialog.modal::backdrop{background:var(--overlay);backdrop-filter:blur(2px)}
+dialog.modal.modal-sm{width:min(440px,calc(100vw - 32px))}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 14px}
+.modal-head h2{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em}
+.modal-head p{margin:3px 0 0;font-size:12px;color:var(--text-2)}
+.modal-body{padding:0 20px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.modal-foot{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid var(--border);background:color-mix(in srgb,var(--card) 86%,var(--bg))}
+.foot-hint{font-size:11px;color:var(--text-3)}
+.drop{
+  border:1.5px dashed var(--border-strong);border-radius:var(--r-inner);background:var(--surface);
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 18px;
+  cursor:pointer;transition:border-color .12s,background .12s;
+}
+.drop:hover,.drop.drag{border-color:var(--text-3);background:var(--surface-2)}
+.drop-ico{width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--border);display:grid;place-items:center;color:var(--text-2);margin-bottom:2px}
+.drop-title{font-size:12.5px;font-weight:500}
+.drop-title .link{color:var(--info-fg);text-decoration:underline;text-underline-offset:2px}
+.drop-hint{font-size:11px;color:var(--text-3);line-height:1.5}
+.filepick{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-inner);background:var(--surface)}
+.pick-main{min-width:0;flex:1}
+.pick-name{font-size:12.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick-size{font-size:11px;color:var(--text-3);margin-top:1px}
+.upload-fields{display:grid;gap:12px}
+.upload-progress{display:flex;flex-direction:column;gap:5px}
+.upload-progress .bar{height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.upload-progress .bar i{display:block;height:100%;width:0;background:var(--primary);border-radius:999px;transition:width .12s linear}
+.upload-progress span{font-size:11px;color:var(--text-3)}
+.form-error{font-size:11.5px;color:var(--danger-fg);background:var(--danger-soft);padding:7px 9px;border-radius:6px}
+
+/* ---------- 菜单 ---------- */
+.ctx{
+  position:fixed;z-index:85;min-width:184px;padding:4px;background:var(--card);
+  border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-pop);
+  display:flex;flex-direction:column;gap:1px;opacity:0;transform:translateY(-3px);
+  transition:opacity .12s,transform .12s;
+}
+.ctx.in{opacity:1;transform:none}
+.ctx button{
+  display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:6px;
+  font-size:12.5px;color:var(--text);text-align:left;white-space:nowrap;
+}
+.ctx button:hover{background:var(--surface-2)}
+.ctx button.danger{color:var(--danger-fg)}
+.ctx button.danger:hover{background:var(--danger-soft)}
+.ctx hr{border:0;border-top:1px solid var(--border);margin:4px 2px}
+.ctx .ctx-note{font-size:10.5px;color:var(--text-3);padding:4px 8px 2px}
+
+/* ---------- Toast ---------- */
+.toast-root{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.toast{
+  display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;
+  background:#171717;color:#fff;font-size:12.5px;box-shadow:var(--shadow-pop);
+  opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s;
+}
+.toast.in{opacity:1;transform:none}
+[data-theme="dark"] .toast{background:#f2f2f2;color:#111}
+.toast svg{color:#7ee2a0}
+.toast.warn svg{color:#ffc46b}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1360px){
+  .content-grid{grid-template-columns:1fr}
+  .side{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+  .env-card{grid-column:1 / -1}
+}
+@media (max-width:1080px){
+  .release{grid-template-columns:1fr}
+  .release-side{border-left:0;border-top:1px solid var(--border)}
+}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:244px;height:100dvh;transform:translateX(-100%);transition:transform .2s ease;z-index:50}
+  body.sidebar-open .sidebar{transform:none}
+  .sidebar-backdrop{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.36)}
+  .menu-btn{display:inline-grid}
+  .topbar{padding:0 14px}
+  .page{padding:20px 18px 48px}
+  .topbar-user span:last-child{display:none}
+  .preview-pill{display:none}
+}
+@media (max-width:760px){
+  .page-head{flex-direction:column;gap:12px}
+  .page-actions{width:100%}
+  .page-actions .btn{flex:1}
+  .platform-grid{grid-template-columns:1fr}
+  .side{grid-template-columns:1fr}
+  .col-time{display:none}
+  .col-usage{width:150px}
+  .lib-toolbar{gap:6px}
+  .toolbar-note{display:none}
+  .file-key{max-width:220px}
+  .form-grid{grid-template-columns:1fr}
+  .adv-hint{display:none}
+}
+@media (max-width:560px){
+  .page{padding:16px 12px 40px}
+  .release-main,.release-side{padding:16px}
+  .col-size{display:none}
+  .actions .copy-label{display:none}
+  .col-actions{width:84px}
+  .col-usage{width:118px}
+  .uses{max-width:118px}
+  .topbar{gap:6px}
+  .toast{max-width:calc(100vw - 24px)}
+}
+@media (max-width:460px){
+  .col-usage{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- 图标 sprite -->
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01M8 14h.01M16 14h.01M12 14h.01"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4M10 8h4M18 16h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-package" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-audit" viewBox="0 0 24 24"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M9 7h6M9 11h6M9 15h4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.35.38.64.68.86.3.22.66.34 1.03.34H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></symbol>
+  <symbol id="i-windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 5.55 10.4 4.5v7H3v-5.95zm8.6-1.22L21 3v8.5h-9.4V4.33zM3 12.7h7.4v7L3 18.65V12.7zm8.6 0H21V21l-9.4-1.32V12.7z"/></symbol>
+  <symbol id="i-linux" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="18" height="14" viewBox="0 0 292 218" fill="none" aria-hidden="true">
+          <path fill="currentColor" d="M134.4.13 116.48 25.6a15.6 15.6 0 0 1-12.42 6.4H6.4V0h128zM256 .13 102.4 217.73H0L153.6.13H256zM121.6 217.73l18.05-25.6a15.6 15.6 0 0 1 12.42-6.4h97.53v32H121.6z"/>
+          <g fill="#4DA3FF"><rect x="262" y="27" width="28" height="10" rx="5"/><rect x="271" y="18" width="10" height="28" rx="5"/></g>
+        </svg>
+      </div>
+      <div><div class="brand-name">Zcode-Plus 管理</div><div class="brand-sub">本地账号服务</div></div>
+    </div>
+    <nav class="nav" aria-label="管理导航">
+      <div class="nav-group"><div class="nav-title">工作台</div>
+        <a class="nav-item" href="#"><svg class="i"><use href="#i-dashboard"/></svg><span>概览</span></a>
+      </div>
+      <div class="nav-group"><div class="nav-title">访问控制</div>
+        <a class="nav-item" href="#"><svg class="i"><use href="#i-users"/></svg><span>用户</span></a>
+        <a class="nav-item" href="#"><svg class="i"><use href="#i-shield"/></svg><span>角色与权限</span></a>
+        <a class="nav-item" href="#"><svg class="i"><use href="#i-building"/></svg><span>组织</span></a>
+        <a class="nav-item" href="#"><svg class="i"><use href="#i-server"/></svg><span>客户端</span></a>
+      </div>
+      <div class="nav-group"><div class="nav-title">模型服务</div>
+        <a class="nav-item" href="#"><svg class="i"><use href="#i-sliders"/></svg><span>模型配置</span></a>
+        <a class="nav-item" href="#"><svg class="i"><use href="#i-chart"/></svg><span>使用详情</span></a>
+      </div>
+      <div class="nav-group"><div class="nav-title">运营</div>
+        <a class="nav-item" href="#"><svg class="i"><use href="#i-message"/></svg><span>反馈</span></a>
+        <a class="nav-item" href="#"><svg class="i"><use href="#i-package"/></svg><span>插件市场</span></a>
+        <a class="nav-item active" href="#" aria-current="page"><svg class="i"><use href="#i-download"/></svg><span>客户端安装包</span></a>
+      </div>
+      <div class="nav-group"><div class="nav-title">系统</div>
+        <a class="nav-item" href="#"><svg class="i"><use href="#i-audit"/></svg><span>审计日志</span></a>
+        <a class="nav-item" href="#"><svg class="i"><use href="#i-settings"/></svg><span>设置</span></a>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="env-pill"><span class="dot"></span>对象存储已连接</div>
+      <div class="side-user"><span class="avatar">管</span><div><div class="u-name">管理员</div><div class="u-role">admin</div></div></div>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" type="button" data-action="toggle-sidebar" aria-label="打开导航"><svg class="i"><use href="#i-list"/></svg></button>
+      <div class="crumb"><span>运营</span><svg class="i" width="12" height="12"><use href="#i-chevron-right"/></svg><strong>客户端安装包</strong></div>
+      <div class="spacer"></div>
+      <span class="preview-pill">交互原型</span>
+      <button class="icon-btn bordered" type="button" id="theme-btn" data-action="toggle-theme" aria-label="切换主题" title="切换主题"><svg class="i"><use href="#i-moon"/></svg></button>
+      <span class="topbar-user"><span class="avatar">管</span><span>管理员</span></span>
+    </header>
+
+    <main class="page">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">运营 / 客户端安装包</div>
+          <h1 class="page-title">客户端安装包</h1>
+          <p class="page-desc">上传私有化客户端安装包，并按平台发布下载地址。客户端启动后自动检查更新，保存即生效。</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn" type="button" data-action="refresh"><svg class="i" width="14" height="14"><use href="#i-refresh"/></svg>刷新</button>
+          <button class="btn primary" type="button" data-action="open-upload"><svg class="i" width="14" height="14"><use href="#i-upload"/></svg>上传安装包</button>
+        </div>
+      </div>
+
+      <section class="release" id="release-card" aria-label="当前发布"></section>
+
+      <div class="content-grid">
+        <section class="card library" aria-label="安装包库">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">安装包库</h2>
+              <p class="card-desc">文件存储在 MinIO 的 <code>client-packages/</code> 下，客户端通过账号服务代理下载。</p>
+            </div>
+            <span class="badge" id="lib-count-badge">8 个包</span>
+          </div>
+          <div class="lib-toolbar">
+            <label class="search">
+              <svg class="i" width="14" height="14"><use href="#i-search"/></svg>
+              <input id="pkg-search" type="search" placeholder="搜索文件名或对象键…" aria-label="搜索安装包">
+            </label>
+            <div class="chips" id="platform-chips" role="group" aria-label="按平台筛选">
+              <button class="chip active" type="button" data-platform="all">全部<span class="chip-n">8</span></button>
+              <button class="chip" type="button" data-platform="macos">macOS<span class="chip-n">3</span></button>
+              <button class="chip" type="button" data-platform="windows">Windows<span class="chip-n">3</span></button>
+              <button class="chip" type="button" data-platform="linux">Linux<span class="chip-n">2</span></button>
+            </div>
+            <button class="chip-toggle" type="button" id="used-toggle" aria-pressed="false">
+              <svg class="i" width="12" height="12"><use href="#i-check"/></svg>仅看使用中
+            </button>
+            <span class="toolbar-note" id="lib-summary"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="pkg-table">
+              <thead><tr><th>文件</th><th class="col-size">大小</th><th class="col-time">更新时间</th><th class="col-usage">使用于</th><th class="col-actions">操作</th></tr></thead>
+              <tbody id="pkg-tbody"></tbody>
+            </table>
+          </div>
+          <div class="lib-foot">
+            <span id="lib-foot-count"></span>
+            <span class="spacer"></span>
+            <span>单包上限 2 GB · 对象前缀 client-packages/</span>
+          </div>
+        </section>
+
+        <aside class="side">
+          <section class="card">
+            <div class="card-head"><div><h2 class="card-title">下载地址生效顺序</h2><p class="card-desc">自上而下，命中即停止。</p></div></div>
+            <div class="card-body">
+              <ol class="priority" id="priority-list"></ol>
+              <p class="side-note">以上四步都未命中时读取环境变量；管理端保存的配置整体优先于环境变量。</p>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2 class="card-title">客户端读取</h2><span class="badge success"><span class="dot"></span>自动</span></div>
+            <div class="card-body read-list">
+              <div><span class="k">接口</span><span class="v"><code>GET /api/v1/client/configs</code></span></div>
+              <div><span class="k">首次</span><span class="v">启动后 <strong>5 秒</strong></span></div>
+              <div><span class="k">轮询</span><span class="v">每 <strong>4 小时</strong></span></div>
+              <div><span class="k">生效</span><span class="v">保存后立即</span></div>
+            </div>
+          </section>
+
+          <details class="card env-card">
+            <summary>环境变量兜底<span class="badge">4 项</span><svg class="i" width="13" height="13"><use href="#i-chevron-down"/></svg></summary>
+            <div class="env-list">
+              <div class="env-row"><span>LOCAL_ACCOUNT_CLIENT_LATEST_VERSION</span><span>4.1.2</span></div>
+              <div class="env-row"><span>LOCAL_ACCOUNT_CLIENT_PACKAGE_KEY</span><span>ZCode-4.1.2-arm64.dmg</span></div>
+              <div class="env-row"><span>LOCAL_ACCOUNT_CLIENT_DOWNLOAD_URL</span><span>未配置</span></div>
+              <div class="env-row"><span>..._PACKAGE_KEY_DARWIN_X64</span><span>未配置</span></div>
+            </div>
+          </details>
+        </aside>
+      </div>
+
+      <footer class="page-foot">
+        <span>设计预览 · 数据为演示，所有交互均可点击体验</span>
+        <span>对象存储 · MinIO</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- 发布配置抽屉 -->
+<div class="scrim" id="drawer-scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+  <div class="drawer-head">
+    <div>
+      <h2 id="drawer-title">编辑发布配置</h2>
+      <p>保存后立即生效，无需重启客户端。</p>
+    </div>
+    <button class="icon-btn" type="button" data-action="close-drawer" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="drawer-body">
+    <section class="form-section">
+      <h4>版本</h4>
+      <div class="field">
+        <label for="cfg-version">最新版本</label>
+        <input class="input" id="cfg-version" name="version" placeholder="例如 4.2.1" autocomplete="off" spellcheck="false">
+        <span class="hint">semver 格式；留空回退环境变量 <code>4.1.2</code>。</span>
+        <span class="field-error" id="err-version" hidden></span>
+      </div>
+    </section>
+
+    <section class="form-section">
+      <h4>通用下载</h4>
+      <div class="form-grid">
+        <div class="field">
+          <label for="cfg-generic-key">通用安装包</label>
+          <select class="select" id="cfg-generic-key"></select>
+          <span class="hint">未单独配置的平台会回退到这里。</span>
+        </div>
+        <div class="field">
+          <label for="cfg-generic-url">通用下载地址</label>
+          <input class="input" id="cfg-generic-url" type="url" placeholder="https://…（可选）" autocomplete="off" spellcheck="false">
+          <span class="hint">HTTP(S) 绝对地址，优先级高于安装包。</span>
+          <span class="field-error" id="err-generic-url" hidden></span>
+        </div>
+      </div>
+      <div class="inline-warn" id="generic-url-warning" hidden>
+        <svg class="i" width="13" height="13"><use href="#i-alert"/></svg>
+        <span>已设置通用下载地址：所有平台将优先使用该 URL，下方平台安装包配置会被忽略。</span>
+      </div>
+    </section>
+
+    <section class="form-section">
+      <button class="adv-toggle" type="button" id="adv-toggle" aria-expanded="false">
+        <svg class="i chev" width="13" height="13"><use href="#i-chevron-down"/></svg>
+        <span class="label">平台专属下载</span>
+        <span class="badge" id="adv-badge">4 / 6 已配置</span>
+        <span class="spacer"></span>
+        <span class="adv-hint">未配置的平台回退通用安装包</span>
+      </button>
+      <div class="adv-body" id="adv-body" hidden>
+        <p class="adv-note">平台专属 URL 与安装包优先于通用配置；自定义 URL 优先级最高。</p>
+        <div id="platform-config-list"></div>
+      </div>
+    </section>
+  </div>
+  <div class="drawer-foot">
+    <span class="save-state" id="save-state"></span>
+    <span class="spacer"></span>
+    <button class="btn" type="button" data-action="close-drawer">取消</button>
+    <button class="btn primary" type="button" data-action="save-config" id="save-btn" disabled>保存配置</button>
+  </div>
+</aside>
+
+<!-- 上传弹窗 -->
+<dialog class="modal" id="upload-dialog" aria-labelledby="upload-title">
+  <div class="modal-head">
+    <div><h2 id="upload-title">上传安装包</h2><p>上传到 MinIO 的 client-packages/ 目录。</p></div>
+    <button class="icon-btn" type="button" data-action="close-upload" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="modal-body">
+    <div class="drop" id="dropzone" tabindex="0" role="button" aria-label="选择或拖拽安装包">
+      <span class="drop-ico"><svg class="i" width="18" height="18"><use href="#i-upload"/></svg></span>
+      <div class="drop-title">拖拽安装包到此处，或 <span class="link">选择文件</span></div>
+      <div class="drop-hint">支持 dmg / exe / msi / pkg / AppImage / deb / rpm / zip / tar.gz<br>单个文件不超过 2 GB</div>
+      <input id="file-input" type="file" hidden accept=".dmg,.exe,.msi,.pkg,.appimage,.AppImage,.deb,.rpm,.zip,.tgz,.tar.gz">
+    </div>
+    <div class="filepick" id="filepick" hidden>
+      <span class="file-ico" id="pick-ico">DMG</span>
+      <div class="pick-main"><div class="pick-name" id="pick-name"></div><div class="pick-size" id="pick-size"></div></div>
+      <button class="icon-btn" type="button" data-action="remove-file" aria-label="移除文件"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="upload-fields" id="upload-fields" hidden>
+      <div class="field">
+        <label for="up-key">对象键</label>
+        <input class="input mono" id="up-key" autocomplete="off" spellcheck="false">
+        <span class="hint">必须以 client-packages/ 开头；默认使用文件名。</span>
+        <span class="field-error" id="err-key" hidden></span>
+      </div>
+      <div class="field">
+        <label for="up-platform">平台</label>
+        <select class="select" id="up-platform">
+          <option value="macos-arm64">macOS · Apple 芯片</option>
+          <option value="macos-x64">macOS · Intel</option>
+          <option value="windows-x64">Windows · x64</option>
+          <option value="windows-arm64">Windows · ARM64</option>
+          <option value="linux-x64">Linux · x64</option>
+          <option value="linux-arm64">Linux · ARM64</option>
+          <option value="other">其他 / 通用</option>
+        </select>
+        <span class="hint">用于列表筛选与配置建议，不影响下载地址。</span>
+      </div>
+    </div>
+    <div class="upload-progress" id="upload-progress" hidden>
+      <div class="bar"><i id="bar-fill"></i></div>
+      <span id="progress-label">准备上传…</span>
+    </div>
+    <div class="form-error" id="upload-error" hidden></div>
+  </div>
+  <div class="modal-foot">
+    <span class="foot-hint">上传不会自动修改发布配置</span>
+    <span class="spacer"></span>
+    <button class="btn" type="button" data-action="close-upload">取消</button>
+    <button class="btn primary" type="button" data-action="start-upload" id="upload-btn" disabled>上传</button>
+  </div>
+</dialog>
+
+<!-- 删除确认 -->
+<dialog class="modal modal-sm" id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="modal-head">
+    <div><h2 id="confirm-title">删除安装包</h2><p id="confirm-desc"></p></div>
+    <button class="icon-btn" type="button" data-action="close-confirm" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="modal-body" id="confirm-body">
+    <div class="inline-warn danger" id="confirm-warning" hidden></div>
+  </div>
+  <div class="modal-foot">
+    <span class="spacer"></span>
+    <button class="btn" type="button" data-action="close-confirm">取消</button>
+    <button class="btn danger-solid" type="button" id="confirm-ok">删除</button>
+  </div>
+</dialog>
+
+<div class="toast-root" id="toast-root" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const icon = (name, size = 16, cls = '') =>
+    `<svg class="i ${cls}" width="${size}" height="${size}"><use href="#i-${name}"/></svg>`;
+  const esc = (value) =>
+    String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const ORIGIN = 'https://console.example.com';
+
+  const PLATFORMS = [
+    { suffix: 'DARWIN_ARM64', os: 'macos', name: 'macOS', arch: 'Apple 芯片', short: 'macOS arm64', opt: 'macos-arm64', icon: 'apple' },
+    { suffix: 'DARWIN_X64', os: 'macos', name: 'macOS', arch: 'Intel', short: 'macOS x64', opt: 'macos-x64', icon: 'apple' },
+    { suffix: 'WIN32_X64', os: 'windows', name: 'Windows', arch: 'x64', short: 'Windows x64', opt: 'windows-x64', icon: 'windows' },
+    { suffix: 'WIN32_ARM64', os: 'windows', name: 'Windows', arch: 'ARM64', short: 'Windows ARM64', opt: 'windows-arm64', icon: 'windows' },
+    { suffix: 'LINUX_X64', os: 'linux', name: 'Linux', arch: 'x64', short: 'Linux x64', opt: 'linux-x64', icon: 'linux' },
+    { suffix: 'LINUX_ARM64', os: 'linux', name: 'Linux', arch: 'ARM64', short: 'Linux ARM64', opt: 'linux-arm64', icon: 'linux' }
+  ];
+
+  const state = {
+    version: '4.2.0',
+    genericKey: 'client-packages/ZCode-4.2.0-x64.dmg',
+    genericUrl: '',
+    platformKeys: {
+      DARWIN_ARM64: 'client-packages/ZCode-4.2.0-arm64.dmg',
+      DARWIN_X64: 'client-packages/ZCode-4.2.0-x64.dmg',
+      WIN32_X64: 'client-packages/ZCode-Setup-4.2.0-x64.exe',
+      LINUX_X64: 'client-packages/ZCode-4.2.0-x86_64.AppImage'
+    },
+    platformUrls: {},
+    updatedAt: '2026-11-28T18:42:00+08:00'
+  };
+
+  let packages = [
+    { key: 'client-packages/ZCode-4.2.0-arm64.dmg', name: 'ZCode-4.2.0-arm64.dmg', size: 176600000, updatedAt: '2026-11-28T18:42:00+08:00', platform: 'macos' },
+    { key: 'client-packages/ZCode-4.2.0-x64.dmg', name: 'ZCode-4.2.0-x64.dmg', size: 172100000, updatedAt: '2026-11-28T18:40:00+08:00', platform: 'macos' },
+    { key: 'client-packages/ZCode-Setup-4.2.0-x64.exe', name: 'ZCode-Setup-4.2.0-x64.exe', size: 128600000, updatedAt: '2026-11-28T18:37:00+08:00', platform: 'windows' },
+    { key: 'client-packages/ZCode-Setup-4.2.0-arm64.exe', name: 'ZCode-Setup-4.2.0-arm64.exe', size: 126200000, updatedAt: '2026-11-28T18:35:00+08:00', platform: 'windows' },
+    { key: 'client-packages/ZCode-4.2.0-x86_64.AppImage', name: 'ZCode-4.2.0-x86_64.AppImage', size: 154800000, updatedAt: '2026-11-28T18:33:00+08:00', platform: 'linux' },
+    { key: 'client-packages/ZCode-4.2.0-arm64.AppImage', name: 'ZCode-4.2.0-arm64.AppImage', size: 149300000, updatedAt: '2026-11-28T18:31:00+08:00', platform: 'linux' },
+    { key: 'client-packages/ZCode-4.1.2-arm64.dmg', name: 'ZCode-4.1.2-arm64.dmg', size: 165700000, updatedAt: '2026-11-02T10:12:00+08:00', platform: 'macos' },
+    { key: 'client-packages/ZCode-Setup-4.1.2-x64.exe', name: 'ZCode-Setup-4.1.2-x64.exe', size: 124400000, updatedAt: '2026-11-02T10:08:00+08:00', platform: 'windows' }
+  ];
+
+  const filters = { q: '', platform: 'all', usedOnly: false };
+  const newKeys = new Set();
+  let lastFocused = null;
+
+  /* ---------- 工具 ---------- */
+  function fmtTime(value) {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '-';
+    return `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+  function fmtSize(bytes) {
+    const n = Number(bytes) || 0;
+    if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(2)} GB`;
+    if (n >= 1024 ** 2) return `${(n / 1024 ** 2).toFixed(1)} MB`;
+    if (n >= 1024) return `${Math.round(n / 1024)} KB`;
+    return `${n} B`;
+  }
+  function totalSize() {
+    return packages.reduce((sum, p) => sum + p.size, 0);
+  }
+  function extOf(name) {
+    const lower = String(name).toLowerCase();
+    if (lower.endsWith('.tar.gz')) return 'TGZ';
+    const match = lower.match(/\.([a-z0-9]+)$/);
+    return match ? match[1].toUpperCase() : 'FILE';
+  }
+  function extBadge(value) {
+    const e = String(value).toLowerCase();
+    if (e === 'appimage') return 'APP';
+    if (e === 'tar.gz') return 'TGZ';
+    return e.toUpperCase();
+  }
+  function extClass(value) {
+    const e = String(value).toLowerCase();
+    if (e === 'dmg' || e === 'pkg') return 'ext-mac';
+    if (e === 'exe' || e === 'msi') return 'ext-win';
+    if (e === 'appimage') return 'ext-app';
+    if (e === 'deb' || e === 'rpm') return 'ext-deb';
+    return '';
+  }
+  function linkFor(key) {
+    const relative = String(key).replace(/^client-packages\//, '');
+    return `${ORIGIN}/client-packages/${relative.split('/').map(encodeURIComponent).join('/')}`;
+  }
+  function packageByKey(key) {
+    return packages.find((item) => item.key === key) || null;
+  }
+  function shortUrl(url) {
+    return String(url).replace(/^https?:\/\//, '');
+  }
+  function osLabel(os) {
+    return os === 'macos' ? 'macOS' : os === 'windows' ? 'Windows' : os === 'linux' ? 'Linux' : '通用';
+  }
+  function isOverridden() {
+    return Boolean(
+      state.version ||
+      state.genericKey ||
+      state.genericUrl ||
+      Object.keys(state.platformKeys).length ||
+      Object.keys(state.platformUrls).length
+    );
+  }
+
+  function usagesFor(pkg) {
+    const list = [];
+    if (state.genericKey === pkg.key) list.push({ label: '通用', tone: 'info' });
+    PLATFORMS.forEach((platform) => {
+      if (state.platformKeys[platform.suffix] === pkg.key) list.push({ label: platform.short, tone: '' });
+    });
+    return list;
+  }
+  function isReferenced(key) {
+    if (state.genericKey === key) return true;
+    return PLATFORMS.some((platform) => state.platformKeys[platform.suffix] === key);
+  }
+
+  function resolvePlatform(platform) {
+    const platformUrl = state.platformUrls[platform.suffix];
+    if (platformUrl) return { kind: 'url', url: platformUrl, source: '平台 URL', tone: 'info' };
+    if (state.genericUrl) return { kind: 'url', url: state.genericUrl, source: '通用 URL', tone: 'generic' };
+    const platformKey = state.platformKeys[platform.suffix];
+    if (platformKey) {
+      const file = packageByKey(platformKey);
+      if (!file) return { kind: 'missing', key: platformKey, source: '引用失效', tone: 'bad', warn: true };
+      return { kind: 'package', key: platformKey, file, source: '平台专属', tone: 'info' };
+    }
+    if (state.genericKey) {
+      const file = packageByKey(state.genericKey);
+      if (!file) return { kind: 'missing', key: state.genericKey, source: '引用失效', tone: 'bad', warn: true };
+      const mismatch = Boolean(file.platform && file.platform !== platform.os);
+      return { kind: 'package', key: state.genericKey, file, source: '回退通用', tone: mismatch ? 'warn' : 'generic', warn: mismatch };
+    }
+    return { kind: 'none', source: '未配置', tone: 'bad', warn: true };
+  }
+
+  /* ---------- 发布概览 ---------- */
+  function collectIssues() {
+    const missing = PLATFORMS.filter((p) => resolvePlatform(p).kind === 'missing');
+    const mismatch = PLATFORMS.filter((p) => {
+      const r = resolvePlatform(p);
+      return r.kind === 'package' && r.source === '回退通用' && r.warn;
+    });
+    const none = PLATFORMS.filter((p) => resolvePlatform(p).kind === 'none');
+    const issues = [];
+    if (missing.length) {
+      issues.push({
+        tone: 'danger',
+        title: '安装包引用已失效',
+        desc: `${missing.map((p) => p.short).join('、')} 引用的文件已不存在，客户端可能无法下载更新。`,
+        action: '去修复'
+      });
+    }
+    if (mismatch.length) {
+      const fallbackName = packageByKey(state.genericKey)?.name || '通用安装包';
+      const fallbackOs = osLabel(packageByKey(state.genericKey)?.platform);
+      issues.push({
+        tone: 'warn',
+        title: `${mismatch.length} 个平台回退到不匹配的安装包`,
+        desc: `${mismatch.map((p) => p.short).join('、')} 尚未配置专属包，将下载 ${fallbackName}（${fallbackOs}），客户端可能无法安装。`,
+        action: '补全配置'
+      });
+    }
+    if (none.length) {
+      issues.push({
+        tone: 'danger',
+        title: `${none.length} 个平台没有可用下载地址`,
+        desc: `${none.map((p) => p.short).join('、')} 未配置安装包或下载 URL。`,
+        action: '去配置'
+      });
+    }
+    return issues;
+  }
+
+  function renderHero() {
+    const container = $('#release-card');
+    const genericFile = packageByKey(state.genericKey);
+    const sourceBadge = isOverridden()
+      ? '<span class="badge info">管理端覆盖</span>'
+      : '<span class="badge outline">环境变量</span>';
+    const versionHtml = state.version
+      ? `<div class="rel-ver">${esc(state.version)}</div>`
+      : '<div class="rel-ver empty">未配置</div>';
+
+    const genericText = state.genericKey
+      ? genericFile
+        ? `${genericFile.name} · ${fmtSize(genericFile.size)}`
+        : `引用已失效：${state.genericKey.split('/').pop()}`
+      : '未配置';
+
+    const cells = PLATFORMS.map((platform) => {
+      const r = resolvePlatform(platform);
+      let label = '';
+      let src = '';
+      let tone = '';
+      let warn = false;
+      let url = '';
+      if (r.kind === 'package') {
+        label = r.file.name;
+        url = linkFor(r.file.key);
+        src = r.source === '平台专属' ? '专属' : '回退';
+        tone = r.source === '平台专属' ? 'info' : r.warn ? 'warn' : 'generic';
+        warn = Boolean(r.warn);
+      } else if (r.kind === 'url') {
+        label = shortUrl(r.url);
+        url = r.url;
+        src = 'URL';
+        tone = 'info';
+      } else if (r.kind === 'missing') {
+        label = '引用已失效';
+        src = '失效';
+        tone = 'bad';
+        warn = true;
+      } else {
+        label = '未配置下载地址';
+        src = '未配置';
+        tone = 'bad';
+        warn = true;
+      }
+      const title = url ? `复制下载链接：${url}` : '未配置，点击去配置';
+      return `<button class="plat${warn ? ' warn' : ''}" type="button" data-action="copy-platform" data-suffix="${platform.suffix}" title="${esc(title)}">
+        <span class="plat-ico">${icon(platform.icon, 14, platform.icon === 'apple' || platform.icon === 'windows' ? 'fill' : '')}</span>
+        <span class="plat-main">
+          <span class="plat-name">${esc(platform.name)}<span class="plat-arch">${esc(platform.arch)}</span><span class="src ${tone}">${src}</span></span>
+          <span class="plat-pkg">${esc(label)}</span>
+        </span>
+        <span class="plat-copy">${icon('copy', 13)}</span>
+      </button>`;
+    }).join('');
+
+    const dedicated = PLATFORMS.filter((p) => {
+      const r = resolvePlatform(p);
+      return r.kind === 'package' && r.source === '平台专属';
+    }).length;
+    const fallback = PLATFORMS.filter((p) => resolvePlatform(p).source === '回退通用').length;
+    const summary = state.genericUrl
+      ? '全部使用通用 URL'
+      : fallback
+        ? `${dedicated} 个专属 · ${fallback} 个回退`
+        : '全部平台已配置专属包';
+
+    const issues = collectIssues();
+    const issueHtml = issues.length
+      ? issues.map((issue) => `<div class="issue ${issue.tone}">
+          ${icon('alert', 13)}
+          <span class="issue-text"><strong>${esc(issue.title)}</strong><span>${esc(issue.desc)}</span></span>
+          <button class="issue-action" type="button" data-action="open-drawer-fix">${esc(issue.action)}</button>
+        </div>`).join('')
+      : `<div class="issue ok">${icon('check-circle', 13)}<span class="issue-text"><strong>所有平台均已配置可用的下载地址</strong><span>当前发布可以直接投入使用。</span></span></div>`;
+
+    container.innerHTML = `<div class="release-main">
+      <div class="rel-head">
+        <div>
+          <div class="rel-kicker">当前发布版本</div>
+          ${versionHtml}
+        </div>
+        <div class="rel-badges"><span class="live"><i></i>生效中</span>${sourceBadge}</div>
+      </div>
+      <p class="release-desc">客户端启动 5 秒后读取 <code>/api/v1/client/configs</code>，此后每 4 小时检查一次。</p>
+      <dl class="release-facts">
+        <div class="fact"><dt>通用安装包</dt><dd class="mono" title="${esc(genericText)}">${esc(genericText)}</dd></div>
+        <div class="fact"><dt>通用下载地址</dt><dd>${state.genericUrl ? esc(shortUrl(state.genericUrl)) : `未配置<span class="hint">· 使用安装包代理地址</span>`}</dd></div>
+        <div class="fact"><dt>对象存储</dt><dd><span class="dot-ok"></span>已连接 · ${packages.length} 个包 / ${fmtSize(totalSize())}</dd></div>
+        <div class="fact"><dt>最近保存</dt><dd>${fmtTime(state.updatedAt)} · 管理员</dd></div>
+      </dl>
+      <div class="release-actions">
+        <button class="btn primary" type="button" data-action="open-drawer">${icon('sliders', 14)}编辑发布配置</button>
+        <button class="btn" type="button" data-action="copy-all">${icon('copy', 14)}复制全部链接</button>
+      </div>
+    </div>
+    <div class="release-side">
+      <div class="side-head">
+        <div><h3>平台覆盖</h3><p>点击任一平台可复制其下载链接</p></div>
+        <span class="badge outline">${esc(summary)}</span>
+      </div>
+      <div class="platform-grid">${cells}</div>
+      ${issueHtml}
+    </div>`;
+  }
+
+  /* ---------- 安装包表格 ---------- */
+  function filteredPackages() {
+    const q = filters.q.trim().toLowerCase();
+    return packages
+      .slice()
+      .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+      .filter((pkg) => {
+        if (filters.platform !== 'all' && pkg.platform !== filters.platform) return false;
+        if (filters.usedOnly && !isReferenced(pkg.key)) return false;
+        if (q && !`${pkg.name} ${pkg.key}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+  }
+
+  function renderTable() {
+    const list = filteredPackages();
+    const tbody = $('#pkg-tbody');
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="5">
+        <div class="table-empty">
+          <div class="empty-ico">${icon('search', 16)}</div>
+          <div class="empty-title">没有匹配的安装包</div>
+          <div class="empty-desc">调整搜索或筛选条件，或者上传一个新的安装包。</div>
+          <button class="btn sm" type="button" data-action="clear-filters">清除筛选</button>
+        </div>
+      </td></tr>`;
+    } else {
+      tbody.innerHTML = list.map((pkg) => {
+        const usages = usagesFor(pkg);
+        const ext = extOf(pkg.name);
+        return `<tr class="${newKeys.has(pkg.key) ? 'row-new' : ''}">
+          <td>
+            <div class="file-cell">
+              <span class="file-ico ${extClass(ext)}">${esc(extBadge(ext))}</span>
+              <div class="file-main">
+                <div class="file-name"><span class="file-name-text">${esc(pkg.name)}</span>${newKeys.has(pkg.key) ? '<span class="badge info">新</span>' : ''}</div>
+                <div class="file-key" title="${esc(pkg.key)}">${esc(pkg.key)}</div>
+              </div>
+            </div>
+          </td>
+          <td class="size col-size">${fmtSize(pkg.size)}</td>
+          <td class="time col-time" title="${esc(fmtTime(pkg.updatedAt))}">${fmtTime(pkg.updatedAt)}</td>
+          <td class="col-usage"><div class="uses">${usages.length ? usages.map((u) => `<span class="use ${u.tone}">${esc(u.label)}</span>`).join('') : '<span class="unused">未使用</span>'}</div></td>
+          <td>
+            <div class="actions">
+              <button class="btn ghost sm" type="button" data-action="copy-package" data-key="${esc(pkg.key)}" title="复制下载链接">${icon('copy', 12)}<span class="copy-label">链接</span></button>
+              <button class="icon-btn sm" type="button" data-action="open-menu" data-key="${esc(pkg.key)}" aria-label="更多操作">${icon('more', 15)}</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    $('#lib-count-badge').textContent = `${packages.length} 个包`;
+    $('#lib-foot-count').textContent = filters.q || filters.platform !== 'all' || filters.usedOnly
+      ? `显示 ${list.length} / ${packages.length} 个包`
+      : `共 ${packages.length} 个包 · ${fmtSize(totalSize())}`;
+    $('#lib-summary').textContent = `${packages.length} 个包 · ${fmtSize(totalSize())}`;
+
+    const counts = { all: packages.length, macos: 0, windows: 0, linux: 0 };
+    packages.forEach((p) => { if (counts[p.platform] != null) counts[p.platform] += 1; });
+    $$('#platform-chips .chip').forEach((chip) => {
+      const n = $('.chip-n', chip);
+      if (n) n.textContent = counts[chip.dataset.platform] || 0;
+    });
+  }
+
+  /* ---------- 生效顺序 ---------- */
+  function renderPriority() {
+    const platformUrlCount = PLATFORMS.filter((p) => state.platformUrls[p.suffix]).length;
+    const platformKeyCount = PLATFORMS.filter((p) => state.platformKeys[p.suffix]).length;
+    const fallbackCount = PLATFORMS.filter((p) => resolvePlatform(p).source === '回退通用').length;
+    const genericUrlOn = Boolean(state.genericUrl);
+    const items = [
+      { label: '平台专属下载地址', value: platformUrlCount ? `${platformUrlCount} 个平台已配置` : '未配置', hit: platformUrlCount > 0 },
+      { label: '通用下载地址', value: genericUrlOn ? shortUrl(state.genericUrl) : '未配置', hit: genericUrlOn },
+      {
+        label: '平台专属安装包',
+        value: genericUrlOn ? '被通用下载地址覆盖' : platformKeyCount ? `${platformKeyCount} 个平台已配置` : '未配置',
+        hit: !genericUrlOn && platformKeyCount > 0,
+        warn: !genericUrlOn && fallbackCount > 0
+      },
+      {
+        label: '通用安装包',
+        value: genericUrlOn ? '被通用下载地址覆盖' : state.genericKey ? (fallbackCount ? `${fallbackCount} 个平台回退` : '无平台回退') : '未配置',
+        hit: !genericUrlOn && fallbackCount > 0,
+        warn: !genericUrlOn && fallbackCount > 0
+      }
+    ];
+    $('#priority-list').innerHTML = items.map((item, index) => `<li class="${item.hit ? 'hit' : ''}">
+      <span class="p-index">${index + 1}</span>
+      <div class="p-body">
+        <div class="p-label">${esc(item.label)}</div>
+        <div class="p-val${item.warn ? ' warn' : ''}">${esc(item.value)}</div>
+      </div>
+    </li>`).join('');
+  }
+
+  function renderAll() {
+    renderHero();
+    renderTable();
+    renderPriority();
+  }
+
+  /* ---------- Toast ---------- */
+  function toast(message, tone = 'success') {
+    const root = $('#toast-root');
+    const el = document.createElement('div');
+    el.className = `toast${tone === 'warn' ? ' warn' : ''}`;
+    el.innerHTML = `${icon(tone === 'warn' ? 'alert' : 'check-circle', 14)}<span>${esc(message)}</span>`;
+    root.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('in'));
+    setTimeout(() => {
+      el.classList.remove('in');
+      setTimeout(() => el.remove(), 200);
+    }, 2600);
+  }
+
+  async function copyText(text, successMessage) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(successMessage);
+    } catch (error) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try {
+        document.execCommand('copy');
+        toast(successMessage);
+      } catch (fallbackError) {
+        toast('复制失败，请手动复制', 'warn');
+      }
+      area.remove();
+    }
+  }
+
+  function copyPlatform(suffix) {
+    const platform = PLATFORMS.find((p) => p.suffix === suffix);
+    const r = resolvePlatform(platform);
+    if (r.warn) {
+      openDrawer({ fix: true, focusSuffix: suffix });
+      toast(r.kind === 'missing' ? '该平台引用的安装包已不存在，请重新选择' : '该平台正在回退到不匹配的安装包，建议补全配置', 'warn');
+      return;
+    }
+    if (r.kind === 'url') return copyText(r.url, `已复制 ${platform.short} 下载链接`);
+    if (r.kind === 'package') return copyText(linkFor(r.file.key), `已复制 ${platform.short} 下载链接`);
+    openDrawer({ fix: true, focusSuffix: suffix });
+    toast('该平台还没有可用下载地址，请先补全配置', 'warn');
+  }
+
+  /* ---------- 抽屉 ---------- */
+  const drawer = $('#drawer');
+  const drawerScrim = $('#drawer-scrim');
+  let drawerOpen = false;
+  let drawerSnapshot = '';
+  let fixOnOpen = false;
+
+  function optionList(selected, emptyLabel) {
+    const options = packages
+      .slice()
+      .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+      .map((pkg) => `<option value="${esc(pkg.key)}"${pkg.key === selected ? ' selected' : ''}>${esc(pkg.name)} · ${fmtSize(pkg.size)}</option>`);
+    if (selected && !packageByKey(selected)) {
+      options.unshift(`<option value="${esc(selected)}" selected>${esc(selected.split('/').pop())}（已失效）</option>`);
+    }
+    return `<option value="">${esc(emptyLabel)}</option>${options.join('')}`;
+  }
+
+  function platformConfigHtml() {
+    return PLATFORMS.map((platform) => {
+      const selected = state.platformKeys[platform.suffix] || '';
+      const url = state.platformUrls[platform.suffix] || '';
+      const r = resolvePlatform(platform);
+      let stateText = '回退通用';
+      let stateClass = '';
+      if (url) {
+        stateText = '自定义 URL';
+        stateClass = 'url';
+      } else if (selected) {
+        stateText = '专属安装包';
+        stateClass = 'ok';
+      } else if (r.warn) {
+        stateText = '需配置';
+      }
+      return `<div class="pcfg" data-suffix="${platform.suffix}">
+        <div class="pcfg-head">
+          <span class="pcfg-ico">${icon(platform.icon, 13, platform.icon === 'apple' || platform.icon === 'windows' ? 'fill' : '')}</span>
+          <span class="pcfg-name">${esc(platform.name)}<em>${esc(platform.arch)}</em></span>
+          <span class="pcfg-state ${stateClass}">${stateText}</span>
+        </div>
+        <select class="select" data-pkey aria-label="${esc(platform.short)} 安装包">${optionList(selected, '回退通用安装包')}</select>
+        <input class="input" data-purl type="url" value="${esc(url)}" placeholder="自定义下载 URL（可选，优先级最高）" aria-label="${esc(platform.short)} 自定义下载地址" autocomplete="off" spellcheck="false">
+      </div>`;
+    }).join('');
+  }
+
+  function fillDrawer() {
+    $('#cfg-version').value = state.version || '';
+    $('#cfg-generic-key').innerHTML = optionList(state.genericKey || '', '不设置（回退环境变量）');
+    $('#cfg-generic-url').value = state.genericUrl || '';
+    $('#platform-config-list').innerHTML = platformConfigHtml();
+    $('#err-version').hidden = true;
+    $('#err-generic-url').hidden = true;
+    $('#cfg-version').classList.remove('invalid');
+    $('#cfg-generic-url').classList.remove('invalid');
+    syncDerived();
+    drawerSnapshot = JSON.stringify(readForm());
+    setDirty(false);
+  }
+
+  function readForm() {
+    const platformKeys = {};
+    const platformUrls = {};
+    PLATFORMS.forEach((platform) => {
+      const row = $(`.pcfg[data-suffix="${platform.suffix}"]`);
+      if (!row) return;
+      const key = $('[data-pkey]', row).value;
+      const url = $('[data-purl]', row).value.trim();
+      if (key) platformKeys[platform.suffix] = key;
+      if (url) platformUrls[platform.suffix] = url;
+    });
+    return {
+      version: $('#cfg-version').value.trim(),
+      genericKey: $('#cfg-generic-key').value,
+      genericUrl: $('#cfg-generic-url').value.trim(),
+      platformKeys,
+      platformUrls
+    };
+  }
+
+  function syncDerived() {
+    const genericUrl = $('#cfg-generic-url').value.trim();
+    $('#generic-url-warning').hidden = !genericUrl;
+
+    let configured = 0;
+    PLATFORMS.forEach((platform) => {
+      const row = $(`.pcfg[data-suffix="${platform.suffix}"]`);
+      if (!row) return;
+      const key = $('[data-pkey]', row).value;
+      const url = $('[data-purl]', row).value.trim();
+      const stateEl = $('.pcfg-state', row);
+      if (url) {
+        configured += 1;
+        stateEl.textContent = '自定义 URL';
+        stateEl.className = 'pcfg-state url';
+      } else if (key) {
+        configured += 1;
+        stateEl.textContent = '专属安装包';
+        stateEl.className = 'pcfg-state ok';
+      } else if (genericUrl) {
+        stateEl.textContent = '被通用 URL 覆盖';
+        stateEl.className = 'pcfg-state';
+      } else {
+        stateEl.textContent = '回退通用';
+        stateEl.className = 'pcfg-state';
+      }
+    });
+    $('#adv-badge').textContent = `${configured} / ${PLATFORMS.length} 已配置`;
+  }
+
+  function setDirty(dirty) {
+    const saveBtn = $('#save-btn');
+    saveBtn.disabled = !dirty;
+    const stateEl = $('#save-state');
+    stateEl.classList.toggle('dirty', dirty);
+    stateEl.textContent = dirty ? '有未保存的更改' : '';
+  }
+
+  function updateDirty() {
+    const dirty = JSON.stringify(readForm()) !== drawerSnapshot;
+    setDirty(dirty);
+  }
+
+  function setAdvanced(open) {
+    $('#adv-toggle').setAttribute('aria-expanded', String(open));
+    $('#adv-body').hidden = !open;
+  }
+
+  function openDrawer(options = {}) {
+    lastFocused = document.activeElement;
+    drawerOpen = true;
+    fillDrawer();
+    if (options.presetGeneric && packageByKey(options.presetGeneric)) {
+      $('#cfg-generic-key').value = options.presetGeneric;
+      updateDirty();
+      syncDerived();
+    }
+    fixOnOpen = Boolean(options.fix);
+    if (options.fix) setAdvanced(true);
+
+    drawerScrim.hidden = false;
+    drawer.hidden = false;
+    document.body.classList.add('no-scroll');
+    requestAnimationFrame(() => {
+      drawer.classList.add('in');
+      drawerScrim.classList.add('in');
+    });
+
+    if (options.fix) {
+      setTimeout(() => {
+        const targets = $$('.pcfg').filter((row) => {
+          const platform = PLATFORMS.find((p) => p.suffix === row.dataset.suffix);
+          return resolvePlatform(platform).warn;
+        });
+        const target = options.focusSuffix
+          ? $(`.pcfg[data-suffix="${options.focusSuffix}"]`)
+          : targets[0];
+        if (target) {
+          target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          target.classList.add('attention');
+          setTimeout(() => target.classList.remove('attention'), 1700);
+          const input = $('[data-pkey]', target);
+          input.focus({ preventScroll: true });
+        }
+      }, 280);
+    } else if (options.presetGeneric) {
+      $('#cfg-generic-key').focus({ preventScroll: true });
+    } else {
+      $('#cfg-version').focus({ preventScroll: true });
+    }
+  }
+
+  function closeDrawer() {
+    if (!drawerOpen) return;
+    drawerOpen = false;
+    drawer.classList.remove('in');
+    drawerScrim.classList.remove('in');
+    document.body.classList.remove('no-scroll');
+    setTimeout(() => {
+      drawer.hidden = true;
+      drawerScrim.hidden = true;
+    }, 240);
+    if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus({ preventScroll: true });
+  }
+
+  function validateHttpUrl(value) {
+    if (!value) return true;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function saveConfig() {
+    const form = readForm();
+    let valid = true;
+
+    const versionValid = !form.version || /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(form.version);
+    $('#err-version').hidden = versionValid;
+    $('#err-version').textContent = versionValid ? '' : '请输入合法的 semver，例如 4.2.1';
+    $('#cfg-version').classList.toggle('invalid', !versionValid);
+    if (!versionValid) valid = false;
+
+    const genericValid = validateHttpUrl(form.genericUrl);
+    $('#err-generic-url').hidden = genericValid;
+    $('#err-generic-url').textContent = genericValid ? '' : '请输入 HTTP(S) 绝对地址，或留空';
+    $('#cfg-generic-url').classList.toggle('invalid', !genericValid);
+    if (!genericValid) valid = false;
+
+    let invalidRows = 0;
+    PLATFORMS.forEach((platform) => {
+      const row = $(`.pcfg[data-suffix="${platform.suffix}"]`);
+      if (!row) return;
+      const input = $('[data-purl]', row);
+      const ok = validateHttpUrl(input.value.trim());
+      input.classList.toggle('invalid', !ok);
+      if (!ok) invalidRows += 1;
+    });
+
+    if (!valid) {
+      toast('请检查表单中标注的字段', 'warn');
+      return;
+    }
+    if (invalidRows) {
+      toast(`${invalidRows} 个平台下载地址格式不正确`, 'warn');
+      return;
+    }
+
+    state.version = form.version;
+    state.genericKey = form.genericKey;
+    state.genericUrl = form.genericUrl;
+    state.platformKeys = form.platformKeys;
+    state.platformUrls = form.platformUrls;
+    state.updatedAt = new Date().toISOString();
+
+    closeDrawer();
+    renderAll();
+    toast('发布配置已保存，立即生效');
+  }
+
+  /* ---------- 菜单 ---------- */
+  let ctxMenu = null;
+
+  function closeMenu() {
+    if (!ctxMenu) return;
+    ctxMenu.remove();
+    ctxMenu = null;
+  }
+
+  function openMenu(anchor, key) {
+    closeMenu();
+    const pkg = packageByKey(key);
+    if (!pkg) return;
+    const isGeneric = state.genericKey === key;
+    const menu = document.createElement('div');
+    menu.className = 'ctx';
+    menu.innerHTML = `
+      <div class="ctx-note">${esc(pkg.name)}</div>
+      <button type="button" data-menu-action="generic">${icon('sliders', 14)}${isGeneric ? '编辑通用安装包' : '设为通用安装包…'}</button>
+      <button type="button" data-menu-action="copy-key">${icon('key', 14)}复制对象键</button>
+      <button type="button" data-menu-action="download">${icon('download', 14)}下载文件</button>
+      <hr>
+      <button type="button" class="danger" data-menu-action="delete">${icon('trash', 14)}删除安装包</button>`;
+    document.body.appendChild(menu);
+    const rect = anchor.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    let top = rect.bottom + 6;
+    if (top + menuRect.height > window.innerHeight - 8) top = rect.top - menuRect.height - 6;
+    let left = rect.right - menuRect.width;
+    if (left < 8) left = 8;
+    menu.style.top = `${Math.max(8, top)}px`;
+    menu.style.left = `${left}px`;
+    ctxMenu = menu;
+    requestAnimationFrame(() => menu.classList.add('in'));
+
+    menu.addEventListener('click', (event) => {
+      const action = event.target.closest('[data-menu-action]')?.dataset.menuAction;
+      if (!action) return;
+      closeMenu();
+      if (action === 'generic') openDrawer({ presetGeneric: key });
+      if (action === 'copy-key') copyText(key, '已复制对象键');
+      if (action === 'download') toast('演示环境：已模拟开始下载');
+      if (action === 'delete') requestDelete(key);
+    });
+  }
+
+  /* ---------- 删除确认 ---------- */
+  const confirmDialog = $('#confirm-dialog');
+  let confirmCallback = null;
+
+  function requestDelete(key) {
+    const pkg = packageByKey(key);
+    if (!pkg) return;
+    const usages = usagesFor(pkg);
+    $('#confirm-title').textContent = '删除安装包';
+    $('#confirm-desc').textContent = `将永久删除 ${pkg.name}（${fmtSize(pkg.size)}）。`;
+    const warning = $('#confirm-warning');
+    if (usages.length) {
+      warning.hidden = false;
+      warning.innerHTML = `${icon('alert', 13)}<span>该安装包正在被 <strong>${esc(usages.map((u) => u.label).join('、'))}</strong> 使用。删除后这些引用会失效，客户端对应平台可能无法下载更新。</span>`;
+    } else {
+      warning.hidden = true;
+    }
+    $('#confirm-body').hidden = !usages.length;
+    const okButton = $('#confirm-ok');
+    okButton.textContent = usages.length ? '仍然删除' : '删除';
+    confirmCallback = () => {
+      packages = packages.filter((p) => p.key !== key);
+      renderAll();
+      toast(usages.length ? '安装包已删除，仍有引用需要修复' : '安装包已删除', usages.length ? 'warn' : 'success');
+    };
+    confirmDialog.showModal();
+  }
+
+  function closeConfirm() {
+    confirmCallback = null;
+    confirmDialog.close();
+  }
+
+  /* ---------- 上传 ---------- */
+  const uploadDialog = $('#upload-dialog');
+  const MAX_SIZE = 2 * 1024 ** 3;
+  const ALLOWED = ['dmg', 'exe', 'msi', 'pkg', 'appimage', 'deb', 'rpm', 'zip', 'tgz'];
+  let pickedFile = null;
+  let uploading = false;
+
+  function showUploadError(message) {
+    const el = $('#upload-error');
+    el.hidden = false;
+    el.textContent = message;
+  }
+
+  function resetUpload() {
+    pickedFile = null;
+    uploading = false;
+    $('#dropzone').hidden = false;
+    $('#filepick').hidden = true;
+    $('#upload-fields').hidden = true;
+    $('#upload-progress').hidden = true;
+    $('#upload-error').hidden = true;
+    $('#upload-btn').disabled = true;
+    $('#file-input').value = '';
+    $('#err-key').hidden = true;
+    $('#up-key').classList.remove('invalid');
+    $('#bar-fill').style.width = '0%';
+    $('#dropzone').classList.remove('drag');
+  }
+
+  function inferPlatform(name) {
+    const lower = String(name).toLowerCase();
+    const arch = /arm64|aarch64/.test(lower) ? 'arm64' : 'x64';
+    if (/\.(dmg|pkg)$/.test(lower)) return `macos-${arch}`;
+    if (/\.(exe|msi)$/.test(lower)) return `windows-${arch}`;
+    if (/\.(appimage|deb|rpm)$/.test(lower)) return `linux-${arch}`;
+    return 'other';
+  }
+
+  function acceptFile(file) {
+    if (!file) return;
+    const ext = extOf(file.name).toLowerCase();
+    const isTarGz = file.name.toLowerCase().endsWith('.tar.gz');
+    if (!ALLOWED.includes(ext) && !isTarGz) {
+      showUploadError(`不支持的文件类型：.${ext}。请上传 dmg、exe、msi、pkg、AppImage、deb、rpm、zip 或 tar.gz。`);
+      return;
+    }
+    if (file.size > MAX_SIZE) {
+      showUploadError(`文件大小 ${fmtSize(file.size)} 超过单包上限 2 GB。`);
+      return;
+    }
+
+    pickedFile = file;
+    const label = extOf(file.name);
+    const extEl = $('#pick-ico');
+    extEl.className = `file-ico ${extClass(label)}`;
+    extEl.textContent = extBadge(label);
+    $('#pick-name').textContent = file.name;
+    $('#pick-size').textContent = fmtSize(file.size);
+
+    $('#dropzone').hidden = true;
+    $('#filepick').hidden = false;
+    $('#upload-fields').hidden = false;
+    $('#upload-error').hidden = true;
+    $('#up-key').value = `client-packages/${file.name}`;
+    $('#up-key').classList.remove('invalid');
+    $('#err-key').hidden = true;
+    $('#up-platform').value = inferPlatform(file.name);
+    $('#upload-btn').disabled = false;
+  }
+
+  function openUpload() {
+    resetUpload();
+    uploadDialog.showModal();
+    setTimeout(() => $('#dropzone').focus({ preventScroll: true }), 60);
+  }
+
+  function startUpload() {
+    if (!pickedFile || uploading) return;
+    const key = $('#up-key').value.trim();
+    const lower = key.toLowerCase();
+    const relative = key.replace(/^client-packages\//, '');
+    const segments = relative.split('/');
+    const validKey = key.startsWith('client-packages/') &&
+      relative.length > 0 &&
+      segments.every((segment) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(segment)) &&
+      /\.(?:dmg|exe|msi|pkg|appimage|deb|rpm|zip|tar\.gz|tgz)$/i.test(lower);
+    if (!validKey) {
+      $('#err-key').hidden = false;
+      $('#err-key').textContent = '对象键必须以 client-packages/ 开头，仅含字母、数字、点、下划线或连字符，并以受支持的扩展名结尾';
+      $('#up-key').classList.add('invalid');
+      return;
+    }
+    if (packageByKey(key)) {
+      $('#err-key').hidden = false;
+      $('#err-key').textContent = '该对象键已存在，请修改后重试';
+      $('#up-key').classList.add('invalid');
+      return;
+    }
+
+    uploading = true;
+    $('#upload-btn').disabled = true;
+    $$('[data-action="close-upload"]').forEach((button) => { button.disabled = true; });
+    $('#upload-progress').hidden = false;
+    $('#upload-error').hidden = true;
+    $('#file-input').disabled = true;
+
+    let progress = 0;
+    const fill = $('#bar-fill');
+    const label = $('#progress-label');
+    const timer = setInterval(() => {
+      progress = Math.min(100, progress + 7 + Math.random() * 16);
+      fill.style.width = `${progress}%`;
+      label.textContent = progress >= 100 ? '正在写入对象存储…' : `上传中 ${Math.round(progress)}%`;
+      if (progress >= 100) {
+        clearInterval(timer);
+        setTimeout(() => finishUpload(key), 380);
+      }
+    }, 100);
+  }
+
+  function finishUpload(key) {
+    const platformValue = $('#up-platform').value;
+    const [os, arch] = platformValue.split('-');
+    const fileName = pickedFile.name;
+    packages.unshift({
+      key,
+      name: fileName,
+      size: pickedFile.size,
+      updatedAt: new Date().toISOString(),
+      platform: os === 'other' ? null : os
+    });
+    newKeys.add(key);
+    uploading = false;
+    $('#file-input').disabled = false;
+    $$('[data-action="close-upload"]').forEach((button) => { button.disabled = false; });
+    uploadDialog.close();
+    filters.q = '';
+    filters.platform = 'all';
+    filters.usedOnly = false;
+    $('#pkg-search').value = '';
+    $('#used-toggle').setAttribute('aria-pressed', 'false');
+    $$('#platform-chips .chip').forEach((chip) => chip.classList.toggle('active', chip.dataset.platform === 'all'));
+    renderAll();
+    toast(`已上传 ${fileName}`);
+    setTimeout(() => {
+      newKeys.delete(key);
+      renderTable();
+    }, 6000);
+  }
+
+  /* ---------- 事件 ---------- */
+  document.addEventListener('click', (event) => {
+    const actionEl = event.target.closest('[data-action]');
+    if (actionEl) {
+      const action = actionEl.dataset.action;
+      if (action === 'toggle-theme') {
+        const root = document.documentElement;
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        $('#theme-btn').innerHTML = `<svg class="i"><use href="#i-${next === 'dark' ? 'sun' : 'moon'}"/></svg>`;
+        try { localStorage.setItem('zcode-admin-theme', next); } catch (error) { /* 忽略存储不可用 */ }
+      }
+      if (action === 'toggle-sidebar') {
+        const open = document.body.classList.toggle('sidebar-open');
+        $('#sidebar-backdrop').hidden = !open;
+      }
+      if (action === 'refresh') {
+        renderAll();
+        toast('列表已刷新');
+      }
+      if (action === 'open-upload') openUpload();
+      if (action === 'close-upload') {
+        if (!uploading) uploadDialog.close();
+      }
+      if (action === 'remove-file') {
+        if (!uploading) resetUpload();
+      }
+      if (action === 'start-upload') startUpload();
+      if (action === 'open-drawer') openDrawer();
+      if (action === 'open-drawer-fix') openDrawer({ fix: true });
+      if (action === 'close-drawer') closeDrawer();
+      if (action === 'save-config') saveConfig();
+      if (action === 'copy-platform') copyPlatform(actionEl.dataset.suffix);
+      if (action === 'copy-package') copyText(linkFor(actionEl.dataset.key), '已复制下载链接');
+      if (action === 'copy-all') {
+        const available = PLATFORMS.map((platform) => {
+          const r = resolvePlatform(platform);
+          if (r.kind === 'url') return r.url;
+          if (r.kind === 'package') return linkFor(r.file.key);
+          return null;
+        }).filter(Boolean);
+        if (!available.length) {
+          toast('当前没有可复制的下载链接', 'warn');
+        } else {
+          const missing = PLATFORMS.length - available.length;
+          copyText(available.join('\n'), missing ? `已复制 ${available.length} 个平台链接，${missing} 个未配置` : '已复制全部平台链接');
+        }
+      }
+      if (action === 'open-menu') openMenu(actionEl, actionEl.dataset.key);
+      if (action === 'close-confirm') closeConfirm();
+      if (action === 'clear-filters') {
+        filters.q = '';
+        filters.platform = 'all';
+        filters.usedOnly = false;
+        $('#pkg-search').value = '';
+        $('#used-toggle').setAttribute('aria-pressed', 'false');
+        $$('#platform-chips .chip').forEach((chip) => chip.classList.toggle('active', chip.dataset.platform === 'all'));
+        renderTable();
+      }
+      return;
+    }
+
+    const chip = event.target.closest('#platform-chips .chip');
+    if (chip) {
+      filters.platform = chip.dataset.platform;
+      $$('#platform-chips .chip').forEach((item) => item.classList.toggle('active', item === chip));
+      renderTable();
+      return;
+    }
+
+    if (!event.target.closest('.ctx') && !event.target.closest('[data-action="open-menu"]')) closeMenu();
+    if (document.body.classList.contains('sidebar-open') &&
+        !event.target.closest('#sidebar') &&
+        !event.target.closest('[data-action="toggle-sidebar"]')) {
+      document.body.classList.remove('sidebar-open');
+      $('#sidebar-backdrop').hidden = true;
+    }
+  });
+
+  $('#pkg-search').addEventListener('input', (event) => {
+    filters.q = event.target.value;
+    renderTable();
+  });
+
+  $('#used-toggle').addEventListener('click', () => {
+    filters.usedOnly = !filters.usedOnly;
+    $('#used-toggle').setAttribute('aria-pressed', String(filters.usedOnly));
+    renderTable();
+  });
+
+  $('#sidebar-backdrop').addEventListener('click', () => {
+    document.body.classList.remove('sidebar-open');
+    $('#sidebar-backdrop').hidden = true;
+  });
+
+  drawerScrim.addEventListener('click', closeDrawer);
+
+  $('#adv-toggle').addEventListener('click', () => {
+    const open = $('#adv-toggle').getAttribute('aria-expanded') !== 'true';
+    setAdvanced(open);
+  });
+
+  const drawerBodyEl = $('.drawer-body');
+  drawerBodyEl.addEventListener('input', () => {
+    syncDerived();
+    updateDirty();
+  });
+  drawerBodyEl.addEventListener('change', () => {
+    syncDerived();
+    updateDirty();
+  });
+
+  $('#confirm-ok').addEventListener('click', () => {
+    const callback = confirmCallback;
+    confirmCallback = null;
+    confirmDialog.close();
+    if (callback) callback();
+  });
+
+  confirmDialog.addEventListener('close', () => { confirmCallback = null; });
+  uploadDialog.addEventListener('cancel', (event) => {
+    if (uploading) event.preventDefault();
+  });
+  uploadDialog.addEventListener('close', () => {
+    if (!uploading) resetUpload();
+  });
+
+  $('#dropzone').addEventListener('click', () => $('#file-input').click());
+  $('#dropzone').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      $('#file-input').click();
+    }
+  });
+  $('#dropzone').addEventListener('dragover', (event) => {
+    event.preventDefault();
+    $('#dropzone').classList.add('drag');
+  });
+  $('#dropzone').addEventListener('dragleave', () => $('#dropzone').classList.remove('drag'));
+  $('#dropzone').addEventListener('drop', (event) => {
+    event.preventDefault();
+    $('#dropzone').classList.remove('drag');
+    acceptFile(event.dataTransfer.files?.[0]);
+  });
+  $('#file-input').addEventListener('change', (event) => acceptFile(event.target.files?.[0]));
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    closeMenu();
+    if (drawerOpen && !document.querySelector('dialog[open]')) closeDrawer();
+  });
+
+  window.addEventListener('scroll', closeMenu, true);
+  window.addEventListener('resize', closeMenu);
+
+  /* ---------- 初始化 ---------- */
+  let savedTheme = 'light';
+  try { savedTheme = localStorage.getItem('zcode-admin-theme') || 'light'; } catch (error) { savedTheme = 'light'; }
+  if (savedTheme === 'dark') {
+    document.documentElement.dataset.theme = 'dark';
+    $('#theme-btn').innerHTML = '<svg class="i"><use href="#i-sun"/></svg>';
+  }
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

@@ -4,12 +4,17 @@
  */
 import { AccountAlreadyExistsError, AccountNotFoundError } from "./errors.mjs";
 import { hasPermission } from "./admin-store.mjs";
+import { createAdminClientPackageOperations } from "./admin-client-packages-service.mjs";
+import { createAdminClientUpdateOperations } from "./admin-client-update-service.mjs";
 import { createAdminClientOperations } from "./admin-clients-service.mjs";
+import { createAdminDeploymentLinkOperations } from "./admin-deployment-links-service.mjs";
+import { createAdminFeedbackOperations } from "./admin-feedback-service.mjs";
+import { createAdminPluginMarketplaceOperations } from "./admin-plugin-marketplace-service.mjs";
 import { collectDashboardData, collectUsageReport, normalizeUsageFilters } from "./admin-usage.mjs";
 import { formatSecretHint } from "./secrets.mjs";
 import { validateModelConfig } from "./model-config-schema.mjs";
 import { createQuotaService } from "./admin-quota.mjs";
-import { utcDateString } from "./quotas.mjs";
+import { formatDateInTimeZone, resolveAdminTimeZone, shiftDate } from "./admin-time.mjs";
 import { normalizeUsername, verifyPassword } from "./passwords.mjs";
 
 const ROLE_KEY_PATTERN = /^[a-z0-9._-]+$/u;
@@ -44,6 +49,10 @@ export function createAdminService({
   quotaStore,
   clientStore,
   secretCipher,
+  feedbackStore,
+  pluginMarketplace,
+  objectStorage,
+  pluginPackageStore,
 }) {
   const quotaService = createQuotaService({ adminStore, quotaStore, usageStore });
   const audit = (
@@ -65,9 +74,36 @@ export function createAdminService({
   };
 
   const clientOperations = createAdminClientOperations({ clientStore, audit });
+  const clientPackageOperations = createAdminClientPackageOperations({
+    adminStore,
+    objectStorage,
+    audit,
+  });
+  const clientUpdateOperations = createAdminClientUpdateOperations({
+    adminStore,
+    objectStorage,
+    audit,
+  });
+  const feedbackOperations = createAdminFeedbackOperations({
+    feedbackStore,
+    adminStore,
+    audit,
+  });
+  const pluginMarketplaceOperations = createAdminPluginMarketplaceOperations({
+    settings: pluginMarketplace,
+    objectStorage,
+    pluginPackageStore,
+    audit,
+  });
+  const deploymentLinkOperations = createAdminDeploymentLinkOperations({ adminStore, audit });
 
   const service = {
     ...clientOperations,
+    ...clientPackageOperations,
+    ...clientUpdateOperations,
+    ...feedbackOperations,
+    ...pluginMarketplaceOperations,
+    ...deploymentLinkOperations,
     async verifyAdminCredentials(username, password, { ip } = {}) {
       const normalized = normalizeUsername(username);
       const account = normalized ? await accountStore.findByUsername(normalized) : null;
@@ -104,12 +140,16 @@ export function createAdminService({
     },
 
     async getNavCounts() {
-      const counts = await adminStore.getDashboardCounts();
+      const [counts, feedbackCounts] = await Promise.all([
+        adminStore.getDashboardCounts(),
+        feedbackOperations.getFeedbackCounts().catch(() => ({ open: 0 })),
+      ]);
       return {
         users: counts.accounts,
         roles: counts.roles,
         organizations: counts.organizations,
         modelConfigs: counts.modelConfigs,
+        feedback: feedbackCounts.open ?? 0,
       };
     },
 
@@ -119,8 +159,9 @@ export function createAdminService({
       const normalizedSearch = String(search ?? "").trim();
       const normalizedRoleId = String(roleId ?? "").trim();
       const normalizedStatus = status === "active" || status === "disabled" ? status : "";
-      const today = utcDateString();
-      const weekAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const timeZone = resolveAdminTimeZone();
+      const today = formatDateInTimeZone(new Date(), timeZone);
+      const weekAgo = shiftDate(today, -6);
       const [items, total, usageRows] = await Promise.all([
         adminStore.listUsers({
           search: normalizedSearch,
@@ -134,7 +175,7 @@ export function createAdminService({
           roleId: normalizedRoleId,
           status: normalizedStatus,
         }),
-        usageStore.byUser({ from: weekAgo, to: today }, 500),
+        usageStore.byUser({ from: weekAgo, to: today, timeZone }, 500),
       ]);
       // 用户列表展示近 7 天 token；只对有上报记录的账号补值，避免额外逐行查询。
       const usageByAccount = new Map(usageRows.map((row) => [row.accountId, row.totalTokens]));

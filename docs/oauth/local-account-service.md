@@ -70,6 +70,20 @@ init ──► pending ──(浏览器完成账号密码登录)──► ready 
 | GET  | `/api/biz/customer/getCustomerInfo`                   | Authorization 原始 token；BigModel 资料                                                                                  |
 | GET  | `/app/oauth/login?redirect=&code=&state=`             | 登录成功页；只提示登录成功、可以关闭标签页，不拉起 deep link，也不显示跳转按钮                                           |
 | GET  | `/remote/v4`、`/cn/share/callback`、`/share/callback` | 302 到 `--web-dev-origin`，让 `dev:web` 回调落到 Vite                                                                    |
+| GET  | `/api/v1/client/configs`                              | 公开配置；下发部署链接、能力表、强制更新、手动更新与内置 Provider 配置 URL                                               |
+| GET  | `/api/v1/client/scenes`                               | 公开场景配置；未配置 `LOCAL_ACCOUNT_CLIENT_SCENES_FILE` 时返回空数组                                                     |
+| GET  | `/feedback`                                           | 内置反馈表单；支持 `title`/`content` 预填；`feedback_token` 关联登录账号                                                 |
+| POST | `/api/feedback`                                       | 接收 urlencoded 表单或 JSON；写入 `feedback_submissions`，单 IP 每小时最多 10 次                                         |
+| POST | `/api/v1/feedback/link-token`                         | Bearer ZCode JWT；换取 10 分钟短时效 link token，供反馈表单关联账号                                                      |
+| GET  | `/api/v1/me/feedback-submissions`                     | Bearer ZCode JWT；返回当前账号的反馈列表与未读状态，最多 50 条                                                           |
+| GET  | `/api/v1/me/feedback-notifications`                   | Bearer ZCode JWT；返回当前账号未读反馈状态事件                                                                           |
+| POST | `/api/v1/me/feedback-notifications/read`              | Bearer ZCode JWT；body `{ids}`；标记已读并返回更新条数                                                                   |
+| GET  | `/help/docs`、`/help/community`                       | 内部使用文档与社区说明                                                                                                   |
+| GET  | `/help/terms`、`/help/privacy`                        | 内部使用条款与隐私说明                                                                                                   |
+| GET  | `/plugin-marketplace/marketplace.json`                | 内部插件市场目录；未配置目录时返回空 `plugins`                                                                           |
+| GET  | `/plugin-marketplace/assets/*`                        | 内部插件静态资源；拒绝路径穿越与 symlink 逃逸                                                                            |
+| GET  | `/client-packages/*`                                  | 客户端安装包；账号服务从 MinIO 流式代理，供手动更新提示使用                                                              |
+| GET  | `/preinstalled-tools/*`                               | 预装工具内部镜像；从 `LOCAL_ACCOUNT_PREINSTALLED_TOOLS_DIR` 按相对路径提供文件                                           |
 
 `poll` 的 `ready` 形状：
 
@@ -97,6 +111,16 @@ init ──► pending ──(浏览器完成账号密码登录)──► ready 
 | GET/POST | `/login?redirect=&appId=&state=` | BigModel Web 旧入口；校验密码后签发一次性 code 并 302 |
 
 回调地址追加 `code` 和 `state`；BigModel 额外追加 `authCode`。
+
+### Admin listener
+
+管理端页面（默认 4782）复用账号数据的只读/管理能力，详细契约见
+[管理后端设计](../admin/local-account-admin-backend.md)：
+
+- `/admin/feedback`：反馈列表、详情与状态流转。
+- `/admin/plugin-marketplace`：内部插件市场 manifest 与资源维护。
+- `/admin/client-packages`：客户端安装包上传、下载地址与删除；「更新配置」编辑最新版本与下载来源并立即生效。
+- `/admin/settings`：保留策略、客户端在线判定、部署链接。
 
 ## 用户与 token
 
@@ -158,7 +182,7 @@ ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 - `id` 由 Node 生成随机 16 字节 hex；App 侧 `user.user_id` 为 `local-<id>`。
 - `password_params` 存 JSONB，例如 `{"N":16384,"r":8,"p":1,"keylen":64}`，便于以后调整参数。
 - 日志和错误信息不得输出密码、hash 或 salt。
-- 当前为 schema v3：在同一份 `schema.sql` 中幂等创建管理面表（RBAC、组织、模型配置、额度、用量、审计等），详见 [管理后端设计](../admin/local-account-admin-backend.md)。
+- 当前为 schema v8：在同一份 `schema.sql` 中幂等创建管理面表（RBAC、组织、模型配置、额度、用量、审计等）、反馈表 `feedback_submissions`、反馈附件表 `feedback_attachments`、反馈状态事件表 `feedback_status_events`、插件包表 `plugin_packages` 与客户端安装包校验值缓存表 `client_package_metadata`，并增加反馈管理与内部插件市场权限；详见 [管理后端设计](../admin/local-account-admin-backend.md)。
 - 以后加列时在 `scripts/local-account-service/migrations/` 增加编号 SQL，并按 `schema_version` 顺序应用。
 
 ### 密码存储与校验

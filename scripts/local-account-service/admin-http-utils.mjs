@@ -1,14 +1,22 @@
 /** 管理端 HTTP 小工具：JSON 错误、表单、跳转与 CSV。 */
-import { readFormBody, readJsonBody, sendJson, sendRedirect } from "./http-utils.mjs";
+import { readFormBody, readJsonBody, readRawBody, sendJson, sendRedirect } from "./http-utils.mjs";
 
 const ADMIN_BODY_LIMIT = 1024 * 1024;
+const ADMIN_ASSET_LIMIT = 2 * 1024 * 1024;
 
 export function sendAdminJson(response, status, payload, headers = {}) {
   sendJson(response, status, payload, headers);
 }
 
-export function sendAdminError(response, status, message, code = "admin_error") {
-  sendAdminJson(response, status, { ok: false, error: { message, code } });
+export function sendAdminError(response, status, message, code = "admin_error", details = null) {
+  sendAdminJson(response, status, {
+    ok: false,
+    error: {
+      message,
+      code,
+      ...(details ? { details } : {}),
+    },
+  });
 }
 
 export async function readAdminJson(request) {
@@ -17,6 +25,10 @@ export async function readAdminJson(request) {
 
 export async function readAdminForm(request) {
   return readFormBody(request, { maxBytes: ADMIN_BODY_LIMIT });
+}
+
+export async function readAdminRaw(request, options = {}) {
+  return readRawBody(request, { maxBytes: options.maxBytes ?? ADMIN_ASSET_LIMIT });
 }
 
 export function redirectWith(response, path, { ok, error } = {}) {

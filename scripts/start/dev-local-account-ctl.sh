@@ -10,6 +10,7 @@
 # start 会先停止由本脚本启动的实例以及占用固定端口的残留进程，再后台启动：
 #   本地账号服务（4743/4780/4782）+ 客户端（desktop / web），或只启动本地账号服务（service）。
 # 日志与 PID 位于 .local-account/。
+# 启动前读取仓库根 .env → .env.local → .env.development.local（后者覆盖前者，显式环境变量优先）。
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -35,6 +36,9 @@ usage() {
   stop                   停止本地账号服务、客户端及占用固定端口的残留进程
   restart [desktop|web|service]  停止后重新启动
   status                 查看运行状态、端口与日志路径
+
+配置文件（start/restart 时加载）:
+  仓库根 .env → .env.local → .env.development.local（后者覆盖前者，显式环境变量优先）
 EOF
 }
 
@@ -65,9 +69,19 @@ validate_target() {
 }
 
 require_database_url() {
-  if [[ -z "${LOCAL_ACCOUNT_DATABASE_URL:-}" ]] && ! grep -q '^LOCAL_ACCOUNT_DATABASE_URL=' .env.development.local 2>/dev/null; then
-    echo "缺少 LOCAL_ACCOUNT_DATABASE_URL：请写入 .env.development.local 或导出环境变量。" >&2
+  if [[ -z "${LOCAL_ACCOUNT_DATABASE_URL:-}" ]]; then
+    echo "缺少 LOCAL_ACCOUNT_DATABASE_URL：请写入 .env / .env.local / .env.development.local 或导出环境变量。" >&2
     exit 1
+  fi
+}
+
+# 与账号服务内部一致地加载仓库根 dotenv；显式环境变量优先，启动的客户端与服务都会继承。
+load_env_files() {
+  local exports
+  exports="$(node "$ROOT_DIR/scripts/local-account-service/env-file-exports.mjs" \
+    "$ROOT_DIR/.env" "$ROOT_DIR/.env.local" "$ROOT_DIR/.env.development.local")"
+  if [[ -n "$exports" ]]; then
+    eval "$exports"
   fi
 }
 
@@ -192,6 +206,7 @@ EOF
 start_stack() {
   validate_target
   require_node
+  load_env_files
 
   if is_stack_running || port_in_use 4780 || port_in_use 4743 || port_in_use 4782; then
     echo "检测到运行中的开发栈，先停止..."

@@ -7,6 +7,8 @@ import {
 } from "./admin-auth.mjs";
 import { hasPermission } from "./admin-store.mjs";
 import { readAdminJson, sendAdminError, sendAdminJson, usageToCsv } from "./admin-http-utils.mjs";
+import { handleAdminFeedbackMarketplaceApi } from "./admin-api-feedback-marketplace.mjs";
+import { handleAdminClientPackagesApi } from "./admin-api-client-packages.mjs";
 import { sendHtml } from "./http-utils.mjs";
 
 function publicAdmin(auth) {
@@ -123,6 +125,35 @@ export async function handleAdminApi({ request, response, url, auth, context }) 
   };
 
   try {
+    if (
+      await handleAdminClientPackagesApi({
+        request,
+        response,
+        method,
+        segments,
+        context,
+        auth,
+        requirePermission,
+      })
+    ) {
+      return;
+    }
+
+    if (
+      await handleAdminFeedbackMarketplaceApi({
+        request,
+        response,
+        url,
+        method,
+        segments,
+        context,
+        auth,
+        requirePermission,
+      })
+    ) {
+      return;
+    }
+
     if (segments[0] === "me" && method === "GET") {
       sendAdminJson(response, 200, { ok: true, data: publicAdmin(auth) });
       return;
@@ -656,6 +687,56 @@ export async function handleAdminApi({ request, response, url, auth, context }) 
       return;
     }
 
+    if (segments[0] === "settings" && segments[1] === "links") {
+      if (method === "GET") {
+        if (!requirePermission("admin.dashboard.read")) return;
+        sendAdminJson(response, 200, {
+          ok: true,
+          data: { deploymentLinks: await context.adminService.getDeploymentLinks() },
+        });
+        return;
+      }
+      if (method === "PUT") {
+        if (!requirePermission("gateway.manage")) return;
+        const body = await readAdminJson(request);
+        const deploymentLinks = await context.adminService.setDeploymentLinks(
+          {
+            docsUrl: body.docsUrl,
+            communityUrl: body.communityUrl,
+            feedbackUrl: body.feedbackUrl,
+            termsUrl: body.termsUrl,
+            privacyUrl: body.privacyUrl,
+          },
+          auth.session.account,
+          auth.session.ip,
+        );
+        sendAdminJson(response, 200, { ok: true, data: { deploymentLinks } });
+        return;
+      }
+    }
+
+    if (segments[0] === "settings" && segments[1] === "notifications") {
+      if (method === "GET") {
+        if (!requirePermission("admin.dashboard.read")) return;
+        sendAdminJson(response, 200, {
+          ok: true,
+          data: { feedbackNotification: await context.adminService.getFeedbackNotification() },
+        });
+        return;
+      }
+      if (method === "PUT") {
+        if (!requirePermission("gateway.manage")) return;
+        const body = await readAdminJson(request);
+        const feedbackNotification = await context.adminService.setFeedbackNotification(
+          { webhookUrl: body.webhookUrl },
+          auth.session.account,
+          auth.session.ip,
+        );
+        sendAdminJson(response, 200, { ok: true, data: { feedbackNotification } });
+        return;
+      }
+    }
+
     if (segments[0] === "settings" && segments[1] === "clients") {
       if (method === "GET") {
         if (!requirePermission("admin.dashboard.read")) return;
@@ -700,7 +781,18 @@ export async function handleAdminApi({ request, response, url, auth, context }) 
       }
     }
 
-    if (["users", "roles", "organizations", "model-configs", "clients"].includes(segments[0])) {
+    if (
+      [
+        "users",
+        "roles",
+        "organizations",
+        "model-configs",
+        "clients",
+        "feedback",
+        "plugin-marketplace",
+        "client-packages",
+      ].includes(segments[0])
+    ) {
       methodNotAllowed(response);
       return;
     }
@@ -712,6 +804,20 @@ export async function handleAdminApi({ request, response, url, auth, context }) 
     }
     if (error?.code === "23505") {
       sendAdminError(response, 409, "名称、标识或目标已存在", "conflict");
+      return;
+    }
+    if (
+      error?.code === "PLUGIN_PACKAGE_INVALID" ||
+      error?.code === "PLUGIN_MARKETPLACE_CONFLICT" ||
+      error?.code === "PLUGIN_MARKETPLACE_PUBLISH_INVALID"
+    ) {
+      sendAdminError(
+        response,
+        422,
+        error instanceof Error ? error.message : String(error),
+        error.code,
+        error.details ?? null,
+      );
       return;
     }
     sendAdminError(response, 400, error instanceof Error ? error.message : String(error));

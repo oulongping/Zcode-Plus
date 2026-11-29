@@ -9,7 +9,7 @@ export function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
-export function renderPage(title, body) {
+export function renderPage(title, body, options = {}) {
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -20,30 +20,38 @@ export function renderPage(title, body) {
   :root { color-scheme: light dark; }
   body { margin: 0; min-height: 100dvh; display: grid; place-items: center; font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f6f6f7; color: #1f2328; }
   main { width: min(420px, calc(100% - 32px)); padding: 28px; border: 1px solid #d8dee4; border-radius: 14px; background: #fff; box-shadow: 0 8px 28px rgb(0 0 0 / 8%); }
+  main.wide { width: min(760px, calc(100% - 32px)); }
   h1 { margin: 0 0 12px; font-size: 20px; }
+  h2 { margin: 20px 0 8px; font-size: 16px; }
   p { margin: 8px 0; }
+  ul { margin: 8px 0; padding-left: 22px; }
   .hint { color: #59636e; font-size: 13px; }
   .error { color: #cf222e; font-size: 13px; }
   label { display: block; margin: 14px 0 6px; font-size: 13px; color: #59636e; }
-  input { box-sizing: border-box; width: 100%; height: 38px; padding: 0 10px; border: 1px solid #d8dee4; border-radius: 8px; font: inherit; }
+  input, select, textarea { box-sizing: border-box; width: 100%; padding: 0 10px; border: 1px solid #d8dee4; border-radius: 8px; font: inherit; background: transparent; color: inherit; }
+  input, select { height: 38px; }
+  textarea { min-height: 160px; padding: 8px 10px; resize: vertical; }
   button, a.button { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 40px; margin-top: 16px; border: 0; border-radius: 8px; background: #1f6feb; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
   a.button:visited { color: #fff; }
   .link-row { display: flex; justify-content: center; gap: 6px; margin-top: 14px; font-size: 13px; color: #59636e; }
   .link-row a { color: #1f6feb; text-decoration: none; }
   .link-row a:hover { text-decoration: underline; }
   a.button.secondary { border: 1px solid #d8dee4; background: transparent; color: #1f2328; }
+  .honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .success { color: #1a7f37; font-size: 13px; }
   @media (prefers-color-scheme: dark) {
     body { background: #0d1117; color: #e6edf3; }
     main { border-color: #30363d; background: #161b22; box-shadow: none; }
     .hint, label, .link-row { color: #8b949e; }
-    input { border-color: #30363d; background: #0d1117; color: #e6edf3; }
+    input, select, textarea { border-color: #30363d; background: #0d1117; color: #e6edf3; }
     .error { color: #ff7b72; }
     .link-row a { color: #58a6ff; }
     a.button.secondary { border-color: #30363d; color: #e6edf3; }
+    .success { color: #3fb950; }
   }
 </style>
 </head>
-<body><main>${body}</main></body>
+<body><main${options.wide ? ' class="wide"' : ""}>${body}</main></body>
 </html>`;
 }
 

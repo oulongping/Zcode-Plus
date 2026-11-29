@@ -1,6 +1,7 @@
 /** Admin listener：HTTPS 管理页面与 JSON API 的统一入口。 */
 import { handleAdminApi } from "./admin-api.mjs";
 import { handleAdminAction } from "./admin-page-actions.mjs";
+import { handleAdminFeedbackAttachmentDownload } from "./admin-feedback-download.mjs";
 import {
   handleAdminLogin,
   handleAdminLogout,
@@ -58,6 +59,17 @@ async function route(request, response, context) {
   }
   if (pathname.startsWith("/admin/api/")) {
     await handleAdminApi({ request, response, url, auth, context });
+    return;
+  }
+  if (
+    await handleAdminFeedbackAttachmentDownload({
+      request,
+      response,
+      url,
+      auth,
+      context,
+    })
+  ) {
     return;
   }
 
