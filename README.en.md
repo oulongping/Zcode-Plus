@@ -11,7 +11,7 @@
   <a href="README.md">简体中文</a> | English
 </p>
 
-Zcode-Plus is an AI coding workspace with desktop, browser, and terminal interfaces. This repository contains the clients, backend services, shared UI, and Agent CLI and runtime source code. It supports private deployment through a self-hosted local account service.
+Zcode-Plus is an AI coding workspace with desktop, browser, and terminal interfaces. This repository contains the clients, backend services, shared UI, and Agent CLI and runtime source code. It supports private deployment through a self-hosted local account service. It is maintained as a GitHub fork of [ZCode](https://github.com/zai-org/ZCode).
 
 The product name is now Zcode-Plus; the CLI command, environment variables, and package scope keep the existing `zcode`, `ZCODE_*`, and `@zcode/*` naming.
 
@@ -218,6 +218,29 @@ Review the diff under `scripts/local-account-service/help-docs/` and commit it. 
 ### Production deployment
 
 See [private deployment](docs/private-deployment.md) for production setup, reverse proxy, MinIO, TLS, and database initialization. Build and launch scripts live in `scripts/deploy/`. All available environment variables and defaults are listed in [.env.example](.env.example).
+
+## Syncing upstream updates
+
+The repository is maintained as a GitHub fork: `origin` points at the fork `oulongping/Zcode-Plus`, `upstream` points at `zai-org/ZCode`, and `ghfast` mirrors upstream. If a fresh clone lacks the upstream remote, add it first:
+
+```bash
+git remote add upstream https://github.com/zai-org/ZCode.git
+```
+
+After upstream updates:
+
+```bash
+pnpm sync:upstream
+```
+
+The script checks the current branch and worktree, fetches upstream `main` and tags, merges them into local `main`, and pushes to `origin`. Useful flags:
+
+- `--no-push`: fetch and merge only
+- `--remote ghfast`: fetch through the mirror
+- `--branch main`: choose the local branch to sync
+- `--upstream-branch main`: choose the upstream branch; defaults to `--branch`
+
+On merge conflicts the script stops and lists the conflicted files. Resolve them, run `git add` and `git commit`, then rerun the script.
 
 ## Configuration
 

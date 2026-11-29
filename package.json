@@ -21,6 +21,7 @@
     "dev:desktop:bytecode": "node scripts/dev-desktop-env.mjs production --agent-bytecode",
     "dev:local-account": "node scripts/dev-local-account-service.mjs",
     "sync:help-docs": "node scripts/sync-official-help-docs.mjs",
+    "sync:upstream": "node scripts/sync-upstream.mjs",
     "dev:local-account:stack": "bash scripts/dev-local-account-stack.sh desktop",
     "dev:local-account:stack:desktop": "bash scripts/dev-local-account-stack.sh desktop",
     "dev:local-account:stack:web": "bash scripts/dev-local-account-stack.sh web",

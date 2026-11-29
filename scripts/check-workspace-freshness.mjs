@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 开工前基线新鲜度检查 —— 当前分支落后自己的远端、或（非特性分支时）落后
-// origin/main 超阈值，直接失败，防止在旧架构上分析、写测试、修已经消失的问题。
+// upstream/main 超阈值，直接失败，防止在旧架构上分析、写测试、修已经消失的问题。
 //
 // 背景：本地 zcode-cua 曾落后 origin/main 140 个提交（本地 Skill 仍
 // 558 行、主线已收敛到 128 行），z-code 集成分支曾落后自己的远端 29 个提交，都曾在
@@ -8,8 +8,8 @@
 //
 // 判定规则：
 //   1) 落后自己的远端跟踪分支（任何数量）→ 失败：先 git merge --ff-only <upstream>。
-//   2) ahead==0 且落后 origin/main 超阈值 → 失败：本地 main 类分支纯过期。
-//   3) ahead>0（特性/MR 分支）且落后 origin/main 超阈值 → 警告不失败：分叉是正常的，
+//   2) ahead==0 且落后 upstream/main 超阈值 → 失败：本地 main 类分支纯过期。
+//   3) ahead>0（特性/MR 分支）且落后 upstream/main 超阈值 → 警告不失败：分叉是正常的，
 //      但数字会打出来，由你决定是否 rebase（有未合并的草稿变更时不要盲目 rebase）。
 //
 // 用法：node scripts/check-workspace-freshness.mjs [--max-behind-main 50] [--no-fetch]
@@ -27,14 +27,33 @@ if (!Number.isInteger(maxBehindMain) || maxBehindMain < 0) {
   process.exit(2);
 }
 const doFetch = !args.includes("--no-fetch");
+const UPSTREAM_REMOTE = "upstream";
+const UPSTREAM_REF = `${UPSTREAM_REMOTE}/main`;
 
 async function git(...gitArgs) {
   const { stdout } = await execFile("git", gitArgs, { encoding: "utf8" });
   return stdout.trim();
 }
 
+async function hasRemote(name) {
+  try {
+    await git("remote", "get-url", name);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+if (!(await hasRemote(UPSTREAM_REMOTE))) {
+  console.error(
+    `[freshness] 找不到 upstream remote；请先执行 git remote add upstream https://github.com/zai-org/ZCode.git`,
+  );
+  process.exit(2);
+}
+
 if (doFetch) {
   await git("fetch", "origin", "--prune");
+  await git("fetch", UPSTREAM_REMOTE, "--prune");
 }
 
 const branch = await git("rev-parse", "--abbrev-ref", "HEAD");
@@ -59,18 +78,18 @@ if (upstream) {
 
 let mainReport = "";
 try {
-  await git("rev-parse", "--verify", "origin/main^{commit}");
+  await git("rev-parse", "--verify", `${UPSTREAM_REF}^{commit}`);
   const aheadMain = Number(
-    await git("rev-list", "--count", `origin/main..HEAD`),
+    await git("rev-list", "--count", `${UPSTREAM_REF}..HEAD`),
   );
   const behindMain = Number(
-    await git("rev-list", "--count", `HEAD..origin/main`),
+    await git("rev-list", "--count", `HEAD..${UPSTREAM_REF}`),
   );
-  mainReport = `相对 origin/main：ahead ${aheadMain} / behind ${behindMain}（阈值 ${maxBehindMain}）`;
+  mainReport = `相对 ${UPSTREAM_REF}：ahead ${aheadMain} / behind ${behindMain}（阈值 ${maxBehindMain}）`;
   if (behindMain > maxBehindMain) {
-    const message = `落后 origin/main ${behindMain} 个提交，超过阈值 ${maxBehindMain}`;
+    const message = `落后 ${UPSTREAM_REF} ${behindMain} 个提交，超过阈值 ${maxBehindMain}`;
     if (aheadMain === 0) {
-      failures.push(`${message}：git merge --ff-only origin/main 或重建分支`);
+      failures.push(`${message}：git merge --ff-only ${UPSTREAM_REF} 或重建分支`);
     } else {
       console.warn(
         `[freshness] 警告：${message}。这是特性/MR 分支（ahead ${aheadMain}），` +
@@ -79,7 +98,7 @@ try {
     }
   }
 } catch {
-  console.warn("[freshness] 仓库没有 origin/main，跳过 main 距离检查。");
+  console.warn(`[freshness] 仓库没有 ${UPSTREAM_REF}，跳过 main 距离检查。`);
 }
 
 if (failures.length > 0) {
@@ -88,7 +107,7 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  `[freshness] 基线新鲜：${branch}${upstream ? `（与 ${upstream} 同步）` : ""}${
+  `[freshness] 基线新鲜：${branch}${upstream ? `（未落后 ${upstream}）` : ""}${
     mainReport ? `，${mainReport}` : ""
   }`,
 );

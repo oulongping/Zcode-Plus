@@ -13,7 +13,7 @@
 
 Zcode-Plus 是 AI 编程工作台，提供桌面应用、浏览器界面和终端 Agent。本仓库包含客户端、后端服务、共享 UI，以及 Agent CLI 与运行时源码；支持通过自建本地账号服务进行私有化部署。
 
-Zcode-Plus 基于 [ZCode](https://github.com/zai-org/ZCode) 构建。上游 ZCode 提供 Agent、客户端与运行时等基础能力，Zcode-Plus 在此基础上增加私有化部署与内部管理能力。
+Zcode-Plus 基于 [ZCode](https://github.com/zai-org/ZCode) 构建，以 GitHub fork 方式同步上游。上游 ZCode 提供 Agent、客户端与运行时等基础能力，Zcode-Plus 在此基础上增加私有化部署与内部管理能力。
 
 产品名已统一为 Zcode-Plus；命令行命令、环境变量与包作用域仍保留 `zcode`、`ZCODE_*`、`@zcode/*` 命名。
 
@@ -39,6 +39,29 @@ Zcode-Plus 基于 [ZCode](https://github.com/zai-org/ZCode) 构建。上游 ZCod
 | 4.0.0           | 4.0.0           | 首个私有化版本：自建账号登录与模型网关、管理端、内部插件市场、客户端手动/自动更新、部署链接与能力表、本地反馈与用量统计、官方中文文档快照、Zcode-Plus 品牌。 |
 
 后续版本按此表继续追加。Zcode-Plus 在对应 ZCode 版本之上增加私有化能力，CLI 命令、`ZCODE_*` 环境变量和 `@zcode/*` 包名保持不变。
+
+## 同步上游更新
+
+仓库以 GitHub fork 方式维护：`origin` 指向 fork `oulongping/Zcode-Plus`，`upstream` 指向 `zai-org/ZCode`，`ghfast` 是上游镜像。首次克隆后如缺少上游 remote，执行：
+
+```bash
+git remote add upstream https://github.com/zai-org/ZCode.git
+```
+
+官方更新后运行：
+
+```bash
+pnpm sync:upstream
+```
+
+脚本会检查当前分支和工作区、fetch 上游 `main` 与标签、merge 到本地 `main`，再推送到 `origin`。常用参数：
+
+- `--no-push`：只 fetch + merge，不推送
+- `--remote ghfast`：通过镜像拉取上游
+- `--branch main`：指定本地同步分支
+- `--upstream-branch main`：指定上游分支，默认与 `--branch` 相同
+
+遇到合并冲突时脚本会停止并列出冲突文件；解决后执行 `git add`、`git commit`，再重新运行脚本。
 
 ## 初始化
 
