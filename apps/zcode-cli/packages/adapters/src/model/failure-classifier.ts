@@ -344,6 +344,7 @@ function classifyProviderBusinessFailureFromApiCallBody(
       providerRequestId: detected.providerRequestId,
       responseBodySummary: detected.responseBodySummary,
       responseStatus: statusCode ?? detected.statusCode,
+      retryAfterMs: detected.retryAfterMs,
       statusCode: statusCode ?? detected.statusCode,
     }),
     statusCode ?? detected.statusCode,
@@ -360,6 +361,18 @@ function classifyProviderBusinessFailure(
     return undefined;
   }
 
+  const failure = classifyProviderBusinessFailureFields(error, statusCode, retryAfterMs);
+  // 网关排队失败在 body 里给出 retry_after；它比响应头或本地退避更能反映服务端预期。
+  return failure && error.retryAfterMs !== undefined
+    ? { ...failure, retryAfterMs: error.retryAfterMs }
+    : failure;
+}
+
+function classifyProviderBusinessFailureFields(
+  error: ProviderBusinessError,
+  statusCode?: number,
+  retryAfterMs?: number,
+): ClassifiedModelFailure | undefined {
   const message = providerBusinessMessage(error);
   const providerCode = resolveProviderBusinessCode(error);
   const effectiveStatusCode = resolveProviderBusinessStatusCode(error, statusCode);

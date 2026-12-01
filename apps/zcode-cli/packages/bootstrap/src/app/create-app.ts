@@ -775,6 +775,8 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       appVersion,
       endpointRoutingPort: providerEndpointRoutingPort,
       network: configResult.config.network,
+      // 网关排队进度是用户可见运行态；开关随 CLI 配置在 adapter 构造时固定。
+      queueNotify: configResult.config.modelStream.queueNotify,
       sourceTitle: options.sourceTitle,
     });
     const modelAdapter =

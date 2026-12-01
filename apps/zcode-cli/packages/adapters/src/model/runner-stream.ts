@@ -25,6 +25,7 @@ import { offPeakTicketExpiredMessage, resolveOffPeakFailureDecision } from "./of
 import { isRetrySafePreludeStreamEvent } from "./stream-retry-boundary.js";
 import {
   createLinkedAbortController,
+  createStreamActivitySignal,
   isModelStreamIdleTimeoutError,
   readNextWithStreamIdleTimeout,
   resolveModelStreamIdleTimeoutMs,
@@ -338,6 +339,40 @@ export async function* runStreamText(input: {
         request: authRetry.prepareRequest(attemptRequest),
         resolveModel: input.resolveModel,
       });
+      // 网关排队进度只代表当前 attempt 的物理请求；同一位置的心跳在进入
+      // status sink 前去重，避免排队期间持续刷 session 事件。null 表示排队结束。
+      const queueActivity = createStreamActivitySignal();
+      if (resolved.streamTiming) {
+        let lastQueueSignature: string | undefined;
+        resolved.streamTiming.onQueueProgress = (progress) => {
+          if (progress === null) {
+            if (lastQueueSignature === undefined) return;
+            lastQueueSignature = undefined;
+          } else {
+            // 排队帧被 adapter 消费，不进入 AI SDK；必须显式重置 idle timeout，
+            // 否则排队等待超过默认 600s 会被误判为断流并中断网关队列。
+            queueActivity.touch();
+            const signature = [
+              progress.position,
+              progress.status,
+              progress.capacity,
+              progress.maxWaitSeconds,
+            ].join(":");
+            if (signature === lastQueueSignature) return;
+            lastQueueSignature = signature;
+          }
+          void publishModelStatus(
+            {
+              ...statusContext,
+              attempt,
+              queue: progress,
+              timestamp: new Date().toISOString(),
+              type: "model_request_queue_wait",
+            },
+            statusPublishOptions(input, admission),
+          ).catch(() => undefined);
+        };
+      }
       const anthropicMetadataUserId = await resolveAnthropicRequestMetadataUserId({
         env: input.env,
         providerKind: resolved.providerKind,
@@ -371,6 +406,7 @@ export async function* runStreamText(input: {
       while (true) {
         const next = await readNextWithStreamIdleTimeout(streamIterator, {
           abortController: attemptAbortController.controller,
+          activitySignal: queueActivity,
           onTimeout: async (error) => {
             streamStallCount += 1;
             streamMaxIdleMs = Math.max(streamMaxIdleMs, error.idleMs);

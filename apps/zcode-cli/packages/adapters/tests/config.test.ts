@@ -2233,6 +2233,25 @@ describe("config adapters", () => {
     }
   });
 
+  it("defaults model stream queue notify on and honors explicit off", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "zcode-config-"));
+    const path = join(dir, "config.json");
+
+    try {
+      await writeFile(path, JSON.stringify({}));
+      expect(createConfig({ env: {}, userConfigPath: path }).config.modelStream.queueNotify).toBe(
+        true,
+      );
+
+      await writeFile(path, JSON.stringify({ modelStream: { queueNotify: false } }));
+      expect(createConfig({ env: {}, userConfigPath: path }).config.modelStream.queueNotify).toBe(
+        false,
+      );
+    } finally {
+      await rm(dir, { force: true, recursive: true });
+    }
+  });
+
   it("loads model anomaly guard config from file config", async () => {
     const dir = await mkdtemp(join(tmpdir(), "zcode-config-"));
     const path = join(dir, "config.json");

@@ -23,6 +23,10 @@ import {
 import type { RegistryProviderConfig } from "@zcode/provider";
 import { withOpenRouterAttributionHeaders } from "@zcode/shared";
 import { createAnthropicCompatFetch } from "./anthropic-stream-compat.js";
+import {
+  createGatewayQueueNotifyFetch,
+  type GatewayQueueProgress,
+} from "./gateway-queue-notify.js";
 import { createModelRequestSecurityState } from "./request-security-edition/index.js";
 import type { ModelRequestSecurityState, ModelRequestSecurityPort } from "./request-security.js";
 import { createOpenAIResponsesJsonCompatFetch } from "./openai-responses-json-compat.js";
@@ -58,6 +62,8 @@ export interface AiSdkModelExecutionConfig {
   endpointRoutingPort?: ProviderEndpointRoutingPort;
   env?: EnvRecord;
   network?: AiSdkNetworkConfig;
+  /** 是否向内网 AI 网关声明需要排队进度；默认开启。 */
+  queueNotify?: boolean;
 }
 
 export interface AiSdkModelExecutionOptions {
@@ -85,7 +91,11 @@ export interface AiSdkResolvedModel {
   rawRequestBodyCapture?: RawRequestBodyCapture;
   requestObservations?: ModelRequestSecurityPort;
   /** 每次 resolveRequest 独立持有，不能跨并发请求或重试共享。 */
-  streamTiming?: { firstContentAt?: number };
+  streamTiming?: {
+    firstContentAt?: number;
+    /** 网关排队进度出口；runner 在本次 attempt 的 resolved model 产出后挂载。 */
+    onQueueProgress?: (progress: GatewayQueueProgress | null) => void;
+  };
 }
 
 export interface AiSdkBoundModelResolution {
@@ -121,6 +131,8 @@ export interface ProviderBusinessErrorOptions {
   responseBodySummary?: Record<string, unknown>;
   responseHeaders?: Record<string, string>;
   responseStatus?: number;
+  /** Provider 在 body 中给出的等待时间；支持 retry_after（秒）与 retry_after_ms。 */
+  retryAfterMs?: number;
   statusCode?: number;
 }
 
@@ -135,6 +147,7 @@ export class ProviderBusinessError extends Error {
   readonly responseBodySummary?: Record<string, unknown>;
   readonly responseHeaders?: Record<string, string>;
   readonly responseStatus?: number;
+  readonly retryAfterMs?: number;
   readonly statusCode?: number;
 
   constructor(options: ProviderBusinessErrorOptions) {
@@ -150,6 +163,7 @@ export class ProviderBusinessError extends Error {
     this.responseBodySummary = options.responseBodySummary;
     this.responseHeaders = options.responseHeaders;
     this.responseStatus = options.responseStatus;
+    this.retryAfterMs = options.retryAfterMs;
     this.statusCode = options.statusCode;
   }
 }
@@ -175,6 +189,7 @@ export class AiSdkModelExecution {
   private readonly defaultHeaders: Record<string, string>;
   private readonly network: AiSdkNetworkConfig;
   private readonly endpointRoutingPort?: ProviderEndpointRoutingPort;
+  private readonly queueNotify: boolean;
   private readonly logger?: Logger;
   private readonly baseTransport?: ProviderFetch;
   private readonly observeTransport?: AiSdkModelExecutionOptions["observeTransport"];
@@ -186,6 +201,7 @@ export class AiSdkModelExecution {
     this.defaultHeaders = { ...config.defaultHeaders };
     this.network = { ...config.network };
     this.endpointRoutingPort = config.endpointRoutingPort;
+    this.queueNotify = config.queueNotify ?? true;
     this.logger = options.logger;
     this.baseTransport = options.transport;
     this.observeTransport = options.observeTransport;
@@ -331,12 +347,27 @@ export class AiSdkModelExecution {
           })
         : fetch;
 
+    // 协议兼容层在内，网关排队层在最外：排队帧不能进入 AI SDK，而 SSE error 仍由
+    // business error fetch 先识别。三个 provider kind 共用同一层，避免各自漏配头。
+    const protocolFetch =
+      providerConfig.kind === "anthropic"
+        ? createAnthropicCompatFetch(optionFetch)
+        : providerConfig.kind === "openai"
+          ? createOpenAIResponsesJsonCompatFetch(optionFetch)
+          : optionFetch;
+    const providerFetch = createGatewayQueueNotifyFetch(protocolFetch, {
+      enabled: this.queueNotify,
+      logger: this.logger,
+      providerId,
+      streamTiming,
+    });
+
     switch (providerConfig.kind) {
       case "openai": {
         const provider = createOpenAI({
           apiKey,
           baseURL: providerConfig.baseURL,
-          fetch: createOpenAIResponsesJsonCompatFetch(optionFetch),
+          fetch: providerFetch,
           headers,
         });
         return provider.responses as LanguageModelFactory;
@@ -346,7 +377,7 @@ export class AiSdkModelExecution {
         const provider = createAnthropic({
           apiKey,
           baseURL: normalizeAnthropicBaseURL(providerConfig.baseURL),
-          fetch: createAnthropicCompatFetch(optionFetch),
+          fetch: providerFetch,
           headers: withAnthropicAuthorizationHeader(apiKey, headers),
         });
         return provider as LanguageModelFactory;
@@ -357,7 +388,7 @@ export class AiSdkModelExecution {
           name: providerConfig.name ?? providerId,
           baseURL: providerConfig.baseURL,
           apiKey,
-          fetch: optionFetch,
+          fetch: providerFetch,
           headers,
           // OpenAI Compatible 流式 usage 需要显式请求，Usage 是执行结果的一部分。
           includeUsage: true,
@@ -684,6 +715,7 @@ async function detectProviderBusinessError(
     // 不保留响应头会导致 retry-after/retry-after-ms 在重试计算前丢失。
     responseHeaders: responseHeadersToRecord(response.headers),
     responseStatus: response.status,
+    retryAfterMs: failure.retryAfterMs,
     statusCode: failure.statusCode,
   });
 }
@@ -695,6 +727,7 @@ export function readProviderBusinessFailureFromBody(body: unknown):
       providerMessage?: string;
       providerRequestId?: string;
       responseBodySummary: Record<string, unknown>;
+      retryAfterMs?: number;
       statusCode?: number;
     }
   | undefined {
@@ -726,8 +759,37 @@ export function readProviderBusinessFailureFromBody(body: unknown):
     providerMessage,
     providerRequestId: readProviderRequestId(record),
     responseBodySummary: summarizeProviderBusinessBody(record),
+    // 网关排队失败用 body 里的 retry_after 指示退避；header 缺失时仍能按服务端指示等待。
+    retryAfterMs: readProviderRetryAfterMs(record),
     statusCode: providerCodeToStatusCode(providerCode),
   };
+}
+
+/** 支持网关的 `retry_after`（秒）与通用的 `retry_after_ms`（毫秒），后者优先。 */
+export function readProviderRetryAfterMs(record: Record<string, unknown>): number | undefined {
+  const errorRecord = asRecord(record.error);
+  return (
+    readNonNegativeNumber(errorRecord?.retry_after_ms) ??
+    readNonNegativeNumber(record.retry_after_ms) ??
+    secondsToMs(readNonNegativeNumber(errorRecord?.retry_after)) ??
+    secondsToMs(readNonNegativeNumber(record.retry_after))
+  );
+}
+
+function secondsToMs(value: number | undefined): number | undefined {
+  return value === undefined ? undefined : Math.round(value * 1_000);
+}
+
+function readNonNegativeNumber(value: unknown): number | undefined {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value >= 0 ? value : undefined;
+  }
+  // 部分代理会把 body 里的等待时间序列化成字符串；只接受可完整解析的非负数值。
+  if (typeof value === "string" && value.trim().length > 0) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+  }
+  return undefined;
 }
 
 function responseMayContainBusinessJson(response: Response): boolean {
@@ -955,6 +1017,7 @@ function emitProviderBusinessSseFrame(
         responseBodySummary: failure.responseBodySummary,
         responseHeaders,
         responseStatus,
+        retryAfterMs: failure.retryAfterMs,
         statusCode: failure.statusCode,
       }),
     );
@@ -1037,6 +1100,7 @@ function detectProviderBusinessSseFrameFailure(frame: string):
       providerMessage?: string;
       providerRequestId?: string;
       responseBodySummary: Record<string, unknown>;
+      retryAfterMs?: number;
       statusCode?: number;
     }
   | undefined {

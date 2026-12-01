@@ -4170,6 +4170,61 @@ describe("V4 API 重试状态投影", () => {
     }
   });
 
+  it("网关排队位置进入 control.modelQueue，并在排队结束/重试/完成时清理", () => {
+    const { log, projection } = runningProjection();
+    const queueAt = (queue: Record<string, unknown> | null) =>
+      log.push(
+        SessionEventType.ModelNetworkStatus,
+        modelStatus({ type: "model_request_queue_wait", queue }),
+        { turnId: "turn-retry-1" },
+      );
+
+    projection.applyEvent(
+      queueAt({
+        position: 37,
+        status: "queued",
+        capacity: 300,
+        maxWaitSeconds: 600,
+      }),
+    );
+    expect(projection.getSnapshot().control.modelQueue).toEqual({
+      position: 37,
+      status: "queued",
+      capacity: 300,
+      maxWaitSeconds: 600,
+    });
+    expect(() => conversationSnapshotSchema.parse(projection.getSnapshot())).not.toThrow();
+
+    // 网关心跳重复同一位置：不产生新的 state.updated。
+    expect(
+      projection.applyEvent(
+        queueAt({ position: 37, status: "queued", capacity: 300, maxWaitSeconds: 600 }),
+      ),
+    ).toEqual([]);
+
+    projection.applyEvent(queueAt(null));
+    expect(projection.getSnapshot().control.modelQueue).toBeNull();
+
+    // 排队失败进入重试：排队态不能残留到退避阶段。
+    projection.applyEvent(queueAt({ position: 128, status: "queued", maxWaitSeconds: 600 }));
+    projection.applyEvent(
+      log.push(
+        SessionEventType.ModelNetworkStatus,
+        modelStatus({
+          type: "model_retry_scheduled",
+          delayMs: 5_000,
+          nextAttempt: 2,
+          reason: "provider_overloaded",
+          message: "gateway queue is busy",
+          statusCode: 503,
+        }),
+        { turnId: "turn-retry-1" },
+      ),
+    );
+    expect(projection.getSnapshot().control.modelQueue).toBeNull();
+    expect(projection.getSnapshot().control.apiRetry).not.toBeNull();
+  });
+
   it("429 重试在两个 delivery profile 中可见，并保持到首次有效模型进展", () => {
     const { log, projection } = runningProjection();
     const scheduledAt = 1_721_000_000_000;

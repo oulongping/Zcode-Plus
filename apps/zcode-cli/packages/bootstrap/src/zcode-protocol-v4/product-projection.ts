@@ -101,6 +101,7 @@ import type {
   GoalState,
   HookExecutionProjection,
   HookInvocationRow,
+  ModelQueueState,
   MutableConversationSnapshotAccumulator,
   PendingInteraction,
   QueueItem,
@@ -405,6 +406,28 @@ export type ConversationRowTargetResolution =
 
 // 旧事件没有 retryable 字段；保持历史 UI 的可重试语义，但新事件必须尊重显式 false。
 const LEGACY_TURN_ERROR_RECOVERABLE_FALLBACK = true;
+
+function sameApiRetry(a: ApiRetryState | null, b: ApiRetryState | null): boolean {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  return (
+    a.attempt === b.attempt &&
+    a.maxAttempts === b.maxAttempts &&
+    a.nextRetryAt === b.nextRetryAt &&
+    a.reasonCode === b.reasonCode
+  );
+}
+
+function sameModelQueue(a: ModelQueueState | null, b: ModelQueueState | null): boolean {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  return (
+    a.position === b.position &&
+    a.status === b.status &&
+    a.capacity === b.capacity &&
+    a.maxWaitSeconds === b.maxWaitSeconds
+  );
+}
 
 function modelRetryReasonCode(
   reason: Extract<ModelNetworkStatusPayload, { type: "model_retry_scheduled" }>["reason"],
@@ -2827,6 +2850,7 @@ export class ProductProjection {
           // 新一轮被接受后，旧错误不再是当前事实（与旧 reducer 同一裁决）。
           lastError: null,
           apiRetry: null,
+          modelQueue: null,
         }),
       });
     }
@@ -2961,6 +2985,8 @@ export class ProductProjection {
             // 旧 V4 reducer 没有消费 ModelNetworkStatus，补投影后若 turn
             // 直接进入终态仍不清理，会让“重新连接中”残留到下一轮。
             apiRetry: null,
+            // 网关排队同属运行时观测，终态必须一起清空。
+            modelQueue: null,
           },
           pausedGoal,
           heldQueue,
@@ -3066,6 +3092,7 @@ export class ProductProjection {
             },
             // 同 onTurnComplete：终态是重试生命周期的兜底清理边界。
             apiRetry: null,
+            modelQueue: null,
           },
           undefined,
           heldQueue,
@@ -3096,40 +3123,51 @@ export class ProductProjection {
       );
     }
     switch (payload.type) {
+      case "model_request_queue_wait":
+        // 网关排队是服务端队列的运行态；null 表示排队结束，开始正常响应。
+        return this.setModelRuntimeState({ modelQueue: payload.queue });
       case "model_retry_scheduled": {
         const attempt = positiveInteger(payload.attempt, 1);
         const maxAttempts = Math.max(
           positiveInteger(payload.maxAttempts, attempt + 1),
           attempt + 1,
         );
-        return this.setApiRetry({
-          attempt,
-          maxAttempts,
-          nextRetryAt: this.ms(event) + nonNegativeInteger(payload.delayMs, 0),
-          reasonCode:
-            payload.errorCode === ModelErrorCode.ModelRequestVerificationConfigNetwork
-              ? ModelErrorCode.ModelRequestVerificationConfigNetwork
-              : modelRetryReasonCode(payload.reason),
+        return this.setModelRuntimeState({
+          modelQueue: null,
+          apiRetry: {
+            attempt,
+            maxAttempts,
+            nextRetryAt: this.ms(event) + nonNegativeInteger(payload.delayMs, 0),
+            reasonCode:
+              payload.errorCode === ModelErrorCode.ModelRequestVerificationConfigNetwork
+                ? ModelErrorCode.ModelRequestVerificationConfigNetwork
+                : modelRetryReasonCode(payload.reason),
+          },
         });
       }
       case "model_request_started":
         if (payload.streamRecovery) {
-          return this.setApiRetry(
-            this.streamRecoveryApiRetry(
+          return this.setModelRuntimeState({
+            modelQueue: null,
+            apiRetry: this.streamRecoveryApiRetry(
               payload.streamRecovery.retryNumber,
               payload.streamRecovery.maxRetries,
               this.ms(event),
               this.snapshot.control.apiRetry?.reasonCode ?? "fault.network.sseDisconnected",
             ),
-          );
+          });
         }
         // adapter attempt=2+ 只说明重试请求已发出，不代表连接恢复；
         // 保持当前状态，等首个有效 text/reasoning/tool 进展再清理，避免标签闪退。
-        return positiveInteger(payload.attempt, 1) <= 1 ? this.setApiRetry(null) : [];
+        return positiveInteger(payload.attempt, 1) <= 1
+          ? this.setModelRuntimeState({ modelQueue: null, apiRetry: null })
+          : this.setModelRuntimeState({ modelQueue: null });
       case "model_request_completed":
-        return this.setApiRetry(null);
+        return this.setModelRuntimeState({ modelQueue: null, apiRetry: null });
       case "model_request_failed":
-        return payload.retryable ? [] : this.setApiRetry(null);
+        return payload.retryable
+          ? this.setModelRuntimeState({ modelQueue: null })
+          : this.setModelRuntimeState({ modelQueue: null, apiRetry: null });
       case "model_stream_stalled":
       case "model_first_provider_event":
       case "model_first_content":
@@ -3201,22 +3239,36 @@ export class ProductProjection {
   }
 
   private setApiRetry(apiRetry: ApiRetryState | null): ConversationDelta[] {
-    const current = this.snapshot.control.apiRetry;
-    if (
-      current === apiRetry ||
-      (current !== null &&
-        apiRetry !== null &&
-        current.attempt === apiRetry.attempt &&
-        current.maxAttempts === apiRetry.maxAttempts &&
-        current.nextRetryAt === apiRetry.nextRetryAt &&
-        current.reasonCode === apiRetry.reasonCode)
-    ) {
+    if (sameApiRetry(this.snapshot.control.apiRetry, apiRetry)) {
       return [];
     }
     return [
       {
         op: "state.updated",
         patch: this.controlPatch({ apiRetry }),
+      },
+    ];
+  }
+
+  /**
+   * 排队与重试属于同一份 control 快照；必须合成一个 state.updated 下发。
+   * 分开下发时，后一个 patch 会带上前一刻的旧字段，把先清理的排队态又写回来。
+   */
+  private setModelRuntimeState(input: {
+    apiRetry?: ApiRetryState | null;
+    modelQueue?: ModelQueueState | null;
+  }): ConversationDelta[] {
+    const currentQueue = this.snapshot.control.modelQueue ?? null;
+    const nextQueue = input.modelQueue === undefined ? currentQueue : input.modelQueue;
+    const currentRetry = this.snapshot.control.apiRetry;
+    const nextRetry = input.apiRetry === undefined ? currentRetry : input.apiRetry;
+    if (sameModelQueue(currentQueue, nextQueue) && sameApiRetry(currentRetry, nextRetry)) {
+      return [];
+    }
+    return [
+      {
+        op: "state.updated",
+        patch: this.controlPatch({ apiRetry: nextRetry, modelQueue: nextQueue }),
       },
     ];
   }
@@ -6148,6 +6200,7 @@ export class ProductProjection {
             stopTargetKind: otherWorks.length > 0 ? ("mixed" as const) : ("goalVerifier" as const),
             lastError: null,
             apiRetry: null,
+            modelQueue: null,
           },
           verifyingGoal,
         ),

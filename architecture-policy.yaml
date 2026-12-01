@@ -2842,3 +2842,13 @@ exceptions:
     paths:
       - apps/zcode-cli/packages/cli/src/browser-state-option.ts
     reason: --browser-state 与 --no-browser-state 的参数校验与来源解析（docs/browser-use/2026-11-17-cli-browser-state-spec.md §4），只被已有 unmanaged 的 CLI 入口 run.ts 调用。不新增模块边界或状态 owner；接管整个 zcode-cli 不在本次范围内。
+  - id: gateway-queue-notify-adapter-new-file
+    rule: unmanaged-new-file
+    paths:
+      - apps/zcode-cli/packages/adapters/src/model/gateway-queue-notify.ts
+    reason: 内网 AI 网关排队适配（apps/zcode-cli/docs/design/v2/model/gateway-queue-notify.md）新增一个 provider fetch 包装器，只被同目录已有 unmanaged 的 model-execution 组装并复用现有 ModelStatusSink；不新增状态 owner、协议或模块边界，接管整个 zcode-cli 不在本次范围内。
+  - id: gateway-queue-notify-adapter-test-new-file
+    rule: unmanaged-new-file
+    paths:
+      - apps/zcode-cli/packages/adapters/tests/gateway-queue-notify.test.ts
+    reason: 上条排队适配的回归测试文件，只验证 fetch 头注入、排队帧消费、retry_after 分类与 runner 重试；测试文件不进入运行时依赖图。

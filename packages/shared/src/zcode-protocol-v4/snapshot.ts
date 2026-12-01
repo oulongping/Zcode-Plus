@@ -131,6 +131,18 @@ export const apiRetryStateSchema = z.object({
 });
 export type ApiRetryState = z.infer<typeof apiRetryStateSchema>;
 
+/**
+ * 内网 AI 网关排队运行态。position 缺失时只显示「排队中」，不伪造位置；
+ * 该状态只存在于内存快照，不写入会话文件。
+ */
+export const modelQueueStateSchema = z.object({
+  position: z.number().int().nonnegative().nullable(),
+  status: z.string().optional(),
+  capacity: z.number().int().nonnegative().optional(),
+  maxWaitSeconds: z.number().nonnegative().optional(),
+});
+export type ModelQueueState = z.infer<typeof modelQueueStateSchema>;
+
 export const sessionControlSchema = z.object({
   phase: sessionPhaseSchema,
   // 派生值（= phase ∈ completed*），为 UI 便利保留。
@@ -143,6 +155,8 @@ export const sessionControlSchema = z.object({
   activeWorks: z.array(activeWorkSummarySchema),
   lastError: sessionErrorInfoSchema.nullable(),
   apiRetry: apiRetryStateSchema.nullable(),
+  // optional：兼容没有该字段的旧 CLI 快照；客户端统一按 null 处理。
+  modelQueue: modelQueueStateSchema.nullable().optional(),
 });
 export type SessionControl = z.infer<typeof sessionControlSchema>;
 

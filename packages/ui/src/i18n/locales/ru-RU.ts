@@ -6413,6 +6413,8 @@ const ruRU: Record<string, string> = {
   "chat.goalVerification.openSummary": "Развернуть сводку",
   "chat.goalBanner.label": "Цель",
   "chat.apiRetryStatus": "Переподключение... {attempt}/{maxRetries}",
+  "chat.modelQueueStatus": "В очереди... впереди {position} запросов",
+  "chat.modelQueueStatusPending": "В очереди...",
   "chat.target.title": "Цель",
   "chat.target.status.active": "Активна",
   "chat.target.status.paused": "Приостановлена",

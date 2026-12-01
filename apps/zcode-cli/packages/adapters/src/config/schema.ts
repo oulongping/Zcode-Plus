@@ -8,6 +8,8 @@ const positiveNumberSchema = z.number().finite().positive();
 const positiveIntegerSchema = z.number().int().positive();
 const modelStreamSchema = z.object({
   idleTimeoutMs: positiveNumberSchema.optional(),
+  // 内网 AI 网关排队进度声明；默认开启，关闭后不补 x-queue-notify 也不解析排队帧。
+  queueNotify: z.boolean().optional(),
 });
 
 const permissionSchema = z.object({

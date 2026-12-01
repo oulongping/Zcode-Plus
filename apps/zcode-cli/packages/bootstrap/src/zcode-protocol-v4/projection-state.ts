@@ -50,6 +50,7 @@ export function createInitialConversationSnapshot(
       activeWorks: [],
       lastError: null,
       apiRetry: null,
+      modelQueue: null,
     },
     availability: computeAvailability(draftContext),
     inputRouting: computeInputRouting(draftContext, "queue"),

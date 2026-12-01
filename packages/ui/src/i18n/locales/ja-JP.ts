@@ -6431,6 +6431,8 @@ const jaJP: Record<string, string> = {
   "chat.goalVerification.openSummary": "概要を展開",
   "chat.goalBanner.label": "ゴール",
   "chat.apiRetryStatus": "再接続中... {attempt}/{maxRetries}",
+  "chat.modelQueueStatus": "待機中... 前に {position} 件のリクエスト",
+  "chat.modelQueueStatusPending": "待機中...",
   "chat.target.title": "ゴール",
   "chat.target.status.active": "進行中",
   "chat.target.status.paused": "一時停止中",

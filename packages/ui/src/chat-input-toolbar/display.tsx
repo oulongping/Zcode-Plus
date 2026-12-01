@@ -11,6 +11,7 @@ import {
   type ZCodeApiRetryStatus,
   type ZCodeConfigOption,
   type ZCodeConfigSelectValue,
+  type ZCodeModelQueueStatus,
   type ZCodeProvider,
 } from "@zcode/shared";
 import {
@@ -133,6 +134,38 @@ export function matchesModelDisplayNameSearch(
     .includes(normalizedSearchText);
 }
 
+/**
+ * 内网 AI 网关排队状态。位置来自服务端队列，心跳重复位置已由 runner 去重；
+ * 位置未知时只显示「排队中」，不伪造数字。
+ */
+export function ChatModelQueueStatus({
+  modelQueue,
+  intl,
+  locale,
+}: {
+  modelQueue: ZCodeModelQueueStatus;
+  intl: ReturnType<typeof useZCodeIntl>["intl"];
+  locale: string;
+}) {
+  const label = useMemo(() => {
+    if (modelQueue.position === null) {
+      return intl.formatMessage({ id: "chat.modelQueueStatusPending" });
+    }
+    return intl.formatMessage(
+      { id: "chat.modelQueueStatus" },
+      { position: new Intl.NumberFormat(locale).format(modelQueue.position) },
+    );
+  }, [intl, locale, modelQueue.position]);
+
+  return (
+    <span className="inline-flex h-7 items-center whitespace-nowrap px-1 text-ui-base" title={label}>
+      <span className="animated-gradient-text animated-gradient-text-subtle font-medium">
+        {label}
+      </span>
+    </span>
+  );
+}
+
 export function ChatApiRetryStatus({
   apiRetry,
   intl,
@@ -141,8 +174,7 @@ export function ChatApiRetryStatus({
   apiRetry: ZCodeApiRetryStatus | null;
   intl: ReturnType<typeof useZCodeIntl>["intl"];
   locale: string;
-}) {
-  const retryLabel = useMemo(() => {
+}) {  const retryLabel = useMemo(() => {
     if (!apiRetry) {
       return null;
     }

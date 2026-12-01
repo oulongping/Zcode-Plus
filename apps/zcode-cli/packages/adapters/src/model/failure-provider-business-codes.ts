@@ -325,10 +325,26 @@ for (const code of ["engine_overloaded_error", "overloaded_error"]) {
   PROVIDER_BUSINESS_CODE_MAPPINGS.set(code, RETRYABLE_OVERLOAD_MAPPING);
 }
 
+// 内网 AI 网关的服务端排队失败：队列满/排队线程池饱和按过载重试，
+// 等待超时按 timeout 重试；退避等待由 body 的 retry_after 指示。
+for (const code of ["queue_full", "queue_saturated"]) {
+  PROVIDER_BUSINESS_CODE_MAPPINGS.set(code, RETRYABLE_OVERLOAD_MAPPING);
+}
+PROVIDER_BUSINESS_CODE_MAPPINGS.set("queue_timeout", {
+  code: ModelErrorCode.ModelRequestTimeout,
+  reason: ModelFailureReasonValue.Timeout,
+  retryReason: ModelRetryReasonValue.Timeout,
+  retryable: true,
+});
+
 export function getProviderBusinessCodeMapping(
   providerCode: string,
 ): ProviderBusinessCodeMapping | undefined {
-  return PROVIDER_BUSINESS_CODE_MAPPINGS.get(providerCode);
+  return (
+    PROVIDER_BUSINESS_CODE_MAPPINGS.get(providerCode) ??
+    // 网关文档保证小写码，部分代理会改成大写；按大小写不敏感兜底查找。
+    PROVIDER_BUSINESS_CODE_MAPPINGS.get(providerCode.toLowerCase())
+  );
 }
 
 export function isRetryableProviderBusinessNetworkFailure(

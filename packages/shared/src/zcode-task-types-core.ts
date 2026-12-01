@@ -905,6 +905,13 @@ export interface ZCodeApiRetryStatus {
   errorStatus: number | null;
   error: string;
 }
+/** 内网 AI 网关排队运行态；只用于内存 UI，不写入任务持久化。position 缺失时只展示「排队中」。 */
+export interface ZCodeModelQueueStatus {
+  position: number | null;
+  status?: string;
+  capacity?: number;
+  maxWaitSeconds?: number;
+}
 /** Agent 推送会话标题等元信息更新 */
 export interface ZCodeSessionInfoUpdate {
   type: "session_info_update";

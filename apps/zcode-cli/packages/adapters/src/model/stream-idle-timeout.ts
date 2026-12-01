@@ -60,6 +60,30 @@ interface LinkedAbortController {
   cleanup(): void;
 }
 
+/**
+ * 流外活动信号：网关排队进度等事件会被 adapter 消费，不进入 AI SDK 流，
+ * 但同样证明上游仍在响应，必须重置 idle timeout，避免排队期被误判为断流。
+ */
+export interface StreamActivitySignal {
+  touch(): void;
+  subscribe(listener: () => void): () => void;
+}
+
+export function createStreamActivitySignal(): StreamActivitySignal {
+  const listeners = new Set<() => void>();
+  return {
+    touch() {
+      for (const listener of listeners) listener();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
 export function createLinkedAbortController(parentSignal?: AbortSignal): LinkedAbortController {
   const controller = new AbortController();
 
@@ -100,6 +124,8 @@ export async function readNextWithStreamIdleTimeout<T>(
   iterator: AsyncIterator<T>,
   options: {
     abortController: AbortController;
+    /** 排队进度等被 adapter 消费的上游事件；触发时重置 idle 计时。 */
+    activitySignal?: StreamActivitySignal;
     onTimeout?: (error: ModelStreamIdleTimeoutError) => void | Promise<void>;
     timeoutMs: number;
   },
@@ -109,24 +135,40 @@ export async function readNextWithStreamIdleTimeout<T>(
   }
 
   const readStartedAt = Date.now();
+  let lastActivityAt = readStartedAt;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let removeAbortListener: (() => void) | undefined;
+  let removeActivityListenerCleanup: (() => void) | undefined;
   let timedOut = false;
   let timeoutError: ModelStreamIdleTimeoutError | undefined;
   const timeoutPromise = new Promise<never>((_, reject) => {
-    timeout = setTimeout(() => {
+    const fireTimeout = () => {
       if (options.abortController.signal.aborted) {
         reject(options.abortController.signal.reason ?? new Error("Model stream aborted."));
         return;
       }
       timedOut = true;
       timeoutError = new ModelStreamIdleTimeoutError({
-        idleMs: Math.max(0, Date.now() - readStartedAt),
+        idleMs: Math.max(0, Date.now() - lastActivityAt),
         timeoutMs: options.timeoutMs,
       });
       options.abortController.abort(timeoutError);
       reject(timeoutError);
-    }, options.timeoutMs);
+    };
+    const scheduleTimeout = () => {
+      if (timeout) clearTimeout(timeout);
+      timeout = setTimeout(
+        fireTimeout,
+        Math.max(0, lastActivityAt + options.timeoutMs - Date.now()),
+      );
+    };
+    const removeActivityListener = options.activitySignal?.subscribe(() => {
+      lastActivityAt = Date.now();
+      scheduleTimeout();
+    });
+    scheduleTimeout();
+    // finally 在 race 结束后统一清理；闭包挂到这里避免重复订阅。
+    removeActivityListenerCleanup = removeActivityListener;
   });
   const abortPromise = new Promise<never>((_, reject) => {
     const signal = options.abortController.signal;
@@ -153,7 +195,7 @@ export async function readNextWithStreamIdleTimeout<T>(
     const idleError =
       timeoutError ??
       new ModelStreamIdleTimeoutError({
-        idleMs: Math.max(0, Date.now() - readStartedAt),
+        idleMs: Math.max(0, Date.now() - lastActivityAt),
         timeoutMs: options.timeoutMs,
       });
     await options.onTimeout?.(idleError);
@@ -162,6 +204,7 @@ export async function readNextWithStreamIdleTimeout<T>(
     if (timeout) {
       clearTimeout(timeout);
     }
+    removeActivityListenerCleanup?.();
     removeAbortListener?.();
   }
 }

@@ -77,6 +77,9 @@ class ConfigStore {
     if (config.modelStream?.idleTimeoutMs !== undefined) {
       this.set(ConfigKey.ModelStreamIdleTimeout, config.modelStream.idleTimeoutMs, scope);
     }
+    if (config.modelStream?.queueNotify !== undefined) {
+      this.set(ConfigKey.ModelStreamQueueNotify, config.modelStream.queueNotify, scope);
+    }
     if (config.permission) {
       if (config.permission.mode) this.set(ConfigKey.PermissionMode, config.permission.mode, scope);
       if (config.permission.allowedTools)
@@ -261,6 +264,8 @@ export class ConfigPortImpl implements ConfigPort {
         idleTimeoutMs:
           this.store.get(ConfigKey.ModelStreamIdleTimeout) ??
           DefaultConfig.modelStream.idleTimeoutMs,
+        queueNotify:
+          this.store.get(ConfigKey.ModelStreamQueueNotify) ?? DefaultConfig.modelStream.queueNotify,
       },
       permission: {
         mode: this.get(ConfigKey.PermissionMode),
@@ -371,6 +376,8 @@ function getDefaultValue(key: ConfigKey): unknown {
   switch (key) {
     case ConfigKey.ModelStreamIdleTimeout:
       return defaults.modelStream.idleTimeoutMs;
+    case ConfigKey.ModelStreamQueueNotify:
+      return defaults.modelStream.queueNotify;
     case ConfigKey.PermissionMode:
       return defaults.permission.mode;
     case ConfigKey.PermissionAllowedTools:

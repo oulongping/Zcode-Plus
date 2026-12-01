@@ -11,6 +11,7 @@ import type { PluginConfig, PluginOptionValues } from "../plugins/index.js";
 
 export const ConfigKey = {
   ModelStreamIdleTimeout: "modelStream.idleTimeoutMs",
+  ModelStreamQueueNotify: "modelStream.queueNotify",
 
   // Permission
   PermissionMode: "permission.mode",
@@ -87,7 +88,9 @@ export type ConfigKey = (typeof ConfigKey)[keyof typeof ConfigKey];
 
 export type ConfigValue<K extends ConfigKey> = K extends "modelStream.idleTimeoutMs"
   ? number
-  : K extends "permission.mode"
+  : K extends "modelStream.queueNotify"
+    ? boolean
+    : K extends "permission.mode"
     ? CollaborationMode
     : K extends "permission.allowedTools" | "permission.disallowedTools"
       ? string[]
@@ -285,11 +288,14 @@ export const DEFAULT_MODEL_STREAM_IDLE_TIMEOUT_MS = 600_000;
 
 export interface ModelStreamConfig {
   idleTimeoutMs: number;
+  /** 是否向内网 AI 网关声明需要排队进度（x-queue-notify）；默认开启。 */
+  queueNotify: boolean;
 }
 
 export const DefaultRuntimeConfig: RuntimeConfig = {
   modelStream: {
     idleTimeoutMs: DEFAULT_MODEL_STREAM_IDLE_TIMEOUT_MS,
+    queueNotify: true,
   },
   permission: {
     mode: "build",

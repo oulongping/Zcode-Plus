@@ -1,5 +1,9 @@
 import type { AiSdkProviderKind, ProviderBusinessErrorOptions } from "./model-execution.js";
-import { isProviderCodeShaped, ProviderBusinessError } from "./model-execution.js";
+import {
+  isProviderCodeShaped,
+  ProviderBusinessError,
+  readProviderRetryAfterMs,
+} from "./model-execution.js";
 import { getHttpResponseStatus, getResponseHeaders } from "./failure-inspection.js";
 import { asRecord, stringProperty } from "./runner-record.js";
 
@@ -57,6 +61,7 @@ export function detectProviderBusinessFinishError(
     // 重建 ProviderBusinessError 时不带 responseHeaders，会让 retry-after 在重试计算前丢失。
     responseHeaders: extracted.responseHeaders,
     responseStatus: extracted.responseStatus,
+    retryAfterMs: extracted.retryAfterMs,
     statusCode: extracted.statusCode,
   };
 
@@ -102,6 +107,7 @@ function extractBusinessFailurePayload(record: Record<string, unknown>) {
   const responseBodySummary = candidates.find(hasBusinessSignal);
   const responseStatus = candidates.map(getHttpResponseStatus).find((value) => value !== undefined);
   const statusCode = candidates.map(readStatusCode).find((value) => value !== undefined);
+  const retryAfterMs = candidates.map(readRetryAfterMs).find((value) => value !== undefined);
 
   return {
     providerCode,
@@ -110,8 +116,21 @@ function extractBusinessFailurePayload(record: Record<string, unknown>) {
     responseHeaders,
     responseBodySummary,
     responseStatus,
+    retryAfterMs,
     statusCode,
   };
+}
+
+function readRetryAfterMs(record: Record<string, unknown>): number | undefined {
+  const errorRecord = asRecord(record.error);
+  const contextRecord = asRecord(record.context);
+  return (
+    toNonNegativeNumber(record.retryAfterMs) ??
+    toNonNegativeNumber(errorRecord?.retryAfterMs) ??
+    toNonNegativeNumber(contextRecord?.retryAfterMs) ??
+    // AI SDK error chunk 也可能只保留原始 body 的 retry_after（秒）。
+    readProviderRetryAfterMs(record)
+  );
 }
 
 function collectCandidateRecords(record: Record<string, unknown>): Record<string, unknown>[] {
@@ -257,4 +276,9 @@ function readBigModelBracketedBusinessCode(value: unknown): string | undefined {
 
 function toFiniteNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function toNonNegativeNumber(value: unknown): number | undefined {
+  const number = toFiniteNumber(value);
+  return number !== undefined && number >= 0 ? number : undefined;
 }

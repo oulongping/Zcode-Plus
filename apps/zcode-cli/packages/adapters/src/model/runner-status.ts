@@ -386,6 +386,17 @@ function logStatusEvent(event: ModelNetworkStatusEvent, logger?: Logger): void {
       });
       return;
 
+    case "model_request_queue_wait":
+      logger?.debug("Model request waiting in gateway queue", {
+        ...modelStatusLogContext(event),
+        capacity: event.queue?.capacity,
+        event: "model.gateway.queue_wait",
+        maxWaitSeconds: event.queue?.maxWaitSeconds,
+        position: event.queue?.position,
+        status: event.queue === null ? "started" : "waiting",
+      });
+      return;
+
     case "model_request_started":
       logger?.debug("Model request attempt started", {
         ...modelStatusLogContext(event),

@@ -6278,6 +6278,8 @@ const koKR: Record<string, string> = {
   "chat.goalVerification.openSummary": "요약 펼치기",
   "chat.goalBanner.label": "목표",
   "chat.apiRetryStatus": "다시 연결 중... {attempt}/{maxRetries}",
+  "chat.modelQueueStatus": "대기 중... 앞에 {position}개의 요청",
+  "chat.modelQueueStatusPending": "대기 중...",
   "chat.target.title": "목표",
   "chat.target.status.active": "진행 중",
   "chat.target.status.paused": "일시 중지됨",

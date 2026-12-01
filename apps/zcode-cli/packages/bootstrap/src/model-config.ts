@@ -21,6 +21,7 @@ interface RuntimeExecutionConfigOptions {
   appVersion?: string;
   endpointRoutingPort?: ProviderEndpointRoutingPort;
   network?: AiSdkNetworkConfig;
+  queueNotify?: boolean;
   sourceTitle?: ModelProviderSourceTitle;
 }
 
@@ -34,6 +35,7 @@ export function createRuntimeAiSdkModelExecutionConfig(
     env,
     ...(network ? { network } : {}),
     ...(options.endpointRoutingPort ? { endpointRoutingPort: options.endpointRoutingPort } : {}),
+    ...(options.queueNotify === undefined ? {} : { queueNotify: options.queueNotify }),
   };
 }
 

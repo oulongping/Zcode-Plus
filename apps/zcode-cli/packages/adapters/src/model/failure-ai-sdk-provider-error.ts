@@ -1,6 +1,11 @@
-import { getApiCallErrorData, getResponseHeaders, getStatusCode } from "./failure-inspection.js";
+import {
+  getApiCallErrorData,
+  getApiCallResponseBody,
+  getResponseHeaders,
+  getStatusCode,
+} from "./failure-inspection.js";
 import { getProviderBusinessCodeMapping } from "./failure-provider-business-codes.js";
-import { ProviderBusinessError } from "./model-execution.js";
+import { ProviderBusinessError, readProviderRetryAfterMs } from "./model-execution.js";
 
 const MAX_SAFE_PROVIDER_FIELD_CHARS = 1_000;
 
@@ -26,6 +31,8 @@ export function readMappedAiSdkProviderBusinessError(
   if (!providerCode) return undefined;
 
   const statusCode = getStatusCode(error);
+  // 非 2xx 的 body 在 APICallError.responseBody；200 SSE 错误则可能只有 data。
+  const responseBody = asRecord(getApiCallResponseBody(error));
   return new ProviderBusinessError({
     providerCode,
     providerId: "unknown",
@@ -35,6 +42,9 @@ export function readMappedAiSdkProviderBusinessError(
     responseBodySummary: summarizeAiSdkErrorData(data, errorData),
     responseHeaders: getResponseHeaders(error),
     responseStatus: statusCode,
+    // AI SDK 会把 fetch 层错误重建成 APICallError；重建对象不带业务字段，
+    // 等待时间必须从它保留的 body 里再读一次，否则网关 retry_after 会丢失。
+    retryAfterMs: readProviderRetryAfterMs(responseBody ?? data ?? { error: errorData }),
     statusCode,
   });
 }

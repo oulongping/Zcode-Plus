@@ -222,6 +222,22 @@ export interface ModelRequestAdmittedStatusEvent extends ModelNetworkStatusBase 
   queuedMs: number;
 }
 
+/**
+ * 内网 AI 网关的服务端排队进度（区别于本地准入 `model_request_queued`）。
+ * `queue: null` 表示排队结束、上游开始响应；position 缺失时 UI 只显示「排队中」。
+ */
+export interface ModelQueueWaitProgress {
+  position: number | null;
+  status?: string;
+  capacity?: number;
+  maxWaitSeconds?: number;
+}
+
+export interface ModelRequestQueueWaitStatusEvent extends ModelNetworkStatusBase {
+  type: "model_request_queue_wait";
+  queue: ModelQueueWaitProgress | null;
+}
+
 export interface ModelRequestCompletedStatusEvent extends ModelNetworkStatusBase {
   type: "model_request_completed";
   durationMs: number;
@@ -299,6 +315,7 @@ export interface ModelRequestObservationStatusEvent extends ModelNetworkStatusBa
 export type ModelNetworkStatusEvent =
   | ModelRequestQueuedStatusEvent
   | ModelRequestAdmittedStatusEvent
+  | ModelRequestQueueWaitStatusEvent
   | ModelRequestObservationStatusEvent
   | ModelRequestStartedStatusEvent
   | ModelRequestCompletedStatusEvent

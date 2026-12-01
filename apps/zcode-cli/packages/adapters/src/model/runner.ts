@@ -76,6 +76,8 @@ export interface AiSdkModelAdapterOptions {
   retry?: AiSdkModelRetryOptions;
   statusSink?: ModelStatusSink;
   streamIdleTimeoutMs?: number;
+  /** 是否向内网 AI 网关声明需要排队进度；默认开启。 */
+  queueNotify?: boolean;
   modelIoFullRetentionEnabled?: boolean;
 }
 
@@ -109,6 +111,7 @@ export class AiSdkModelAdapter {
           : {}),
         ...(options.network ? { network: options.network } : {}),
         ...(options.env ? { env: options.env } : {}),
+        ...(options.queueNotify === undefined ? {} : { queueNotify: options.queueNotify }),
       },
       {
         ...(options.transport ? { transport: options.transport } : {}),

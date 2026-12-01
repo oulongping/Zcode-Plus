@@ -6832,6 +6832,7 @@ export function SessionPane({
                     rows={timelineRows?.window ?? []}
                     pendingGuides={timelineSnapshot ? pendingGuideProjection?.pendingGuides : []}
                     apiRetry={timelineSnapshot?.control.apiRetry ?? null}
+                    modelQueue={timelineSnapshot?.control.modelQueue ?? null}
                     totalCount={timelineRows?.totalCount ?? 0}
                     sessionKey={sessionId ?? "draft"}
                     scrollMemoryKey={timelineScrollMemoryKey}
