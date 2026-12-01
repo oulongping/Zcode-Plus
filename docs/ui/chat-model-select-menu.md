@@ -10,7 +10,17 @@
 
 - `packages/ui/src/ModelConfigSelect.tsx`
   - 非 Composer 调用点使用现有 `DropdownMenu` 组件渲染模型菜单，保持 `bg-menu`、紧凑行高和键盘菜单语义。
-  - 多个 provider 时，一级菜单展示 provider；悬停或键盘展开二级菜单后展示该 provider 下的 model。
+  - 非 Composer 调用点在多个 provider 时，一级菜单展示 provider；悬停或键盘展开二级菜单后展示该 provider 下的 model。
+  - Composer 模型区改为扁平列表：不再展开 Provider 二级模型菜单，所有模型直接列在同一个
+    listbox 内，按来源分为「内置模型」和「自定义模型」两段。分类只看配置来源：
+    管理端推送（`local-gateway:*` 只读 Provider，以及官方内置 Provider 的 builtin model）
+    算内置；客户端自己创建的 Provider 或手工添加的 personal model 算自定义。
+    settings view 尚未就绪时按内置 Provider ID 回退。
+  - Composer 顶部 Provider 行仅在当前模型属于 Coding Plan / Team 等连接组时展示，用于切换连接；
+    纯 API / 自定义 Provider 不显示该行，避免模型列表上方重复展示 Provider 名称。
+    扁平列表只展示当前连接与其他非连接 Provider 的模型，避免同名模型的连接错配。
+    搜索覆盖全部扁平模型，每行展示 Provider logo、模型名、视觉徽标、繁忙度 badge 与选中态。
+  - “管理模型”入口位于 Composer 扁平列表底部。
   - Z.ai / BigModel family 在分组标题展示当前连接方式短徽标，例如 `Start`、`Individual`、`Team`、
     `API`；连接方式徽标使用无边框的弱表面圆形 pill，模型项本身不重复徽标。连接方式只在设置页切换，输入框菜单只消费当前 selection。
   - 只有一个 provider 时，一级菜单直接展示 model 列表，不额外包一层 provider。

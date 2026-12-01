@@ -6816,6 +6816,8 @@ const enUS: Record<string, string> = {
   "chat.agentSwitch.success": "Switched to {provider}",
   "chat.agentSwitch.failed": "Could not switch agent",
   "chat.toolbar.model.manageModels": "Manage models",
+  "chat.toolbar.model.section.builtin": "Built-in models",
+  "chat.toolbar.model.section.custom": "Custom models",
   "chat.toolbar.model.clearSearch": "Clear search",
   "chat.toolbar.model.searchPlaceholder": "Search models...",
   "chat.toolbar.model.empty": "No models found",

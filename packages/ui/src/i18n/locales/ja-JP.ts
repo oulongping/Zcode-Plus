@@ -6480,6 +6480,8 @@ const jaJP: Record<string, string> = {
   "chat.agentSwitch.success": "{provider}に切り替えました",
   "chat.agentSwitch.failed": "エージェントを切り替えられませんでした",
   "chat.toolbar.model.manageModels": "モデルを管理",
+  "chat.toolbar.model.section.builtin": "内蔵モデル",
+  "chat.toolbar.model.section.custom": "カスタムモデル",
   "chat.toolbar.model.searchPlaceholder": "モデルを検索...",
   "chat.toolbar.model.empty": "モデルが見つかりません",
   "chat.toolbar.modelSwitch.stage.settingModel": "モデルを切り替え中...",

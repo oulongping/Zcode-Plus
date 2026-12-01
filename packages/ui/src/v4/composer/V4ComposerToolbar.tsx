@@ -21,6 +21,7 @@ import { cn } from "@/components/lib/utils.js";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
   getModelProviderFamilySpec,
+  isLocalAccountManagedProviderId,
   resolveModelProviderFamilySpecByProviderId,
   ZCODE_AGENT_PROVIDER,
   type ProviderFamilyConnectionSelection,
@@ -1151,6 +1152,35 @@ function V4ComposerModelControlsImpl({
       sharedSettings?.providerFamilyConnectionSelections,
     ],
   );
+  // 聊天框模型列表改为扁平展示：按模型来源分为内置模型与自定义模型。
+  const modelSections = useMemo<ComposerModelOptions["modelSections"]>(() => {
+    const builtinProviderIds = new Set<string>(Object.values(BUILTIN_MODEL_PROVIDER_IDS));
+    return {
+      builtinLabel: intl.formatMessage({ id: "chat.toolbar.model.section.builtin" }),
+      customLabel: intl.formatMessage({ id: "chat.toolbar.model.section.custom" }),
+      resolve: (item) => {
+        const decoded = decodeCustomModelValue(item.value);
+        if (!decoded?.providerId) return "builtin";
+        // 管理端推送到客户端的只读 Provider 统一算内置，即使它落在 personal config 里。
+        if (isLocalAccountManagedProviderId(decoded.providerId)) return "builtin";
+        const provider = providerSettingsView?.providers.find(
+          (candidate) => candidate.providerId === decoded.providerId,
+        );
+        const model = decoded.modelName
+          ? provider?.models.find((candidate) => candidate.modelId === decoded.modelName)
+          : undefined;
+        if (provider) {
+          // 官方内置 Provider 的 builtin model 才算内置；客户端手工添加的 personal model
+          // 以及客户端自己创建的 Provider 都归入自定义模型。
+          if (!provider.effectiveBuiltinConfig) return "custom";
+          return !model || model.builtin ? "builtin" : "custom";
+        }
+        return builtinProviderIds.has(decoded.providerId) || decoded.providerId === displayProvider
+          ? "builtin"
+          : "custom";
+      },
+    };
+  }, [displayProvider, intl, providerSettingsView]);
   const connectionSwitch = useComposerConnectionSwitch({
     scopeId: sessionId ?? undefined,
     onPendingChange: onConnectionPendingChange,
@@ -1300,6 +1330,7 @@ function V4ComposerModelControlsImpl({
           }
         },
       },
+      modelSections,
       providerLabel: intl.formatMessage({ id: "chat.toolbar.combined.provider" }),
       modelsLabel: intl.formatMessage({ id: "chat.toolbar.combined.models" }),
       effortLabel: intl.formatMessage({ id: "chat.toolbar.combined.effort" }),
@@ -1320,6 +1351,7 @@ function V4ComposerModelControlsImpl({
       modelSelectionPending,
       connectionSwitch.error,
       selectConnection,
+      modelSections,
       normalizedModelValue,
       connectionFamily,
       intl,

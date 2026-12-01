@@ -6362,6 +6362,8 @@ const zhCN: Record<string, string> = {
   "chat.agentSwitch.success": "已切换到 {provider}",
   "chat.agentSwitch.failed": "切换 Agent 失败",
   "chat.toolbar.model.manageModels": "管理模型",
+  "chat.toolbar.model.section.builtin": "内置模型",
+  "chat.toolbar.model.section.custom": "自定义模型",
   "chat.toolbar.model.clearSearch": "清除搜索",
   "chat.toolbar.model.searchPlaceholder": "搜索模型...",
   "chat.toolbar.model.empty": "未找到匹配模型",

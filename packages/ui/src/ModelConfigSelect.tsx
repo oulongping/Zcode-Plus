@@ -67,6 +67,7 @@ import {
   type ComposerModelOptions,
 } from "@/chat-input-toolbar/ComposerModelMenu.js";
 import { ModelInputCapabilityBadge } from "@/components/ModelInputCapabilityBadge.js";
+import { ProviderLogo } from "@/settings/model-provider-section/ProviderLogo.js";
 
 export interface ModelSelectGroupItem {
   key: string;
@@ -74,6 +75,8 @@ export interface ModelSelectGroupItem {
   name: string;
   badgeLabel?: string;
   supportsVisionInput?: boolean;
+  /** 扁平模型列表用于行内展示来源品牌；分组菜单仍由分组标题展示。 */
+  logo?: ProviderConfigObject["logo"];
 }
 
 export interface ModelSelectConnectionOption {
@@ -96,6 +99,13 @@ export interface ModelSelectGroup {
   selectedOptionKey?: string;
   connectionOptions?: ModelSelectConnectionOption[];
   items: ModelSelectGroupItem[];
+}
+
+/** 聊天框扁平模型列表的分区（内置 / 自定义）。 */
+export interface ModelSelectSection {
+  key: string;
+  label?: string;
+  items: readonly ModelSelectGroupItem[];
 }
 
 export interface ModelSelectFooterAction {
@@ -396,6 +406,9 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
       } as const;
       const content = (
         <>
+          {composerOptions && item.logo ? (
+            <ProviderLogo logo={item.logo} className="size-4 shrink-0 rounded-sm" />
+          ) : null}
           <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
             <span className="min-w-0 truncate" title={item.name}>
               {item.name}
@@ -531,6 +544,35 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
         </DropdownMenuRadioGroup>
       ),
     [composerOptions, normalizedValue, renderModelItem],
+  );
+
+  const renderModelSections = useCallback(
+    (sections: readonly ModelSelectSection[]) =>
+      composerOptions ? (
+        <RovingFocusGroup.Root asChild orientation="vertical" loop>
+          <div role="listbox" aria-label={composerOptions.modelsLabel}>
+            {sections.map((section, index) => (
+              <div
+                key={section.key}
+                role="group"
+                aria-label={section.label}
+                data-composer-model-section={section.key}
+              >
+                {index > 0 ? (
+                  <div role="separator" className="mx-2 my-1 h-px bg-border/50" />
+                ) : null}
+                {section.label ? (
+                  <div className="px-2 pb-1 pt-1 text-ui-sm font-normal text-foreground-subtle">
+                    {section.label}
+                  </div>
+                ) : null}
+                {section.items.map((item) => renderModelItem(item))}
+              </div>
+            ))}
+          </div>
+        </RovingFocusGroup.Root>
+      ) : null,
+    [composerOptions, renderModelItem],
   );
 
   const renderGroupLabel = useCallback(
@@ -789,7 +831,7 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
           className={cn(
             composerOptions
               ? // 外层滚动会带走供应商和 Effort；只让 Models 列表收缩，且排除窗口拖拽命中。
-                "w-72 max-h-(--radix-popover-content-available-height) gap-0 rounded-lg border-popover-border bg-menu p-1 text-foreground overflow-y-hidden [app-region:no-drag] [&>*:not([data-composer-model-list]):not([data-composer-provider-list])]:shrink-0"
+                "w-80 max-h-(--radix-popover-content-available-height) gap-0 rounded-lg border-popover-border bg-menu p-1 text-foreground overflow-y-hidden [app-region:no-drag] [&>*:not([data-composer-model-list]):not([data-composer-provider-list])]:shrink-0"
               : shouldShowProviderLevel
                 ? "w-max min-w-48 max-w-[calc(100vw-2rem)]"
                 : "w-48 max-h-72 overflow-y-auto",
@@ -840,7 +882,7 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
               options={composerOptions}
               isItemLocked={isItemLocked}
               onSelectModel={handleModelValueChange}
-              renderItems={renderModelItems}
+              renderModelSections={renderModelSections}
               renderConnection={renderProviderConnectionHeader}
               providerFooter={
                 showManageModelsAction && manageModelsLabel ? (

@@ -6327,6 +6327,8 @@ const koKR: Record<string, string> = {
   "chat.agentSwitch.success": "{provider}(으)로 전환했습니다",
   "chat.agentSwitch.failed": "에이전트를 전환할 수 없습니다",
   "chat.toolbar.model.manageModels": "모델 관리",
+  "chat.toolbar.model.section.builtin": "내장 모델",
+  "chat.toolbar.model.section.custom": "사용자 지정 모델",
   "chat.toolbar.model.searchPlaceholder": "모델 검색...",
   "chat.toolbar.model.empty": "모델을 찾을 수 없습니다",
   "chat.toolbar.modelSwitch.stage.settingModel": "모델 전환 중...",

@@ -6463,6 +6463,8 @@ const ruRU: Record<string, string> = {
   "chat.agentSwitch.success": "Переключено на {provider}",
   "chat.agentSwitch.failed": "Не удалось переключить агента",
   "chat.toolbar.model.manageModels": "Управление моделями",
+  "chat.toolbar.model.section.builtin": "Встроенные модели",
+  "chat.toolbar.model.section.custom": "Пользовательские модели",
   "chat.toolbar.model.searchPlaceholder": "Поиск моделей...",
   "chat.toolbar.model.empty": "Модели не найдены",
   "chat.toolbar.modelSwitch.stage.settingModel": "Переключение модели...",

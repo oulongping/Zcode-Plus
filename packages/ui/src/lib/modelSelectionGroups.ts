@@ -64,6 +64,7 @@ export function buildRegistryModelSelectGroups(
           key: `registry-provider:${provider.providerId}:${modelId}`,
           value: encodeCustomModelValue(provider.providerId, modelId),
           name: modelId,
+          ...(provider.config.logo ? { logo: provider.config.logo } : {}),
           ...(shouldShowModelVisionBadge(
             modelId,
             config.properties?.inputFormat?.supportsImage,
