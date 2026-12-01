@@ -17,7 +17,7 @@ import {
   type SavePersonalModelDraftInput,
 } from "@zcode/provider";
 import { createServiceDescriptor } from "../descriptors.js";
-import type { ModelConnectivityResult } from "@zcode/shared";
+import type { ModelConnectivityResult, ZCodeQueueOccupancySnapshot } from "@zcode/shared";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 
 export type {
@@ -68,6 +68,13 @@ export interface IProviderSettingsService {
   testModelConnectivity(
     input: ProviderSettingsConnectivityRequest,
   ): Promise<ModelConnectivityResult>;
+  /**
+   * 发送前查询网关繁忙度。探针未启用、无权限或失败都返回 null；
+   * 调用方必须静默降级，不能阻塞发送或触发登录。
+   */
+  readModelQueueOccupancy(
+    input: ProviderSettingsQueueOccupancyRequest,
+  ): Promise<ZCodeQueueOccupancySnapshot | null>;
 }
 
 export const IProviderSettingsService = createServiceDescriptor<IProviderSettingsService>(
@@ -92,6 +99,19 @@ export type ProviderSettingsConnectivityTester = (
   input: ProviderSettingsConnectivityTestInput,
 ) => Promise<ModelConnectivityResult>;
 
+export interface ProviderSettingsQueueOccupancyRequest {
+  readonly workspacePath: string;
+  readonly workspaceIdentity?: string;
+  readonly providerId: ProviderId;
+  readonly modelId: ModelId;
+  /** 发送前确认使用的短超时；未传沿用协议默认。 */
+  readonly signal?: AbortSignal;
+}
+
+export type ProviderSettingsQueueOccupancyReader = (
+  input: ProviderSettingsQueueOccupancyRequest,
+) => Promise<ZCodeQueueOccupancySnapshot | null>;
+
 export interface IModelSelectionService {
   readonly onDidChange: Event<ModelSelectionView>;
   getView(input?: ModelSelectionViewInput): Promise<ModelSelectionView>;
@@ -110,6 +130,7 @@ export function createProviderSettingsService(
   facade: ProviderSettingsFacade,
   ensureReady: () => Promise<void> = async () => {},
   testConnectivity?: ProviderSettingsConnectivityTester,
+  readQueueOccupancy?: ProviderSettingsQueueOccupancyReader,
 ): IProviderSettingsService {
   return {
     onDidChange: toEvent((listener) => facade.onDidChange(listener)),
@@ -204,6 +225,17 @@ export function createProviderSettingsService(
         ...(input.workspaceIdentity ? { workspaceIdentity: input.workspaceIdentity } : {}),
         providerId: input.providerId,
         modelId: input.modelId,
+      });
+    },
+    readModelQueueOccupancy: async (input) => {
+      await ensureReady();
+      if (!readQueueOccupancy) return null;
+      return readQueueOccupancy({
+        workspacePath: input.workspacePath,
+        ...(input.workspaceIdentity ? { workspaceIdentity: input.workspaceIdentity } : {}),
+        providerId: input.providerId,
+        modelId: input.modelId,
+        ...(input.signal ? { signal: input.signal } : {}),
       });
     },
   };

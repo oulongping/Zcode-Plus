@@ -2676,6 +2676,57 @@ export type ZCodeProviderTestModelConnectivityResult = z.infer<
   typeof zcodeProviderTestModelConnectivityResultSchema
 >;
 
+/**
+ * 发送前网关繁忙度探针。JWT 只在 Agent 进程内使用；协议只回传聚合快照，
+ * 不含请求 URL、鉴权头或原始响应。
+ */
+export const zcodeProviderReadQueueOccupancyParamsSchema = z
+  .object({
+    workspace: zcodeWorkspaceRefSchema,
+    providerId: nonEmptyString,
+    modelId: nonEmptyString,
+  })
+  .strict();
+export const zcodeQueueOccupancyStateSchema = z.enum(["idle", "busy", "congested", "queued"]);
+export const zcodeQueueOccupancyRouteSchema = z
+  .object({
+    routeId: nonEmptyString,
+    routeName: nonEmptyString,
+    model: z.string(),
+    maxConcurrent: z.number().positive(),
+    active: z.number().nonnegative(),
+    queued: z.number().nonnegative(),
+    activePercent: z.number().nonnegative(),
+    activePlusQueuedPercent: z.number().nonnegative(),
+  })
+  .strict();
+export const zcodeQueueOccupancySnapshotSchema = z
+  .object({
+    providerId: nonEmptyString,
+    modelId: nonEmptyString,
+    routes: z.array(zcodeQueueOccupancyRouteSchema),
+    active: z.number().nonnegative(),
+    maxConcurrent: z.number().nonnegative(),
+    queued: z.number().nonnegative(),
+    loadPercent: z.number().nonnegative(),
+    pressurePercent: z.number().nonnegative(),
+    worstPercent: z.number().nonnegative(),
+    state: zcodeQueueOccupancyStateSchema,
+    personCount: z.number().int().min(1).max(10),
+    observedAt: z.number().finite(),
+  })
+  .strict();
+export const zcodeProviderReadQueueOccupancyResultSchema = z
+  .object({ snapshot: zcodeQueueOccupancySnapshotSchema.nullable() })
+  .strict();
+export type ZCodeProviderReadQueueOccupancyParams = z.infer<
+  typeof zcodeProviderReadQueueOccupancyParamsSchema
+>;
+export type ZCodeQueueOccupancySnapshot = z.infer<typeof zcodeQueueOccupancySnapshotSchema>;
+export type ZCodeProviderReadQueueOccupancyResult = z.infer<
+  typeof zcodeProviderReadQueueOccupancyResultSchema
+>;
+
 export const zcodeProviderUpdateAccountConfigParamsSchema = z
   .object({
     revision: nonEmptyString,
@@ -4484,6 +4535,7 @@ export const zcodeProtocolMethods = {
   workspaceGenerateText: "workspace/generateText",
   workspaceCancelGenerateText: "workspace/cancelGenerateText",
   providerTestModelConnectivity: "provider/testModelConnectivity",
+  providerReadQueueOccupancy: "provider/readQueueOccupancy",
   mcpList: "mcp/list",
   workspaceMcpTrust: "workspace/mcp/trust",
   mcpReadResource: "mcp/readResource",

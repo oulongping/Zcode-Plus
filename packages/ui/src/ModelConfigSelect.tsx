@@ -214,6 +214,12 @@ interface ModelConfigSelectProps {
   leadingItems?: readonly ModelSelectGroupItem[];
   /** 触发器里标签之后的小徽标（如「会话模型」「不可用」）；缺省即无。 */
   triggerBadge?: ReactNode;
+  /** 触发器里模型名旁的繁忙度（紧凑形态）；缺省即无。 */
+  triggerOccupancy?: ReactNode;
+  /** 模型行右侧的繁忙度；返回空不占位。 */
+  renderModelOccupancy?: (item: ModelSelectGroupItem) => ReactNode;
+  /** 行 hover/focus 时按需激活繁忙度探针（懒加载）。 */
+  onModelItemHover?: (item: ModelSelectGroupItem) => void;
 }
 
 export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
@@ -257,6 +263,9 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
   contentAlign = "start",
   leadingItems,
   triggerBadge,
+  triggerOccupancy,
+  renderModelOccupancy,
+  onModelItemHover,
 }: ModelConfigSelectProps) {
   const presentation = useRef({ composerOptions, modelGroups, normalizedValue, triggerLabel });
   if (
@@ -395,6 +404,7 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
               <span className={MODEL_CONFIG_SELECT_BADGE_CLASS_NAME}>{item.badgeLabel}</span>
             ) : null}
             {item.supportsVisionInput ? <ModelInputCapabilityBadge /> : null}
+            {renderModelOccupancy?.(item)}
           </span>
           {itemLocked ? (
             <TooltipProvider>
@@ -444,6 +454,8 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
                 "relative flex w-full min-h-8 items-center gap-2 rounded-md py-1.5 pl-2 pr-8 text-left text-ui-base outline-none hover:bg-menu-hover focus-visible:bg-menu-hover disabled:pointer-events-none",
                 itemLocked && "cursor-not-allowed text-foreground-subtlest",
               )}
+              onPointerEnter={() => onModelItemHover?.(item)}
+              onFocus={() => onModelItemHover?.(item)}
               onClick={() => {
                 if (!itemLocked && !pending) handleModelValueChange(item.value);
               }}
@@ -466,6 +478,8 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
             key={itemKey}
             {...commonProps}
             className="min-h-8 cursor-not-allowed gap-2 px-2 text-ui-base text-foreground-subtlest data-[highlighted]:text-foreground-subtlest"
+            onPointerEnter={() => onModelItemHover?.(item)}
+            onFocus={() => onModelItemHover?.(item)}
             onSelect={(event) => event.preventDefault()}
           >
             {content}
@@ -479,6 +493,8 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
           {...commonProps}
           value={item.value}
           className="min-h-8 gap-2 pl-2 pr-8 text-ui-base"
+          onPointerEnter={() => onModelItemHover?.(item)}
+          onFocus={() => onModelItemHover?.(item)}
           onSelect={() => {
             handleModelValueChange(item.value);
             handlePopoverOpenChange(false);
@@ -495,7 +511,9 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
       isItemLocked,
       lockReasonMessage,
       normalizedValue,
+      onModelItemHover,
       pending,
+      renderModelOccupancy,
     ],
   );
 
@@ -654,6 +672,7 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
           value={pending ? undefined : triggerLabelValue}
         />
       </span>
+      {triggerOccupancy}
       {composerOptions && hasSelectedModel ? (
         <ComposerThoughtIndicator options={composerOptions} highspeed={highspeed} />
       ) : null}

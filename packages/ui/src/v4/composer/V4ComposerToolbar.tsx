@@ -42,6 +42,7 @@ import {
   ModelConfigSelect,
   type ModelConfigSelectGuide,
   type ModelSelectGroup,
+  type ModelSelectGroupItem,
 } from "@/ModelConfigSelect.js";
 import type { ComposerModelOptions } from "@/chat-input-toolbar/ComposerModelMenu.js";
 import { Button } from "@/components/ui/button.js";
@@ -121,6 +122,8 @@ import {
   resolveDraftModelThoughtOption,
   resolveDraftThoughtCurrentValue,
 } from "@/v4/composer/draftWorkspaceDefaults.js";
+import { ModelQueueOccupancyBadge } from "@/chat-input-toolbar/ModelQueueOccupancyBadge.js";
+import { useModelQueueOccupancy } from "@/hooks/useModelQueueOccupancy.js";
 
 // 拆分件再导出（模式选择移居 V4ComposerModeControls，超行数拆分）：
 // 既有消费方（ConversationComposer）继续从本模块入口 import，接口面不变。
@@ -443,8 +446,39 @@ export interface V4ComposerToolbarProps {
     sourceModel: ModelSelectionSource | null,
   ) => Promise<void> | void;
   onSendCompressionCommand?: (command: string) => void;
-  /** 模型按钮上的一次性引导气泡；设置页覆盖工作区时不显示。 */
+  /** 当前模型按钮上的一次性引导气泡；设置页覆盖工作区时不显示。 */
   modelGuide?: ModelConfigSelectGuide | null;
+  /** 已进入真实排队的会话不展示发送前占用率，避免两个状态重复。 */
+  modelQueueActive?: boolean;
+}
+
+/** 选择器模型行的繁忙度；被 hover/focus 激活后才探测，未知状态不占位。 */
+function ModelPickerOccupancyBadge({
+  workspacePath,
+  workspaceIdentity,
+  providerId,
+  modelId,
+  enabled,
+  compact,
+}: {
+  workspacePath: string;
+  workspaceIdentity?: string;
+  providerId: string;
+  modelId: string;
+  enabled: boolean;
+  compact: boolean;
+}) {
+  const { snapshot } = useModelQueueOccupancy(
+    {
+      workspacePath,
+      ...(workspaceIdentity ? { workspaceIdentity } : {}),
+      providerId,
+      modelId,
+    },
+    { enabled, refreshIntervalMs: 15_000 },
+  );
+  if (!snapshot) return null;
+  return <ModelQueueOccupancyBadge snapshot={snapshot} variant={compact ? "compact" : "full"} />;
 }
 
 /** 模型 / 思考深度 / context usage 簇（渲染在发送键左侧，与旧 UI 同位）。 */
@@ -478,6 +512,7 @@ function V4ComposerModelControlsImpl({
   onSendCompressionCommand,
   onRecoverCustomModelSelection,
   modelGuide = null,
+  modelQueueActive = false,
 }: V4ComposerToolbarProps) {
   const { intl, locale } = useZCodeIntl();
   const { openCodingPlanUpgrade } = useCodingPlanUpgradeDialog();
@@ -553,6 +588,63 @@ function V4ComposerModelControlsImpl({
   const effectiveConfig = useMemo<SessionConfigState | null>(() => {
     return resolveDraftDisplayedConfig(draftConfig ?? {});
   }, [draftConfig]);
+
+  const occupancyTarget = useMemo(
+    () =>
+      effectiveConfig?.provider && effectiveConfig.model
+        ? {
+            workspacePath,
+            ...(workspaceIdentity ? { workspaceIdentity } : {}),
+            providerId: effectiveConfig.provider,
+            modelId: effectiveConfig.model,
+          }
+        : null,
+    [effectiveConfig?.model, effectiveConfig?.provider, workspaceIdentity, workspacePath],
+  );
+  const currentOccupancy = useModelQueueOccupancy(occupancyTarget, {
+    enabled: Boolean(occupancyTarget) && !modelQueueActive,
+  });
+  // 选择器行懒加载：只有当前模型或用户 hover/focus 过的行才发起探测。
+  const [activatedOccupancyItems, setActivatedOccupancyItems] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const handleModelItemHover = useCallback((item: ModelSelectGroupItem) => {
+    setActivatedOccupancyItems((current) => {
+      if (current.has(item.value)) return current;
+      const next = new Set(current);
+      next.add(item.value);
+      return next;
+    });
+  }, []);
+  const renderModelOccupancy = useCallback(
+    (item: ModelSelectGroupItem) => {
+      if (modelQueueActive) return null;
+      const decoded = decodeCustomModelValue(item.value);
+      if (!decoded?.providerId || !decoded.modelName) return null;
+      const selectedValue = effectiveConfig?.provider
+        ? encodeCustomModelValue(effectiveConfig.provider, effectiveConfig.model ?? "")
+        : "";
+      return (
+        <ModelPickerOccupancyBadge
+          workspacePath={workspacePath}
+          workspaceIdentity={workspaceIdentity}
+          providerId={decoded.providerId}
+          modelId={decoded.modelName}
+          enabled={item.value === selectedValue || activatedOccupancyItems.has(item.value)}
+          compact={isMobileViewport}
+        />
+      );
+    },
+    [
+      activatedOccupancyItems,
+      effectiveConfig?.model,
+      effectiveConfig?.provider,
+      isMobileViewport,
+      modelQueueActive,
+      workspaceIdentity,
+      workspacePath,
+    ],
+  );
 
   const handleOpenStartPlanUpgrade = useCallback(
     (providerId: string) => {
@@ -1401,6 +1493,18 @@ function V4ComposerModelControlsImpl({
           triggerIconClassName="hidden group-data-[composer-model-icon=true]/toolbar:inline-flex"
           focusSelectorOnClose={V4_COMPOSER_INPUT_SELECTOR}
           providerSubmenuClassName={providerSubmenuClassName}
+          triggerOccupancy={
+            !modelQueueActive && currentOccupancy.snapshot ? (
+              <ModelQueueOccupancyBadge
+                snapshot={currentOccupancy.snapshot}
+                variant="compact"
+                onlyWhenCongested
+                className="group-data-[composer-model-icon=true]/toolbar:hidden"
+              />
+            ) : null
+          }
+          renderModelOccupancy={renderModelOccupancy}
+          onModelItemHover={handleModelItemHover}
         />
       ) : null}
       {highspeedPresented && highspeedExpiresAt !== undefined ? (

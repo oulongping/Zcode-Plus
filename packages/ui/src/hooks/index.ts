@@ -41,6 +41,13 @@ export { useOnboardingRecordService } from "./useOnboardingRecordService.js";
 // 通用确认弹窗
 export { useConfirmDialog } from "./useConfirmDialog.js";
 export { useAlertDialog } from "./useAlertDialog.js";
+// 发送前网关繁忙度探针
+export {
+  useModelQueueOccupancy,
+  confirmModelQueueOccupancyBeforeSend,
+  shouldConfirmModelQueueOccupancy,
+  rememberModelQueueOccupancySendAnyway,
+} from "./useModelQueueOccupancy.js";
 
 // 凭据服务
 export { useCredentials, useAuthToken } from "./useCredentials.js";

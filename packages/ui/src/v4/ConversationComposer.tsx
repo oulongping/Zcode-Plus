@@ -121,6 +121,7 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { advanceComposerDraftRevision } from "@/v4/composer/composerDraftRevision.js";
 import type { AppSlashCommand } from "@/slashCommandHelpers.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
+import { confirmModelQueueOccupancyBeforeSend } from "@/hooks/useModelQueueOccupancy.js";
 import { logger } from "@/logger.js";
 import { runUserAction, startUserAction } from "@/lib/userActionTelemetry.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
@@ -1583,6 +1584,35 @@ function ConversationComposerImpl({
         }
         return;
       }
+      // 发送前繁忙度确认：只消费已加载的探针缓存，从未探测过按未知直接发送，
+      // 不把网络探测插进每条消息的关键路径。选择「更换模型」保留草稿并打开模型菜单。
+      if (services?.providerSettingsService && draftConfig?.provider && draftConfig.model) {
+        const occupancyConfirmed = await confirmModelQueueOccupancyBeforeSend({
+          service: services.providerSettingsService,
+          target: {
+            workspacePath,
+            ...(workspaceIdentity ? { workspaceIdentity } : {}),
+            providerId: draftConfig.provider,
+            modelId: draftConfig.model,
+          },
+          labels: {
+            title: intl.formatMessage({ id: "chat.modelOccupancy.confirmTitle" }),
+            body: (snapshot) =>
+              intl.formatMessage(
+                { id: "chat.modelOccupancy.confirmBody" },
+                {
+                  active: snapshot.active,
+                  max: snapshot.maxConcurrent,
+                  queued: snapshot.queued,
+                },
+              ),
+            switchModel: intl.formatMessage({ id: "chat.modelOccupancy.switchModel" }),
+            sendAnyway: intl.formatMessage({ id: "chat.modelOccupancy.sendAnyway" }),
+          },
+          onSwitchModel: () => handleConfigPickerOpenChange("model", true),
+        });
+        if (!occupancyConfirmed) return;
+      }
       // 草稿首发 accepted 后同一 composer 会原地从 __draft__ promotion 到
       // session scope；若成功清理时再读可变 ref，会误清新 scope，并把首条输入残留在
       // __draft__，下次新建任务又恢复。发送开始时冻结真正提交的 scope。
@@ -1966,6 +1996,9 @@ function ConversationComposerImpl({
       remoteAvailable,
       runtimeBlocked,
       getCodeCommentContexts,
+      handleConfigPickerOpenChange,
+      intl,
+      services,
       telemetryDraftConfig,
       modelSelectionView,
       onSendText,
@@ -2728,6 +2761,7 @@ function ConversationComposerImpl({
               onRecoverCustomModelSelection={onRecoverCustomModelSelection}
               onSendCompressionCommand={onSendCompressionCommand}
               modelGuide={modelGuide}
+              modelQueueActive={Boolean(snapshot?.control.modelQueue)}
             />
           </span>
         ) : null}

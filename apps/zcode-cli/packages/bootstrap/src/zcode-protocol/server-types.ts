@@ -5,6 +5,7 @@ import {
   type PluginActivationPort,
   type LoggerFactory,
   type McpPort,
+  type QueueOccupancySnapshot,
   type SessionEventStorePort,
   type SessionId,
   type SessionTaskType,
@@ -73,6 +74,11 @@ export interface ZCodeProtocolAgentDependencies {
   syncAccountProviderConfig?: (snapshot: AccountProviderConfigSnapshot) => Promise<boolean>;
   /** 连接测试前主动重读当前进程的 Config Source 并等待 Registry 发布。 */
   refreshProviderRegistry?: (reason: string) => Promise<void>;
+  /** 发送前繁忙度探针；未装配时协议返回 null，UI 静默隐藏。 */
+  readProviderQueueOccupancy?: (input: {
+    providerId: string;
+    modelId: string;
+  }) => Promise<QueueOccupancySnapshot | null>;
 }
 
 export type ZCodeProtocolAgentResolvedDependencies = ZCodeProtocolAgentDependencies & {

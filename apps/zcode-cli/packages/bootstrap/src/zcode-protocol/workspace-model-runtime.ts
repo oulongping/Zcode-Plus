@@ -4,6 +4,7 @@ import type { ModelSelection } from "@zcode/contracts";
 import {
   ZCODE_REPLY_LANGUAGE_REQUEST_TIMEOUT_MS,
   zcodeProtocolMethods,
+  zcodeProviderReadQueueOccupancyParamsSchema,
   zcodeProviderTestModelConnectivityParamsSchema,
   zcodeSessionReadReplyLanguageResultSchema,
   zcodeWorkspaceReadPresentationParamsSchema,
@@ -73,6 +74,23 @@ export async function testProviderModelConnectivity(
   } finally {
     if (!active) await app.close?.();
   }
+}
+
+/**
+ * 发送前繁忙度探针是只读查询：不创建/恢复 workspace App，也不刷新模型鉴权。
+ * 未装配或探针失败都返回 `snapshot: null`，让 UI 静默降级，绝不阻塞发送。
+ */
+export async function readProviderModelQueueOccupancy(
+  context: ZCodeProtocolAgentServerContext,
+  rawParams: unknown,
+) {
+  const params = parseParams(zcodeProviderReadQueueOccupancyParamsSchema, rawParams);
+  const snapshot =
+    (await context.deps.readProviderQueueOccupancy?.({
+      providerId: params.providerId,
+      modelId: params.modelId,
+    })) ?? null;
+  return { snapshot };
 }
 
 export async function createWorkspaceZCodeApp(

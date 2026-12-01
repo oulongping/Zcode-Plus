@@ -163,6 +163,7 @@ import {
   zcodeProviderRuntimeHeadersCancelledSchema,
   zcodeProviderRuntimeHeadersRequestParamsSchema,
   zcodeProviderRefreshRegistryResultSchema,
+  zcodeProviderReadQueueOccupancyResultSchema,
   zcodeProviderTestModelConnectivityResultSchema,
   zcodeOfficialMcpAuthHeadersRequestParamsSchema,
   type OfficialAuthConsumerKind,
@@ -264,6 +265,7 @@ import type {
   ZCodeAgentInstallPluginParams,
   ZCodeAgentGenerateWorkspaceTextParams,
   ZCodeAgentTestModelConnectivityParams,
+  ZCodeAgentReadQueueOccupancyParams,
   ZCodeAgentGoalParams,
   ZCodeAgentGrantWorkspaceHookTrustParams,
   ZCodeAgentInitializeResult,
@@ -6291,6 +6293,23 @@ export function createZCodeAgentService(
         zcodeProviderTestModelConnectivityResultSchema,
         { signal: params.signal },
       );
+    },
+
+    async readModelQueueOccupancy(params: ZCodeAgentReadQueueOccupancyParams) {
+      const client = await getClient(params);
+      // 探测失败必须静默降级：这里不触发账号同步、Registry 刷新或登录提示，
+      // 只消费 Provider 自己配置的管理端 JWT。
+      const result = await client.request(
+        zcodeProtocolMethods.providerReadQueueOccupancy,
+        {
+          workspace: buildWorkspaceRef(params),
+          providerId: params.providerId,
+          modelId: params.modelId,
+        },
+        zcodeProviderReadQueueOccupancyResultSchema,
+        { signal: params.signal },
+      );
+      return result.snapshot;
     },
 
     async sendPrompt(params: ZCodeAgentSendPromptParams) {

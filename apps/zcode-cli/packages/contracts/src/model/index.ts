@@ -238,6 +238,55 @@ export interface ModelRequestQueueWaitStatusEvent extends ModelNetworkStatusBase
   queue: ModelQueueWaitProgress | null;
 }
 
+/**
+ * 发送前繁忙度探针的单条路由（内网 AI 网关 `/api/v1/admin/queue/occupancy/{model}`）。
+ * 它只描述网关侧并发占用，不代表本次请求的真实排队位置。
+ */
+export interface QueueOccupancyRoute {
+  routeId: string;
+  routeName: string;
+  model: string;
+  maxConcurrent: number;
+  active: number;
+  queued: number;
+  activePercent: number;
+  activePlusQueuedPercent: number;
+}
+
+export const QueueOccupancyState = {
+  Idle: "idle",
+  Busy: "busy",
+  Congested: "congested",
+  Queued: "queued",
+  Unknown: "unknown",
+} as const;
+
+export type QueueOccupancyState = (typeof QueueOccupancyState)[keyof typeof QueueOccupancyState];
+
+/** 状态视图按最忙路由判定，数字视图按全部路由求和；两者都不能替代真实排队进度。 */
+export type QueueOccupancyKnownState = Exclude<QueueOccupancyState, "unknown">;
+
+export interface QueueOccupancySnapshot {
+  providerId: string;
+  modelId: string;
+  routes: QueueOccupancyRoute[];
+  /** Σ active */
+  active: number;
+  /** Σ maxConcurrent */
+  maxConcurrent: number;
+  /** Σ queued */
+  queued: number;
+  loadPercent: number;
+  pressurePercent: number;
+  /** max(route.activePlusQueuedPercent) */
+  worstPercent: number;
+  state: QueueOccupancyKnownState;
+  /** 按 10% 一档的小人数量，clamp(ceil(worstPercent / 10), 1, 10)。 */
+  personCount: number;
+  /** 探针响应时间，UI 用它展示「N 秒前更新」。 */
+  observedAt: number;
+}
+
 export interface ModelRequestCompletedStatusEvent extends ModelNetworkStatusBase {
   type: "model_request_completed";
   durationMs: number;

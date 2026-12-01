@@ -6769,6 +6769,21 @@ const enUS: Record<string, string> = {
   "chat.apiRetryStatus": "Reconnecting... {attempt}/{maxRetries}",
   "chat.modelQueueStatus": "Queued... {position} ahead",
   "chat.modelQueueStatusPending": "Queued...",
+  "chat.modelOccupancy.idle": "Idle",
+  "chat.modelOccupancy.busy": "Busy",
+  "chat.modelOccupancy.congested": "Congested",
+  "chat.modelOccupancy.queued": "Queued",
+  "chat.modelOccupancy.queuedCount": "Queued {count}",
+  "chat.modelOccupancy.aria": "Busy level {percent}%, {count}/10",
+  "chat.modelOccupancy.tooltip":
+    "{active}/{max} concurrent · {queued} queued · updated {seconds}s ago",
+  "chat.modelOccupancy.tooltipJustNow":
+    "{active}/{max} concurrent · {queued} queued · just updated",
+  "chat.modelOccupancy.confirmTitle": "Current model is busy",
+  "chat.modelOccupancy.confirmBody":
+    "The current model is busy: {active}/{max} concurrent, {queued} queued. Sending may take longer.",
+  "chat.modelOccupancy.switchModel": "Change model",
+  "chat.modelOccupancy.sendAnyway": "Send anyway",
   "chat.target.title": "Goal",
   "chat.target.status.active": "Active",
   "chat.target.status.paused": "Paused",

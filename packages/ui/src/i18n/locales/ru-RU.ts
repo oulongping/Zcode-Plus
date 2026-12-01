@@ -6415,6 +6415,21 @@ const ruRU: Record<string, string> = {
   "chat.apiRetryStatus": "Переподключение... {attempt}/{maxRetries}",
   "chat.modelQueueStatus": "В очереди... впереди {position} запросов",
   "chat.modelQueueStatusPending": "В очереди...",
+  "chat.modelOccupancy.idle": "Свободно",
+  "chat.modelOccupancy.busy": "Занято",
+  "chat.modelOccupancy.congested": "Перегружено",
+  "chat.modelOccupancy.queued": "Очередь",
+  "chat.modelOccupancy.queuedCount": "Очередь {count}",
+  "chat.modelOccupancy.aria": "Загруженность {percent}%, {count}/10",
+  "chat.modelOccupancy.tooltip":
+    "Параллельно {active}/{max} · в очереди {queued} · обновлено {seconds} с назад",
+  "chat.modelOccupancy.tooltipJustNow":
+    "Параллельно {active}/{max} · в очереди {queued} · только что обновлено",
+  "chat.modelOccupancy.confirmTitle": "Текущая модель перегружена",
+  "chat.modelOccupancy.confirmBody":
+    "Текущая модель перегружена: параллельно {active}/{max}, в очереди {queued}. Отправка может занять больше времени.",
+  "chat.modelOccupancy.switchModel": "Сменить модель",
+  "chat.modelOccupancy.sendAnyway": "Все равно отправить",
   "chat.target.title": "Цель",
   "chat.target.status.active": "Активна",
   "chat.target.status.paused": "Приостановлена",

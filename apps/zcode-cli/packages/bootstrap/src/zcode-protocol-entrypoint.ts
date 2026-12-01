@@ -2,12 +2,14 @@ import { createNodePluginAdapter } from "@zcode/adapters/plugins";
 import { createOfficialPluginPreparation } from "./app/bundled-plugins.js";
 import { resolveZCodePlugins } from "./plugins.js";
 import { createMcpTransportFetch } from "@zcode/adapters";
+import { createQueueOccupancyProbe } from "@zcode/adapters/model";
 import { createSharedZCodeCredentialStore } from "@zcode/adapters/auth";
 import { createCredentialCipherBridge } from "@zcode/shared/credential-security";
 import { credentialCipherReplySchema, zcodeProtocolMethods } from "@zcode/shared";
 import { createConfig, resolvePath } from "@zcode/adapters/config";
 import type { McpElicitationPort, McpNotificationPort } from "@zcode/contracts";
 import { createNodeModelSelectionFacade } from "@zcode/provider-node";
+import { isApiKeyAccess } from "@zcode/provider";
 import { createNodeLoggerFactory } from "@zcode/adapters/logging";
 import {
   createSkillCatalogSourceRegistry,
@@ -362,6 +364,12 @@ export async function runZCodeProtocolAgent(
     const modelSelectionFacade = createNodeModelSelectionFacade(
       activeProviderRegistryRuntime.runtime.registryService,
     );
+    // 进程级探针：选择器、输入区和发送前确认共享缓存；认证复用模型 API Key。
+    const queueOccupancyProbe = createQueueOccupancyProbe({
+      env: options.env ?? process.env,
+      network: configResult.config.network,
+      logger,
+    });
     options.lifecycle?.signal.throwIfAborted();
     const server = (serverForCleanup = new ZCodeProtocolAgentServer({
       createZCodeApp: (appOptions = {}) =>
@@ -421,6 +429,21 @@ export async function runZCodeProtocolAgent(
           getProjectMemoryRoot(protocolCliStorageRoot, workspacePath, workspaceIdentity),
       }),
       syncAccountProviderConfig: activeProviderRegistryRuntime.syncAccountProviderConfig,
+      readProviderQueueOccupancy: async ({ providerId, modelId }) => {
+        const provider = activeProviderRegistryRuntime.runtime.registryService
+          .getView()
+          .providers.find((candidate) => candidate.providerId === providerId);
+        if (!provider) return null;
+        const access = provider.config.access;
+        return queueOccupancyProbe.read({
+          providerId,
+          modelId,
+          api: provider.config.api,
+          ...(isApiKeyAccess(access) && access.apiKey?.trim()
+            ? { apiKey: access.apiKey }
+            : {}),
+        });
+      },
       refreshProviderRegistry: async (reason) => {
         await activeProviderRegistryRuntime.runtime.registryService.refresh(reason);
       },

@@ -132,12 +132,16 @@ export class ProviderApiConfig extends ConfigOverlay<ProviderApiConfig> {
   readonly type?: ProviderApiConfigInput["type"];
   readonly baseUrl?: ProviderApiConfigInput["baseUrl"];
   readonly headers?: ProviderApiConfigInput["headers"];
+  readonly queueOccupancy?: ProviderApiConfigInput["queueOccupancy"];
 
   constructor(input: ProviderApiConfigInput = {}) {
     super();
     this.type = input.type;
     this.baseUrl = input.baseUrl;
     this.headers = input.headers ? Object.freeze({ ...input.headers }) : input.headers;
+    this.queueOccupancy = input.queueOccupancy
+      ? Object.freeze({ ...input.queueOccupancy })
+      : input.queueOccupancy;
     Object.freeze(this);
   }
 
@@ -146,6 +150,7 @@ export class ProviderApiConfig extends ConfigOverlay<ProviderApiConfig> {
       type: this.overlayValue(this.type, next.type),
       baseUrl: this.overlayValue(this.baseUrl, next.baseUrl),
       headers: this.overlayValue(this.headers, next.headers),
+      queueOccupancy: this.overlayValue(this.queueOccupancy, next.queueOccupancy),
     });
   }
 
@@ -159,6 +164,7 @@ export class ProviderApiConfig extends ConfigOverlay<ProviderApiConfig> {
       type: this.type,
       baseUrl: this.baseUrl,
       headers: this.headers,
+      queueOccupancy: this.queueOccupancy,
     });
   }
 }

@@ -1775,7 +1775,7 @@ export function createLocalServices(options: {
     },
   );
   let providerConnectivityAgentService:
-    | Pick<IZCodeAgentService, "testModelConnectivity">
+    | Pick<IZCodeAgentService, "testModelConnectivity" | "readModelQueueOccupancy">
     | undefined;
   const providerRuntime = createProviderRuntimeFromConfigRuntime({
     configRuntime: providerConfigRuntime,
@@ -1791,6 +1791,16 @@ export function createLocalServices(options: {
         return providerConnectivityAgentService.testModelConnectivity(input);
       },
     }),
+    readQueueOccupancy: async (input) => {
+      if (!providerConnectivityAgentService) return null;
+      return providerConnectivityAgentService.readModelQueueOccupancy({
+        workspacePath: input.workspacePath,
+        ...(input.workspaceIdentity ? { workspaceIdentity: input.workspaceIdentity } : {}),
+        providerId: input.providerId,
+        modelId: input.modelId,
+        ...(input.signal ? { signal: input.signal } : {}),
+      });
+    },
     disposeAccountSource: () => {
       disposeAccountProviderInvalidation();
       accountProviderRefreshErrorDispose();

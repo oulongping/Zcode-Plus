@@ -75,6 +75,7 @@ import {
   createInputPredictionSessionLoader,
 } from "./input-prediction-handler.js";
 import {
+  readProviderModelQueueOccupancy,
   readWorkspacePresentation,
   testProviderModelConnectivity,
 } from "./workspace-model-runtime.js";
@@ -893,6 +894,8 @@ export class ZCodeProtocolAgentServer {
         return this.cancelWorkspaceGenerateText(request.params);
       case zcodeProtocolMethods.providerTestModelConnectivity:
         return await testProviderModelConnectivity(this.context, request.params);
+      case zcodeProtocolMethods.providerReadQueueOccupancy:
+        return await readProviderModelQueueOccupancy(this.context, request.params);
       case zcodeProtocolMethods.workspaceMcpTrust:
         return await setWorkspaceMcpTrust(this.context, request.params);
       case zcodeProtocolMethods.mcpList:

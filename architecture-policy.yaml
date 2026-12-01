@@ -2852,3 +2852,28 @@ exceptions:
     paths:
       - apps/zcode-cli/packages/adapters/tests/gateway-queue-notify.test.ts
     reason: 上条排队适配的回归测试文件，只验证 fetch 头注入、排队帧消费、retry_after 分类与 runner 重试；测试文件不进入运行时依赖图。
+  - id: gateway-queue-occupancy-adapter-new-file
+    rule: unmanaged-new-file
+    paths:
+      - apps/zcode-cli/packages/adapters/src/model/queue-occupancy.ts
+    reason: 发送前网关繁忙度探针（apps/zcode-cli/docs/design/v2/model/gateway-queue-occupancy.md）新增进程级只读客户端，复用 createNetworkProxyFetch、@zcode/contracts 快照类型与 Provider 现有模型 API Key；API Key 只出现在 Agent 请求头，不进入协议或渲染层。不新增状态 owner 或模块边界，接管整个 zcode-cli 不在本次范围内。
+  - id: gateway-queue-occupancy-adapter-test-new-file
+    rule: unmanaged-new-file
+    paths:
+      - apps/zcode-cli/packages/adapters/tests/queue-occupancy.test.ts
+    reason: 上条繁忙度探针的回归测试，只验证默认 URL/API Key 认证、origin 校验、错误分类与缓存、聚合阈值；测试文件不进入运行时依赖图。
+  - id: gateway-queue-occupancy-ui-hook-new-file
+    rule: unmanaged-new-file
+    paths:
+      - packages/ui/src/hooks/useModelQueueOccupancy.ts
+    reason: 繁忙度 UI 缓存与发送前确认 hook（apps/zcode-cli/docs/design/v2/model/gateway-queue-occupancy.md），只通过 IProviderSettingsService 读取探针结果并复用现有 confirmDialogStore；不直接 fetch、不新增服务或状态 owner，接管整个 ui 目录不在本次范围内。
+  - id: gateway-queue-occupancy-ui-badge-new-file
+    rule: unmanaged-new-file
+    paths:
+      - packages/ui/src/chat-input-toolbar/ModelQueueOccupancyBadge.tsx
+    reason: 繁忙度小人展示件（apps/zcode-cli/docs/design/v2/model/gateway-queue-occupancy.md），纯 props 渲染、复用主题语义色与现有工具栏位置；不持有业务状态，不改变模块边界，接管整个 ui 目录不在本次范围内。
+  - id: provider-data-schema-unmanaged-new-file
+    rule: unmanaged-new-file
+    paths:
+      - packages/provider/src/config/provider-data-schema.ts
+    reason: Provider 配置数据 schema 是 Provider 配置重构引入的同包权威文件；本次仅追加 api.queueOccupancy 稀疏/完整校验，不新增模块边界或状态 owner，接管整个 provider 目录不在本次范围内。

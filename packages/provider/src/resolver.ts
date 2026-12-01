@@ -61,6 +61,8 @@ export function serializeRegistryProviderConfig(
       type: config.api.type,
       baseUrl: config.api.baseUrl,
       ...(config.api.headers == null ? {} : { headers: config.api.headers }),
+      // 探针配置不含独立凭据，随 Provider 结构一起投影；认证复用模型 API Key。
+      ...(config.api.queueOccupancy == null ? {} : { queueOccupancy: config.api.queueOccupancy }),
     },
     ...(config.builtinModelIds == null ? {} : { builtinModelIds: [...config.builtinModelIds] }),
     ...(config.personalModelIds == null ? {} : { personalModelIds: [...config.personalModelIds] }),

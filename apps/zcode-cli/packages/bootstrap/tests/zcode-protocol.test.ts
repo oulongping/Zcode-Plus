@@ -27,6 +27,7 @@ import {
   zcodeSessionStateSnapshotSchema,
   zcodeSessionSubscribeResultSchema,
   zcodeProviderTestModelConnectivityResultSchema,
+  zcodeProviderReadQueueOccupancyResultSchema,
   zcodeProviderRefreshRegistryResultSchema,
   zcodeWorkspaceGenerateTextResultSchema,
   zcodeWorkspaceCancelGenerateTextResultSchema,
@@ -6184,6 +6185,77 @@ describe("ZCodeProtocolAgentServer", () => {
 
     expect(testModelConnectivity).toHaveBeenCalledOnce();
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("returns gateway occupancy snapshot without creating a workspace app", async () => {
+    const snapshot = {
+      providerId: "gateway",
+      modelId: "gpt-4o",
+      routes: [
+        {
+          routeId: "route-1",
+          routeName: "gpt-4o-prod",
+          model: "gpt-4o",
+          maxConcurrent: 50,
+          active: 32,
+          queued: 5,
+          activePercent: 64,
+          activePlusQueuedPercent: 74,
+        },
+      ],
+      active: 32,
+      maxConcurrent: 50,
+      queued: 5,
+      loadPercent: 64,
+      pressurePercent: 74,
+      worstPercent: 74,
+      state: "congested" as const,
+      personCount: 8,
+      observedAt: 1_000,
+    };
+    const readProviderQueueOccupancy = vi.fn(async () => snapshot);
+    const createZCodeApp = vi.fn(() => {
+      throw new Error("occupancy probe must not create a workspace app");
+    });
+    const server = new ZCodeProtocolAgentServer({
+      createZCodeApp,
+      cwd: workspace.workspacePath,
+      readProviderQueueOccupancy,
+    });
+
+    const result = zcodeProviderReadQueueOccupancyResultSchema.parse(
+      await requestResult(server, {
+        id: 1,
+        method: zcodeProtocolMethods.providerReadQueueOccupancy,
+        params: {
+          workspace,
+          providerId: "gateway",
+          modelId: "gpt-4o",
+        },
+      }),
+    );
+
+    expect(result.snapshot).toEqual(snapshot);
+    expect(readProviderQueueOccupancy).toHaveBeenCalledWith({
+      providerId: "gateway",
+      modelId: "gpt-4o",
+    });
+    expect(createZCodeApp).not.toHaveBeenCalled();
+  });
+
+  it("returns null occupancy when the probe is not assembled or the provider is unknown", async () => {
+    const server = new ZCodeProtocolAgentServer({
+      createZCodeApp: (options) => createFakeApp(options),
+      cwd: workspace.workspacePath,
+    });
+    const result = zcodeProviderReadQueueOccupancyResultSchema.parse(
+      await requestResult(server, {
+        id: 1,
+        method: zcodeProtocolMethods.providerReadQueueOccupancy,
+        params: { workspace, providerId: "missing", modelId: "gpt-4o" },
+      }),
+    );
+    expect(result.snapshot).toBeNull();
   });
 
   it("cancels an active workspace text generation by operation id", async () => {

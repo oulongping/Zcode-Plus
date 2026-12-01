@@ -63,11 +63,24 @@ export const completeProviderAccessDataSchema = z.discriminatedUnion("type", [
   completeZhipuAccountAccessDataSchema,
 ]);
 
+/**
+ * 内网 AI 网关繁忙度探针配置。默认关闭；认证复用 Provider 的模型 API Key，
+ * 不额外保存管理端凭据。
+ */
+export const providerQueueOccupancyDataSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    path: z.string().min(1).optional(),
+    timeoutMs: z.number().int().positive().optional(),
+  })
+  .strict();
+
 export const completeProviderApiDataSchema = z
   .object({
     type: providerApiTypeDataSchema,
     baseUrl: nonBlankRequiredString.pipe(z.string().url()),
     headers: z.record(z.string(), z.string()).readonly().nullable().optional(),
+    queueOccupancy: providerQueueOccupancyDataSchema.optional(),
   })
   .strict();
 export const providerApiDataSchema = z
