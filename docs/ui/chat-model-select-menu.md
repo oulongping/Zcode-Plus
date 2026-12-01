@@ -16,6 +16,9 @@
     管理端推送（`local-gateway:*` 只读 Provider，以及官方内置 Provider 的 builtin model）
     算内置；客户端自己创建的 Provider 或手工添加的 personal model 算自定义。
     settings view 尚未就绪时按内置 Provider ID 回退。
+  - 「内置模型」「自定义模型」分区内部再按 Provider 分组：每个 Provider 一个弱化小标题
+    （`data-composer-model-provider`），模型保持目录顺序；Provider 顺序沿用目录顺序，
+    同一 Provider 同时存在内置与自定义模型时，会在两个分区各自出现一次。
   - Composer 顶部 Provider 行仅在当前模型属于 Coding Plan / Team 等连接组时展示，用于切换连接；
     纯 API / 自定义 Provider 不显示该行，避免模型列表上方重复展示 Provider 名称。
     扁平列表只展示当前连接与其他非连接 Provider 的模型，避免同名模型的连接错配。

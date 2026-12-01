@@ -9,7 +9,9 @@ import type {
   ModelSelectGroup,
   ModelSelectGroupItem,
   ModelSelectSection,
+  ModelSelectSectionGroup,
 } from "@/ModelConfigSelect.js";
+import { decodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { isNoThoughtLevel } from "@/chat-input-toolbar/thoughtLevelOptions.js";
 import { ComposerEffortHeading } from "@/chat-input-toolbar/ComposerEffortHeading.js";
 import { ComposerProviderMenu } from "@/chat-input-toolbar/ComposerProviderMenu.js";
@@ -139,45 +141,97 @@ export function ComposerModelMenu({
   const group = selected ?? menuGroups[0];
   // 只有当前模型属于套餐/团队连接时才保留顶部连接行；纯 API/自定义 Provider 直接展示扁平列表。
   const hasConnectionChoices = Boolean(group?.connection);
-  // 扁平列表：优先使用当前连接/选中分组的模型，再补充其他供应商的模型，避免团队连接重复行。
-  const flatItems = useMemo(() => {
+  const normalizedQuery = query.trim().toLowerCase();
+  // 先按 Provider 聚合，再在每个内置/自定义分区内按 Provider 顺序分组；同一 Provider 的模型保持其目录顺序。
+  const providerBuckets = useMemo(() => {
     const preferred = selected ?? menuGroups[0];
-    const byValue = new Map<string, ModelSelectGroupItem>();
-    for (const item of preferred?.items ?? []) byValue.set(item.value, item);
+    const buckets = new Map<
+      string,
+      { key: string; label?: string; items: Map<string, ModelSelectGroupItem> }
+    >();
     for (const candidate of menuGroups) {
       // 连接组只在当前连接下列出，避免点击其他团队成员的同名模型却仍用旧连接发送。
       if (candidate.connection && candidate.key !== preferred?.key) continue;
       for (const item of candidate.items) {
-        if (!byValue.has(item.value)) byValue.set(item.value, item);
+        const decoded = decodeCustomModelValue(item.value);
+        const providerId = decoded?.providerId || candidate.key;
+        let bucket = buckets.get(providerId);
+        if (!bucket) {
+          bucket = { key: providerId, label: candidate.label, items: new Map() };
+          buckets.set(providerId, bucket);
+        }
+        if (!bucket.items.has(item.value)) bucket.items.set(item.value, item);
       }
     }
-    return [...byValue.values()];
+    return [...buckets.values()];
   }, [menuGroups, selected]);
-  const normalizedQuery = query.trim().toLowerCase();
-  const filteredItems = normalizedQuery
-    ? flatItems.filter((item) => item.name.toLowerCase().includes(normalizedQuery))
-    : flatItems;
+  const visibleProviderBuckets = useMemo(() => {
+    return providerBuckets
+      .map((bucket) => ({
+        key: bucket.key,
+        label: bucket.label,
+        items: [...bucket.items.values()].filter(
+          (item) => !normalizedQuery || item.name.toLowerCase().includes(normalizedQuery),
+        ),
+      }))
+      .filter((bucket) => bucket.items.length > 0);
+  }, [normalizedQuery, providerBuckets]);
+  const flatItems = useMemo(
+    () => visibleProviderBuckets.flatMap((bucket) => bucket.items),
+    [visibleProviderBuckets],
+  );
+  const allItems = useMemo(
+    () => providerBuckets.flatMap((bucket) => [...bucket.items.values()]),
+    [providerBuckets],
+  );
   const sections = useMemo<ModelSelectSection[]>(() => {
     const modelSections = options.modelSections;
-    if (!modelSections) return [{ key: "all", items: filteredItems }];
-    const builtin: ModelSelectGroupItem[] = [];
-    const custom: ModelSelectGroupItem[] = [];
-    for (const item of filteredItems) {
-      (modelSections.resolve(item) === "custom" ? custom : builtin).push(item);
+    if (!modelSections) {
+      return visibleProviderBuckets.length
+        ? [
+            {
+              key: "all",
+              groups: visibleProviderBuckets.map((bucket) => ({
+                key: bucket.key,
+                label: bucket.label,
+                items: bucket.items,
+              })),
+            },
+          ]
+        : [];
+    }
+    const builtinGroups: ModelSelectSectionGroup[] = [];
+    const customGroups: ModelSelectSectionGroup[] = [];
+    for (const bucket of visibleProviderBuckets) {
+      const builtin: ModelSelectGroupItem[] = [];
+      const custom: ModelSelectGroupItem[] = [];
+      for (const item of bucket.items) {
+        (modelSections.resolve(item) === "custom" ? custom : builtin).push(item);
+      }
+      if (builtin.length) {
+        builtinGroups.push({
+          key: `${bucket.key}:builtin`,
+          label: bucket.label,
+          items: builtin,
+        });
+      }
+      if (custom.length) {
+        customGroups.push({ key: `${bucket.key}:custom`, label: bucket.label, items: custom });
+      }
     }
     return [
-      ...(builtin.length
-        ? [{ key: "builtin", label: modelSections.builtinLabel, items: builtin }]
+      ...(builtinGroups.length
+        ? [{ key: "builtin", label: modelSections.builtinLabel, groups: builtinGroups }]
         : []),
-      ...(custom.length
-        ? [{ key: "custom", label: modelSections.customLabel, items: custom }]
+      ...(customGroups.length
+        ? [{ key: "custom", label: modelSections.customLabel, groups: customGroups }]
         : []),
     ];
-  }, [filteredItems, options.modelSections]);
+  }, [options.modelSections, visibleProviderBuckets]);
   const modelListRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // 视觉只由选中模型名称派生，避免供应商名或内部 value 含 highspeed 时误触发。
-  const modelName = flatItems.find((item) => item.value === normalizedValue)?.name ?? "";
+  const modelName = allItems.find((item) => item.value === normalizedValue)?.name ?? "";
   const highspeed = isGlmHighspeedModel(modelName);
   const currentGroupSelected = Boolean(selected);
   const currentIndex = options.levels.findIndex((level) => level.value === options.value);
@@ -273,7 +327,7 @@ export function ComposerModelMenu({
         inert={options.providerMenu?.pending || undefined}
         data-composer-model-list
       >
-        {filteredItems.length > 0 ? (
+        {flatItems.length > 0 ? (
           renderModelSections(sections)
         ) : (
           <div role="status" className="px-2 py-3 text-ui-sm text-foreground-subtle">

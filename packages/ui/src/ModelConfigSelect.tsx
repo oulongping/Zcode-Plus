@@ -102,10 +102,16 @@ export interface ModelSelectGroup {
 }
 
 /** 聊天框扁平模型列表的分区（内置 / 自定义）。 */
-export interface ModelSelectSection {
+export interface ModelSelectSectionGroup {
   key: string;
   label?: string;
   items: readonly ModelSelectGroupItem[];
+}
+
+export interface ModelSelectSection {
+  key: string;
+  label?: string;
+  groups: readonly ModelSelectSectionGroup[];
 }
 
 export interface ModelSelectFooterAction {
@@ -551,14 +557,14 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
       composerOptions ? (
         <RovingFocusGroup.Root asChild orientation="vertical" loop>
           <div role="listbox" aria-label={composerOptions.modelsLabel}>
-            {sections.map((section, index) => (
+            {sections.map((section, sectionIndex) => (
               <div
                 key={section.key}
                 role="group"
                 aria-label={section.label}
                 data-composer-model-section={section.key}
               >
-                {index > 0 ? (
+                {sectionIndex > 0 ? (
                   <div role="separator" className="mx-2 my-1 h-px bg-border/50" />
                 ) : null}
                 {section.label ? (
@@ -566,7 +572,21 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
                     {section.label}
                   </div>
                 ) : null}
-                {section.items.map((item) => renderModelItem(item))}
+                {section.groups.map((group) => (
+                  <div
+                    key={group.key}
+                    role="group"
+                    aria-label={group.label}
+                    data-composer-model-provider={group.key}
+                  >
+                    {group.label ? (
+                      <div className="px-2 pb-0.5 pt-1.5 text-ui-xs font-medium text-foreground-subtlest">
+                        {group.label}
+                      </div>
+                    ) : null}
+                    {group.items.map((item) => renderModelItem(item))}
+                  </div>
+                ))}
               </div>
             ))}
           </div>
