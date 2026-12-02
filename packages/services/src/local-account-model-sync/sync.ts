@@ -45,11 +45,18 @@ const modelSchema = z.object({
   optionSpecs: z.record(z.string(), z.unknown()).optional(),
 });
 
+const queueOccupancySchema = z.object({
+  enabled: z.boolean().optional(),
+  path: z.string().min(1).optional(),
+  timeoutMs: z.number().int().positive().optional(),
+});
+
 const providerSchema = z.object({
   providerId: z.string().min(1),
   displayName: z.string().optional(),
   baseUrl: z.string().min(1),
   enabled: z.boolean().optional(),
+  queueOccupancy: queueOccupancySchema.optional(),
   models: z.array(modelSchema).default([]),
 });
 
@@ -93,6 +100,13 @@ export interface LocalAccountModel {
   readonly optionSpecs?: Record<string, unknown>;
 }
 
+/** 管理端下发的内置模型繁忙度探针配置。 */
+export interface LocalAccountQueueOccupancyConfig {
+  readonly enabled: true;
+  readonly path?: string;
+  readonly timeoutMs?: number;
+}
+
 /** 一个管理端供应商在客户端对应的只读 Provider。 */
 export interface LocalAccountProviderModels {
   /** 管理端 providerId，同时是模型限定 ID 的前缀。 */
@@ -101,6 +115,7 @@ export interface LocalAccountProviderModels {
   readonly clientProviderId: string;
   /** 管理端配置的供应商显示名，设置页直接展示该名称。 */
   readonly providerName: string;
+  readonly queueOccupancy?: LocalAccountQueueOccupancyConfig;
   readonly models: readonly LocalAccountModel[];
 }
 
@@ -375,6 +390,16 @@ export function projectLocalAccountClientConfig(
   const models: LocalAccountModel[] = [];
   for (const provider of providers) {
     const providerName = provider.displayName?.trim() || provider.providerId;
+    const queueOccupancy: LocalAccountQueueOccupancyConfig | undefined =
+      provider.queueOccupancy?.enabled === true
+        ? {
+            enabled: true,
+            ...(provider.queueOccupancy.path ? { path: provider.queueOccupancy.path } : {}),
+            ...(provider.queueOccupancy.timeoutMs
+              ? { timeoutMs: provider.queueOccupancy.timeoutMs }
+              : {}),
+          }
+        : undefined;
     const providerModels: LocalAccountModel[] = [];
     for (const model of provider.models) {
       const qualifiedModelId = qualifyModelId(provider.providerId, model.modelId);
@@ -396,6 +421,7 @@ export function projectLocalAccountClientConfig(
       providerId: provider.providerId,
       clientProviderId: createLocalAccountManagedProviderId(provider.providerId),
       providerName,
+      ...(queueOccupancy ? { queueOccupancy } : {}),
       models: providerModels,
     });
   }
@@ -454,6 +480,7 @@ export function buildManagedProviderUpdate(
       api: new ProviderApiConfig({
         type: projection.clientApiType,
         baseUrl: projection.gatewayBaseUrl,
+        ...(provider.queueOccupancy ? { queueOccupancy: provider.queueOccupancy } : {}),
       }),
       personalModelIds: modelIds,
       modelOrder: modelIds,

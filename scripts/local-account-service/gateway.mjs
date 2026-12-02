@@ -32,6 +32,8 @@ import {
 
 const GATEWAY_BODY_LIMIT = 8 * 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 10 * 60 * 1000;
+// 客户端探针 2s 超时；网关提前返回，避免管理端代理把客户端拖到超时之后。
+const OCCUPANCY_UPSTREAM_TIMEOUT_MS = 1_500;
 const DEVICE_BLOCKED_ERROR = { type: "permission_error", code: "device_blocked" };
 
 function sendOpenAiError(
@@ -304,6 +306,104 @@ export function createGatewayHandler(context) {
           reasoning_levels: model.reasoningLevels ?? [],
         })),
       });
+      return;
+    }
+
+    const occupancyMatch = /^\/gateway\/v1\/models\/([^/]+)\/occupancy$/u.exec(url.pathname);
+    if (occupancyMatch && request.method === "GET") {
+      let requestedModel;
+      try {
+        requestedModel = decodeURIComponent(occupancyMatch[1]);
+      } catch {
+        sendOpenAiError(response, 400, "模型 ID 不合法", { code: "invalid_model" });
+        return;
+      }
+      const auth = await authenticateGateway(context, request);
+      if (auth.error) {
+        sendOpenAiError(response, 401, auth.error, {
+          type: "authentication_error",
+          code: "invalid_api_key",
+          headers: { "www-authenticate": "Bearer" },
+        });
+        return;
+      }
+      if (await isBlockedClientDevice(context.clientStore, request)) {
+        sendOpenAiError(response, 403, "当前设备已被管理员禁用", DEVICE_BLOCKED_ERROR);
+        return;
+      }
+      const resolved = await resolveGatewayContext(context, auth.gatewayToken);
+      if (resolved.error) {
+        sendOpenAiError(response, 403, resolved.error, {
+          type: "permission_error",
+          code: resolved.code,
+        });
+        return;
+      }
+      const selection = resolveGatewayModel(resolved.effective.configJson, requestedModel);
+      if (selection.error) {
+        sendOpenAiError(response, 404, "接口不存在", { code: "not_found" });
+        return;
+      }
+      // 只有管理端显式开启的内置模型才暴露繁忙度；自定义 Provider 不在下发配置中。
+      if (selection.provider.queueOccupancy?.enabled !== true) {
+        sendOpenAiError(response, 404, "接口不存在", { code: "not_found" });
+        return;
+      }
+      const secretRecord = await context.modelConfigStore.getProviderSecret(
+        selection.provider.providerId,
+      );
+      let upstreamKey = "";
+      try {
+        upstreamKey = secretRecord ? context.secretCipher.decrypt(secretRecord.ciphertext) : "";
+      } catch {
+        upstreamKey = "";
+      }
+      if (!upstreamKey) {
+        sendOpenAiError(response, 502, `供应商 ${selection.provider.providerId} 未配置上游 Key`, {
+          type: "upstream_error",
+          code: "provider_secret_missing",
+        });
+        return;
+      }
+
+      const upstreamUrl = joinUpstreamUrl(
+        selection.provider.upstreamBaseUrl,
+        `models/${encodeURIComponent(selection.model.modelId)}/occupancy`,
+      );
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), OCCUPANCY_UPSTREAM_TIMEOUT_MS);
+      let upstreamResponse;
+      try {
+        upstreamResponse = await fetch(upstreamUrl, {
+          method: "GET",
+          headers: {
+            authorization: `Bearer ${upstreamKey}`,
+            accept: "application/json",
+            "user-agent": "zcode-local-account-gateway",
+          },
+          signal: controller.signal,
+        });
+      } catch (error) {
+        clearTimeout(timeout);
+        const aborted = error?.name === "AbortError";
+        sendOpenAiError(
+          response,
+          aborted ? 504 : 502,
+          aborted ? "上游繁忙度请求超时" : "无法连接上游繁忙度服务",
+          {
+            type: "upstream_error",
+            code: aborted ? "upstream_timeout" : "upstream_unreachable",
+          },
+        );
+        return;
+      }
+      clearTimeout(timeout);
+      const text = await upstreamResponse.text().catch(() => "");
+      response.writeHead(upstreamResponse.status, {
+        "content-type": upstreamResponse.headers.get("content-type") ?? "application/json",
+        "cache-control": "no-store",
+      });
+      response.end(text);
       return;
     }
 

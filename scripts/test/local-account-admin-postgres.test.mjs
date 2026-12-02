@@ -39,6 +39,21 @@ async function startFakeUpstream() {
       response.end(JSON.stringify({ error: { message: "bad key" } }));
       return;
     }
+    if (request.method === "GET" && request.url.endsWith("/models/test-model/occupancy")) {
+      jsonReply(response, [
+        {
+          routeId: "route-1",
+          routeName: "route-1",
+          model: "test-model",
+          maxConcurrent: 10,
+          active: 3,
+          queued: 1,
+          activePercent: 30,
+          activePlusQueuedPercent: 40,
+        },
+      ]);
+      return;
+    }
     const body = JSON.parse((await readRequestBody(request)) || "{}");
     if (request.url.endsWith("/chat/completions")) {
       if (body.stream === true) {
@@ -394,6 +409,7 @@ postgresTest("admin backend manages users, config pushes, gateway and usage", as
           kind: "openai-compatible",
           upstreamBaseUrl: `http://127.0.0.1:${upstream.port}/v1`,
           models: [{ modelId: "test-model", displayName: "Test Model" }],
+          queueOccupancy: { enabled: true, timeoutMs: 1500 },
           enabled: true,
           locked: true,
         },
@@ -441,6 +457,11 @@ postgresTest("admin backend manages users, config pushes, gateway and usage", as
     const clientConfig = await clientConfigResponse.json();
     assert.equal(clientConfig.data.config.revision, 1);
     assert.equal(clientConfig.data.config.providers[0].baseUrl, `${service.apiOrigin}/gateway/v1`);
+    assert.deepEqual(clientConfig.data.config.providers[0].queueOccupancy, {
+      enabled: true,
+      path: "models/{model}/occupancy",
+      timeoutMs: 1500,
+    });
     assert.equal(JSON.stringify(clientConfig).includes("upstreamBaseUrl"), false);
     const etag = clientConfig.data.etag;
     const notModified = await fetch(`${service.apiOrigin}/api/v1/client/config`, {
@@ -511,6 +532,15 @@ postgresTest("admin backend manages users, config pushes, gateway and usage", as
       models.data.map((model) => model.id),
       [`${providerId}/test-model`],
     );
+
+    const occupancyResponse = await fetch(
+      `${service.apiOrigin}/gateway/v1/models/test-model/occupancy`,
+      { headers: gatewayHeaders },
+    );
+    assert.equal(occupancyResponse.status, 200);
+    const occupancyRoutes = await occupancyResponse.json();
+    assert.equal(occupancyRoutes[0].routeId, "route-1");
+    assert.equal(occupancyRoutes[0].queued, 1);
 
     const chatResponse = await fetch(`${service.apiOrigin}/gateway/v1/chat/completions`, {
       method: "POST",

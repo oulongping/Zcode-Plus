@@ -9,6 +9,7 @@ const MODEL_API_TYPES = new Set([
   "anthropic-messages",
 ]);
 const REASONING_LEVELS = new Set(["disabled", "low", "high", "max"]);
+const DEFAULT_QUEUE_OCCUPANCY_PATH = "models/{model}/occupancy";
 
 function requireString(value, label) {
   if (typeof value !== "string" || !value.trim()) {
@@ -74,6 +75,35 @@ function normalizeApiType(value, label) {
     );
   }
   return apiType;
+}
+
+/**
+ * 内置模型繁忙度探针配置。只在 enabled=true 时下发；关闭视为未配置，
+ * 客户端下一次同步会移除该字段并隐藏繁忙度 UI。
+ */
+function normalizeQueueOccupancy(raw, index) {
+  if (raw == null) {
+    return undefined;
+  }
+  if (typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error(`providers[${index}].queueOccupancy 必须是对象`);
+  }
+  if (raw.enabled !== true) {
+    return undefined;
+  }
+  const path = typeof raw.path === "string" && raw.path.trim() ? raw.path.trim() : "";
+  if (path && path !== DEFAULT_QUEUE_OCCUPANCY_PATH) {
+    // 管理端网关只代理标准路径；允许自定义会让客户端请求落到未实现的网关路由。
+    throw new Error(
+      `providers[${index}].queueOccupancy.path 固定为 ${DEFAULT_QUEUE_OCCUPANCY_PATH}`,
+    );
+  }
+  const timeoutMs = normalizePositiveInteger(raw.timeoutMs);
+  return {
+    enabled: true,
+    path: DEFAULT_QUEUE_OCCUPANCY_PATH,
+    ...(timeoutMs === undefined ? {} : { timeoutMs }),
+  };
 }
 
 function normalizeReasoningLevels(value, reasonLabel) {
@@ -191,6 +221,7 @@ function normalizeProvider(raw, index) {
   if (!Array.isArray(raw.models) || raw.models.length === 0) {
     throw new Error(`providers[${index}].models 至少需要一个模型`);
   }
+  const queueOccupancy = normalizeQueueOccupancy(raw.queueOccupancy, index);
   return {
     providerId,
     displayName: requireString(raw.displayName ?? providerId, `providers[${index}].displayName`),
@@ -201,6 +232,7 @@ function normalizeProvider(raw, index) {
         ? raw.upstreamSecretRef.trim()
         : providerId,
     models: raw.models.map(normalizeModel),
+    ...(queueOccupancy ? { queueOccupancy } : {}),
     enabled: raw.enabled !== false,
     locked: raw.locked !== false,
   };
@@ -336,6 +368,7 @@ export function buildClientModelConfig({ configJson, revision, source, gatewayBa
       kind: provider.kind,
       baseUrl,
       authMode: "gateway",
+      ...(provider.queueOccupancy ? { queueOccupancy: { ...provider.queueOccupancy } } : {}),
       models: (provider.models ?? []).map((model) => ({
         modelId: model.modelId,
         displayName: model.displayName ?? model.modelId,

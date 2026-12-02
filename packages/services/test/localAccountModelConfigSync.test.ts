@@ -30,6 +30,11 @@ const clientConfig = {
       authMode: "gateway",
       enabled: true,
       locked: true,
+      queueOccupancy: {
+        enabled: true,
+        path: "models/{model}/occupancy",
+        timeoutMs: 1500,
+      },
       models: [
         {
           modelId: "deepseek-flash",
@@ -103,8 +108,29 @@ describe("localAccountModelConfigSync", () => {
       "local-gateway:DeepSeek",
     ]);
     expect(projection?.providers[0]?.providerName).toBe("DeepSeek");
+    expect(projection?.providers[0]?.queueOccupancy).toEqual({
+      enabled: true,
+      path: "models/{model}/occupancy",
+      timeoutMs: 1500,
+    });
     expect(projection?.defaultProviderId).toBe("local-gateway:DeepSeek");
     expect(projection?.defaultModelId).toBe("DeepSeek/deepseek-flash");
+  });
+
+  it("ignores disabled queue occupancy from admin config", () => {
+    const projection = projectLocalAccountClientConfig(
+      {
+        ...clientConfig,
+        providers: [
+          {
+            ...clientConfig.providers[0],
+            queueOccupancy: { enabled: false, timeoutMs: 1500 },
+          },
+        ],
+      },
+      "http://127.0.0.1:4780",
+    );
+    expect(projection?.providers[0]?.queueOccupancy).toBeUndefined();
   });
 
   it("maps anthropic upstream models to the gateway chat endpoint", () => {
@@ -133,6 +159,11 @@ describe("localAccountModelConfigSync", () => {
     const provider = snapshot.providers.get("local-gateway:DeepSeek");
     expect(snapshot.providers.getRule("local-gateway:DeepSeek")?.providerName).toBe("DeepSeek");
     expect(provider?.api?.baseUrl).toBe("http://127.0.0.1:4780/gateway/v1");
+    expect(provider?.api?.queueOccupancy).toEqual({
+      enabled: true,
+      path: "models/{model}/occupancy",
+      timeoutMs: 1500,
+    });
     expect(provider?.access?.type === "api-key" ? provider.access.apiKey : null).toBe("zgw_test");
     expect(provider?.personalModelIds).toEqual(["DeepSeek/deepseek-flash"]);
     expect(snapshot.defaultModelSelection).toEqual({

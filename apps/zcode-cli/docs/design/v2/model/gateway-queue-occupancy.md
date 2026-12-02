@@ -134,6 +134,40 @@ Authorization: Bearer <该 Provider 的模型 API Key>
 - 若后续需要把探针权限从推理 Key 中拆出，可再新增独立的只读 token 配置；
   URL 和 UI 不变。
 
+## 管理端推送（内置模型）
+
+繁忙度与排队能力只服务管理端推送的内置模型；客户端自定义 Provider 不提供该配置入口，
+也不在设置页展示。
+
+1. 管理端在模型配置的 Provider 上维护 `queueOccupancy`：
+
+```json
+{
+  "providerId": "corp-gateway",
+  "upstreamBaseUrl": "https://gateway.example.com/v1",
+  "models": ["gpt-4o"],
+  "queueOccupancy": {
+    "enabled": true,
+    "path": "models/{model}/occupancy",
+    "timeoutMs": 2000
+  }
+}
+```
+
+2. 管理端 `/api/v1/client/config` 将该字段随 Provider 一起下发；客户端同步后写入
+   `local-gateway:<providerId>` 的 `api.queueOccupancy`，不额外保存凭据。
+3. 客户端模型请求与探针都指向管理端网关 `<managementOrigin>/gateway/v1`。
+   管理端网关新增只读代理：
+   `GET /gateway/v1/models/{model}/occupancy`
+   - 使用客户端已有的 gateway token 鉴权，并沿用设备禁用检查与模型授权解析；
+   - 仅当该 Provider 在下发配置中 `queueOccupancy.enabled=true` 时转发，
+     否则返回 `404`；
+   - 使用管理端保存的上游 Key 请求
+     `{upstreamBaseUrl}/models/{model}/occupancy`，不把上游 Key 返回客户端；
+   - 不记录 usage、不占 RPM 配额，不写排队或任务状态；
+   - 上游 4xx/5xx 原样透传状态码，网络失败/超时归一为 `502/504` 静默降级。
+4. 管理端删除或关闭 `queueOccupancy` 后，下一次同步移除客户端配置，badge 随之隐藏。
+
 ## 聚合口径
 
 同一模型可能有多条路由。客户端同时保留两种视图：
@@ -304,6 +338,9 @@ UI (badge / composer hint / confirm)
 | Agent 探针 | `apps/zcode-cli/packages/adapters/src/model/queue-occupancy.ts` |
 | Agent 装配 | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-entrypoint.ts`、`zcode-protocol/workspace-model-runtime.ts` |
 | Host/Service | `packages/services/src/zcode-agent/zcodeAgentService.ts`、`model-provider/providerFacadeServices.ts`、`node.ts` |
+| 管理端配置与下发 | `scripts/local-account-service/model-config-schema.mjs`、`admin-ui/client.js`、`client-api.mjs` |
+| 管理端网关代理 | `scripts/local-account-service/gateway.mjs` |
+| 客户端同步 | `packages/services/src/local-account-model-sync/sync.ts` |
 | UI | `packages/ui/src/hooks/useModelQueueOccupancy.ts`、`chat-input-toolbar/ModelQueueOccupancyBadge.tsx`、`ModelConfigSelect.tsx`、`v4/composer/V4ComposerToolbar.tsx`、`v4/ConversationComposer.tsx` |
 
 ## 可观测性
@@ -343,8 +380,8 @@ UI (badge / composer hint / confirm)
 ## 已知缺口（后续迭代）
 
 - 手机选择器行已用紧凑形态；底部详情 sheet 尚未实现，完整数字暂通过 title/aria 与桌面整排查看。
-- Provider 设置的 occupancy 配置目前通过 Personal Provider Config 文件维护，
-  设置页未新增专用表单（`enabled/path/timeoutMs`）；认证复用现有模型 API Key。
+- 繁忙度配置只由管理端下发，客户端设置页不提供自定义 Provider 的专用表单；
+  内置模型的管理端字段与网关代理见「管理端推送（内置模型）」。
 
 ## 实施顺序
 

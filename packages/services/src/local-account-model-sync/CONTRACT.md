@@ -19,6 +19,9 @@ ID 前缀由 `@zcode/shared` 的 `LOCAL_ACCOUNT_MANAGED_PROVIDER_ID` 定义；
 - `loadZcodeJwtToken`：读取 `zcodejwttoken`，缺失时返回 `unauthenticated`。
 - `personalRepository`：唯一写入端口，负责原子写与跨进程轮询；模块不直接操作文件。
 - `refreshProviders`：写入后通知 Provider Registry 重新构建模型目录。
+- 管理端 Provider 下发的 `queueOccupancy`（仅 `enabled=true`）写入对应
+  `local-gateway:<providerId>` 的 `api.queueOccupancy`，用于内置模型的繁忙度探针；
+  字段关闭或删除时随 Provider 重建一并移除。
 
 ## 状态与事件顺序
 

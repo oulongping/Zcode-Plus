@@ -1862,6 +1862,8 @@
     }
     function renderProvider(provider) {
       const secretHint = secretHints[provider.providerId] ?? "";
+      const queueOccupancy = provider.queueOccupancy ?? {};
+      const queueEnabled = queueOccupancy.enabled === true;
       const models = (provider.models ?? [])
         .map((model) => {
           const inputCaps = [
@@ -1893,6 +1895,8 @@
           <div class="provider-field"><span>显示名</span><input class="input" value="${escapeAttr(provider.displayName ?? "")}" data-provider-name="${escapeAttr(provider.providerId)}" ${canWrite ? "" : "disabled"}></div>
           <div class="provider-field"><span>上游地址</span><input class="input mono" value="${escapeAttr(provider.upstreamBaseUrl ?? "")}" data-provider-url="${escapeAttr(provider.providerId)}" ${canWrite ? "" : "disabled"}></div>
           <div class="provider-field"><span>上游协议</span><input class="input" value="OpenAI 兼容" disabled></div>
+          <div class="provider-field"><span>繁忙度探测</span><button type="button" class="switch${queueEnabled ? " on" : ""}" role="switch" aria-checked="${queueEnabled ? "true" : "false"}" title="向客户端下发模型繁忙度/排队探针配置" data-toggle-provider-queue="${escapeAttr(provider.providerId)}" ${canWrite ? "" : "disabled"}><span></span></button></div>
+          ${queueEnabled ? `<div class="provider-field"><span>探测超时 (ms)</span><input class="input mono" type="number" min="100" step="100" value="${escapeAttr(queueOccupancy.timeoutMs ?? "")}" placeholder="2000" data-provider-queue-timeout="${escapeAttr(provider.providerId)}" ${canWrite ? "" : "disabled"}></div>` : ""}
         </div>
         <div class="table-wrap"><table class="model-table"><thead><tr><th>模型</th><th>协议</th><th>上下文</th><th>输入</th><th>最大输出</th><th>思考</th><th style="width:44px">启用</th><th style="width:70px"></th></tr></thead><tbody>${models || '<tr><td colspan="8"><div class="empty"><div class="empty-title">还没有模型</div><div class="empty-desc">添加至少一个模型后才能发布。</div></div></td></tr>'}</tbody></table></div>
         ${canWrite ? `<div class="provider-foot"><button type="button" class="btn ghost sm" data-add-model="${escapeAttr(provider.providerId)}">${getIcon("plus", 12)}添加模型</button></div>` : ""}
@@ -1939,6 +1943,32 @@
           const provider = findProvider(input.dataset.providerUrl);
           if (!provider) return;
           provider.upstreamBaseUrl = input.value.trim();
+          markDirty();
+        }),
+      );
+      $$("[data-toggle-provider-queue]", root).forEach((button) =>
+        button.addEventListener("click", () => {
+          const provider = findProvider(button.dataset.toggleProviderQueue);
+          if (!provider) return;
+          provider.queueOccupancy = {
+            ...provider.queueOccupancy,
+            enabled: provider.queueOccupancy?.enabled !== true,
+          };
+          markDirty();
+          render();
+        }),
+      );
+      $$("[data-provider-queue-timeout]", root).forEach((input) =>
+        input.addEventListener("change", () => {
+          const provider = findProvider(input.dataset.providerQueueTimeout);
+          if (!provider) return;
+          const timeoutMs = Math.floor(Number(input.value));
+          provider.queueOccupancy = { ...provider.queueOccupancy };
+          if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+            provider.queueOccupancy.timeoutMs = timeoutMs;
+          } else {
+            delete provider.queueOccupancy.timeoutMs;
+          }
           markDirty();
         }),
       );
